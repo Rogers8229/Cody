@@ -66,6 +66,10 @@ Start now. Reply with the five agent names and the seven rules. Nothing else.
 - **Judge scoring.** The prompt leaves the score to the model. The code
   uses a fixed weighted score (holders, buy flow, volume/liquidity, holder
   spread, LP lock) so every pass can be traced to its weights.
+- **Time stop (optional, off).** The prompt has none, so a coin that drifts
+  sideways holds one of the 6 slots for as long as it lives. `max_hold_s` adds
+  one if you want it. It's off by default and makes a good first one-line
+  change to test (`--amend 2:max_hold_s=86400`).
 - **Rule 7, "same block".** A real same-block sell needs a streaming chain
   listener and a pre-signed transaction. A chat reply can't do it. The
   backtest checks once per tick (`--step`, 60 s by default).
