@@ -56,7 +56,8 @@ class DeskRules:
     # DAILY STOP
     daily_stop_pct: float = 0.10
 
-    # Not in the prompt. None = faithful to the prompt (no time stop).
+    # Not in the prompt: an optional time stop. None = off, as written.
+    # Without one, a coin that drifts sideways holds a slot indefinitely.
     max_hold_s: Optional[float] = None
 
     def validate(self) -> "DeskRules":
@@ -150,8 +151,10 @@ def parse_amend(text: str) -> tuple[str, Any]:
     if key not in types:
         raise RuleError(f"unknown rule: {key}")
     current = getattr(DeskRules(), key)
-    if raw.lower() in ("none", "null"):
+    if raw.lower() in ("none", "null", "off"):
         return key, None
+    if key == "max_hold_s":
+        return key, float(raw)
     if isinstance(current, bool):
         return key, raw.lower() in ("1", "true", "yes", "on")
     if isinstance(current, int) and not isinstance(current, bool):

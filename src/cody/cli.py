@@ -114,6 +114,89 @@ def cmd_live(args) -> int:
     return 2
 
 
+def cmd_desk(args) -> int:
+    import csv
+    from .desk import Desk, DeskRules, PairMarket, RuleBook, RuleError
+    from .desk.rules import parse_amend
+
+    try:
+        rules = DeskRules.load(args.rules)
+        amendments = {}
+        for item in args.amend or []:
+            day_s, kv = item.split(":", 1) if ":" in item else ("2", item)
+            day = int(day_s)
+            if day in amendments:
+                raise RuleError(f"one change per day: day {day} already amended")
+            amendments[day] = parse_amend(kv)
+    except (RuleError, ValueError) as exc:
+        print("rule error:", exc, file=sys.stderr)
+        return 1
+
+    tape = PairMarket(days=args.days, seed=args.seed).generate()
+    desk = Desk(tape, book=RuleBook(rules), funding_usd=args.funding,
+                step_s=args.step, amendments=amendments,
+                verbose_kills=args.all_kills)
+    res = desk.run()
+
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "desk_log.txt").write_text("\n".join(res.log) + "\n")
+    (out / "reports.txt").write_text("\n".join(res.reports) + "\n")
+    with open(out / "trades.csv", "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["symbol", "entry_ts", "exit_ts", "cost_usd", "proceeds_usd",
+                    "pnl_usd", "pnl_pct", "score", "exits", "loss_cause"])
+        for t in res.trades:
+            w.writerow([t.symbol, t.entry_ts, t.exit_ts, f"{t.cost_usd:.4f}",
+                        f"{t.proceeds_usd:.4f}", f"{t.pnl_usd:.4f}",
+                        f"{t.pnl_pct:.4f}", f"{t.score:.1f}",
+                        "|".join(t.causes), t.loss_cause()])
+    summary = {
+        "start": res.start_equity, "end": res.end_equity,
+        "funnel": res.funnel, "kills": dict(res.kills),
+        "wins": res.wins, "losses": res.losses, "still_open": res.still_open,
+        "rule_breaks": res.rule_breaks,
+        "rule_changes": [c.line() for c in desk.book.changes],
+        "days": [{"day": d.day, "open": d.open_equity, "close": d.close_equity,
+                  "change": d.change, "opened": d.trades_opened,
+                  "halted": d.halted} for d in res.days],
+        "rules": desk.book.rules.to_dict(),
+    }
+    (out / "summary.json").write_text(json.dumps(summary, indent=2))
+
+    f = res.funnel
+    print("\nFive-agent desk  (synthetic tape, seed %d)" % args.seed)
+    print("=" * 52)
+    print(f"  scanned          {f.get('scanned', 0):>7,}")
+    print(f"  survived Finder  {f.get('finder', 0):>7,}")
+    print(f"  survived Auditor {f.get('auditor', 0):>7,}")
+    print(f"  passed Judge     {f.get('judge', 0):>7,}")
+    print(f"  trades taken     {f.get('trades', 0):>7,}")
+    top = ", ".join((f"rule {k}" if k.isdigit() else k) + f" {n:,}"
+                    for k, n in res.kills.most_common(3))
+    print(f"  top kills        {top}")
+    print("-" * 52)
+    print(f"  {'day':>4} {'balance':>10} {'change':>8} {'opened':>7}")
+    print(f"  {'start':>4} ${res.start_equity:>9,.2f}")
+    for d in res.days:
+        flag = "  daily stop" if d.halted else ""
+        print(f"  {d.day:>4} ${d.close_equity:>9,.2f} {d.change:>+8.1%} "
+              f"{d.trades_opened:>7}{flag}")
+    print("-" * 52)
+    print(f"  wins / losses    {res.wins} / {res.losses}"
+          f"   (open at end: {res.still_open})")
+    print(f"  rule breaks      {res.rule_breaks}")
+    for c in desk.book.changes:
+        print(f"  {c.line()}")
+    if res.reports:
+        print("\n  last report:", res.reports[-1])
+    print(f"\n  log     : {out / 'desk_log.txt'}")
+    print(f"  reports : {out / 'reports.txt'}")
+    print(f"  trades  : {out / 'trades.csv'}")
+    print("\n  Synthetic market. Tests the rules, not a forecast.")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="cody", description="Memecoin trading desk")
     p.add_argument("--config", default="config/default.yaml")
@@ -131,6 +214,21 @@ def build_parser() -> argparse.ArgumentParser:
 
     d = sub.add_parser("doctor", help="validate config and print limits")
     d.set_defaults(func=cmd_doctor)
+
+    k = sub.add_parser("desk", help="run the five-agent desk on a synthetic pair tape")
+    k.add_argument("--rules", default="config/desk.yaml")
+    k.add_argument("--days", type=int, default=9)
+    k.add_argument("--seed", type=int, default=7)
+    k.add_argument("--funding", type=float, default=100.0)
+    k.add_argument("--step", type=float, default=60.0,
+                   help="seconds per tick (how often the Closer looks)")
+    k.add_argument("--amend", action="append", metavar="DAY:key=value",
+                   help="one rule change, applied at 00:00 of DAY. "
+                        "At most one per day, e.g. --amend 9:trail_pct=0.25")
+    k.add_argument("--all-kills", action="store_true",
+                   help="also log every rule 1/2 kill (14k lines)")
+    k.add_argument("--out", default="outputs/desk")
+    k.set_defaults(func=cmd_desk)
 
     l = sub.add_parser("live", help="guarded live mode")
     l.add_argument("--confirm", action="store_true")

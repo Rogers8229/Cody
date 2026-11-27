@@ -35,8 +35,15 @@ src/cody/
     simulator.py         one event loop shared by backtest / paper / live
     metrics.py           Sharpe, Sortino, max DD, Calmar, profit factor, expectancy
   report.py              self-contained dark HTML dashboard + JSON + CSV
-  cli.py                 backtest / fmea / doctor / live (guarded)
-tests/                   39 tests, each mapped to a failure mode or invariant
+  desk/                  the five-agent desk (see below)
+    rules.py             DeskRules (frozen) + RuleBook: one change per day
+    agents.py            Finder, Auditor, Judge, Stager, Closer
+    market.py            synthetic tape of ~1,500 new pairs/day
+    engine.py            book, limits, daily stop, logs, 08:00/20:00 reports
+  cli.py                 backtest / desk / fmea / doctor / live (guarded)
+config/desk.yaml         the desk's rules, one value per prompt line
+prompts/five-agent-desk.md  the prompt, setup, and line-to-code map
+tests/                   65 tests, each mapped to a failure mode, invariant, or rule
 ```
 
 Dependencies are deliberately thin: Python 3.11 standard library plus `PyYAML`
@@ -171,6 +178,53 @@ is exactly what a fee farm looks like when its edge is thin and its outcomes are
 heavy-tailed.
 
 ---
+
+## The five-agent desk
+
+A second desk, built from a single prompt (`prompts/five-agent-desk.md`). A
+coin moves left to right and any agent can kill it:
+
+```
+Finder (rules 1-2) -> Auditor (rules 3-4) -> Judge (80+) -> Stager (rules 5-6) -> Closer (rule 7, exits)
+```
+
+| Rule | Value | Agent |
+|---|---|---|
+| 1 | liquidity under $20,000: skip | Finder |
+| 2 | older than 6 hours: skip | Finder |
+| 3 | top 10 holders above 35%: kill | Auditor |
+| 4 | dev above 5% or mint not renounced: kill | Auditor |
+| 5 | size = 4% of the current book | Stager |
+| 6 | stop -25%, set before entry, never moved down | Stager / Closer |
+| 7 | dev sends tokens toward an exchange: sell everything | Closer |
+
+Exits take 50% at +100% and 25% at +200%, then trail the rest 30% below
+the peak. Limits are 6 open positions, 3 entries per hour and 3% max slippage.
+A -10% day halts new entries until 00:00 UTC. The desk never averages down
+and never re-enters a coin it was stopped out of. A $100 cap is never topped up.
+
+Rules are a frozen dataclass. Only `RuleBook.amend` changes them, one per
+day, logged with the old value. An optional time stop (`max_hold_s`) is the
+one addition to the prompt. It is off by default, ready as a one-line change.
+
+```bash
+PYTHONPATH=src python -m cody desk                               # 9 days, $100
+PYTHONPATH=src python -m cody desk --seed 3 --amend 9:trail_pct=0.25
+PYTHONPATH=src python -m cody desk --amend 2:max_hold_s=86400    # try the time stop
+```
+
+Output in `outputs/desk/`: `desk_log.txt` (KILL / TRADE / EXIT / HALT /
+RULE CHANGE lines), `reports.txt` (08:00 and 20:00, with the HONESTY line),
+`trades.csv`, and `summary.json`.
+
+```
+d1 00:43  KILL  rule 3  top 10 hold 50%  $XIZWP
+d1 01:06  KILL  judge  score 62 < 80  $JWUMWT
+d1 20:00  REPORT  Balance $98.92. Trades 1, wins 0, losses 1. Top kills: rule 1 (686), rule 3 (32), rule 4 (10). HONESTY: Losses came from: rule 6 stop. Not a rule break.
+```
+
+The pair tape is synthetic, like the rest of the backtests here. It tests that
+the rules hold, not what they earn.
 
 ## The honest caveat
 

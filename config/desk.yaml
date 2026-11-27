@@ -20,4 +20,4 @@ rules:
   max_entries_per_hour: 3
   max_slippage: 0.03
   daily_stop_pct: 0.10
-  max_hold_s: null            # not in the prompt; null = faithful
+  max_hold_s: null            # optional time stop (not in the prompt); e.g. 86400 = 24h

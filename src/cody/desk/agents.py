@@ -153,7 +153,7 @@ class OpenPosition:
 @dataclass(frozen=True)
 class ExitInstruction:
     qty: float
-    cause: str    # "rule 7", "rule 6 stop", "tp1", "tp2", "trail", "max hold"
+    cause: str    # "rule 7", "rule 6 stop", "tp1", "tp2", "trail", "time stop"
 
 
 def closer(r: DeskRules, pos: OpenPosition, v: PairView) -> list[ExitInstruction]:
@@ -162,7 +162,7 @@ def closer(r: DeskRules, pos: OpenPosition, v: PairView) -> list[ExitInstruction
     if v.price <= pos.stop_price:
         return [ExitInstruction(pos.qty, "rule 6 stop")]
     if r.max_hold_s is not None and v.ts - pos.entry_ts >= r.max_hold_s:
-        return [ExitInstruction(pos.qty, "max hold")]
+        return [ExitInstruction(pos.qty, "time stop")]
 
     pos.peak = max(pos.peak, v.price)
     out: list[ExitInstruction] = []

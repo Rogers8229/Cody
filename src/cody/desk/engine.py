@@ -71,7 +71,7 @@ class ClosedDeskTrade:
             return "rule 6 stop"
         if "trail" in self.causes:
             return "trail setting gave back the gain"
-        if "max hold" in self.causes:
+        if "time stop" in self.causes:
             return "time stop"
         return "fees and slippage"
 
@@ -101,6 +101,8 @@ class DeskResult:
     reports: list[str]
     rule_breaks: int
     still_open: int
+    max_open_seen: int = 0
+    entry_times: list = field(default_factory=list)
 
     @property
     def wins(self) -> int:
@@ -136,6 +138,8 @@ class Desk:
         funnel = Counter()
         days: list[DayRow] = []
         rule_breaks = 0
+        max_open_seen = 0
+        entry_times: list[float] = []
 
         report_kills: Counter = Counter()
         report_trades: list[ClosedDeskTrade] = []
@@ -272,10 +276,13 @@ class Desk:
                     fees_usd=fee)
                 pairs_by_mint[pair.mint] = pair
                 entries.append(t)
+                entry_times.append(t)
+                max_open_seen = max(max_open_seen, len(positions))
                 day_opened += 1
                 funnel["trades"] += 1
-                log.append(f"{clock(t, start)}  TRADE  {pair.symbol}  entry ok  "
-                           f"stop -{r.stop_pct:.0%}  size ${notional:,.2f}  "
+                log.append(f"{clock(t, start)}  TRADE  {pair.symbol}  "
+                           f"entry {fill:.6g}  stop {stop_price:.6g} "
+                           f"(-{r.stop_pct:.0%})  size ${notional:,.2f}  "
                            f"reason: score {score:.0f}, {why}")
 
             # ---- 08:00 and 20:00 report ----
@@ -292,7 +299,8 @@ class Desk:
             start_equity=start_equity, end_equity=equity(t),
             funnel=dict(funnel), kills=kills, trades=trades, days=days,
             log=log, reports=reports, rule_breaks=rule_breaks,
-            still_open=len(positions))
+            still_open=len(positions), max_open_seen=max_open_seen,
+            entry_times=entry_times)
 
     @staticmethod
     def _limits(r, positions, entries: deque, halted: bool, t: float,
