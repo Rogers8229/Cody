@@ -1,0 +1,23 @@
+# Five-agent desk. Every value maps to one line of prompts/five-agent-desk.md.
+# Unknown keys are rejected. Change ONE value per day and log the date.
+rules:
+  max_spend_usd: 100          # CAPITAL, never topped up
+  min_liquidity_usd: 20000    # rule 1
+  max_age_s: 21600            # rule 2 (6h)
+  max_top10_pct: 0.35         # rule 3
+  max_dev_pct: 0.05           # rule 4
+  require_mint_renounced: true  # rule 4
+  judge_min_score: 80
+  position_pct: 0.04          # rule 5, of the CURRENT book
+  stop_pct: 0.25              # rule 6, set before entry, never moved down
+  sell_on_dev_exchange_transfer: true  # rule 7
+  tp1_gain: 1.0               # take 50% at +100%
+  tp1_frac: 0.5
+  tp2_gain: 2.0               # take 25% at +200%
+  tp2_frac: 0.25
+  trail_pct: 0.30             # trail the rest 30% below peak
+  max_open: 6
+  max_entries_per_hour: 3
+  max_slippage: 0.03
+  daily_stop_pct: 0.10
+  max_hold_s: null            # not in the prompt; null = faithful
