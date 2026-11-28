@@ -1,15 +1,4 @@
-# Cody — engines that know how they die
-
-Cody has two engines:
-
-1. **The Arber** (new): a sports-betting arbitrage and bonus-conversion
-   engine. Its profit is locked in by arithmetic when the bets are placed, so it
-   does not depend on predicting anything. [Jump to it.](#engine-two--the-arber)
-2. **The trading desk**: a memecoin desk (Gambler / House / Spy), described
-   below. It is a risk-engineering reference implementation, and its returns
-   are simulated.
-
----
+# Cody — a memecoin trading desk that knows how it dies
 
 Cody is a working, test-covered implementation of the three-bot desk described in
 the "Grok Bot" thread: **the Gambler**, **the House**, and **the Spy**. It is not a
@@ -46,17 +35,8 @@ src/cody/
     simulator.py         one event loop shared by backtest / paper / live
     metrics.py           Sharpe, Sortino, max DD, Calmar, profit factor, expectancy
   report.py              self-contained dark HTML dashboard + JSON + CSV
-  cli.py                 backtest / fmea / doctor / live (guarded) / arb
-  arb/                   THE ARBER (sports arbitrage + bonus conversion)
-    odds.py              decimal / American / fractional, commission netting
-    feeds.py             The Odds API v4 adapter + snapshot loader
-    surebet.py           market grouping, gates, rounded equal-payout staking
-    matched.py           lay calculator (exchanges) + multi-book hedging (US)
-    ledger.py            append-only record of placed bets and realized P&L
-    config.py            strict config for config/arb.yaml
-config/arb.yaml          the Arber's limits
-data/sample_odds.json    SYNTHETIC odds snapshot with real arbs and traps
-tests/                   96 tests, each mapped to a failure mode or invariant
+  cli.py                 backtest / fmea / doctor / live (guarded)
+tests/                   39 tests, each mapped to a failure mode or invariant
 ```
 
 Dependencies are deliberately thin: Python 3.11 standard library plus `PyYAML`
@@ -161,9 +141,6 @@ PYTHONPATH=src python -m cody --config config/default.yaml doctor
 
 # tests
 python -m pytest -q
-
-# the Arber (see its section below)
-PYTHONPATH=src python -m cody arb scan
 ```
 
 The backtest is fully deterministic for a given `seed`. The same seed always
@@ -224,112 +201,3 @@ router) means implementing the `Executor` protocol and the feed adapters in
 `src/cody/live/`. The risk engine, sizing, and breakers are already in the loop;
 only the transport is missing. Do not point it at real money until the FMEA sheet
 is boring.
-
----
-
-## Engine two — the Arber
-
-### Why this one makes money
-
-Every bookmaker builds a margin into its prices, so on any one book the
-implied probabilities of all outcomes add up to *more* than 100%. Books don't
-agree with each other, though. When the **best** price on each outcome, taken
-across different books, adds up to *less* than 100%, you can bet every outcome
-and get paid more than you staked whichever one wins.
-
-From the sample snapshot:
-
-```
-Chelsea @ Arsenal  [soccer_epl / h2h]          locked profit $14.80 on $500
-  bet $198 on Arsenal  @ 2.60 at draftkings  -> pays $514.80
-  bet $159 on Chelsea  @ 3.25 at betmgm      -> pays $516.75
-  bet $143 on Draw     @ 3.60 at fanduel     -> pays $514.80
-```
-
-1/2.60 + 1/3.25 + 1/3.60 = 97.0%. That leaves a 3% edge that doesn't depend
-on who wins.
-
-The second source of income is **promotions**. A "bonus bet" or "free bet" is
-worth cash once you hedge it. Back it on one outcome, then cover every other
-outcome with real money (at a betting exchange, or at other sportsbooks). The
-result is fixed before the game starts. A stake-not-returned bonus bet
-typically converts at 65–80% of its face value. Sign-up and reload offers are
-finite, but per hour of work they pay far more than arbs do.
-
-### Setup
-
-1. **Check it is legal where you are**, and that you are of age (21+ in most
-   of the US). Winnings are taxable in many places, including the US; the
-   ledger is your record.
-2. Open and fund accounts at several sportsbooks. Arbs need money already
-   sitting at each book. More books means more arbs.
-3. Get a free API key at [the-odds-api.com](https://the-odds-api.com) and
-   `export ODDS_API_KEY=...`. Each request uses credits (markets × regions),
-   so scan a few sports rather than everything.
-4. Set `scan.exclude_books` in `config/arb.yaml` to the books you *don't*
-   have accounts with (or `scan.include_books` to the ones you do), and
-   `feed.regions` to your region (`us`, `uk`, `eu`, `au`). Offshore books that
-   are not licensed in any US state (Bovada, MyBookie, BetOnline, BetUS,
-   LowVig and others) are always left out unless you set
-   `scan.allow_offshore_books: true`.
-
-### Commands
-
-```bash
-export PYTHONPATH=src            # or: pip install -e .  and use `cody` directly
-
-# find arbs (uses data/sample_odds.json until you add --live)
-python -m cody arb scan
-python -m cody arb scan --live --sport basketball_nba --sport americanfootball_nfl --save data/last.json
-python -m cody arb scan --live --bankroll 300 --json outputs/arbs.json --csv outputs/arbs.csv
-
-# arb calculator for odds you see yourself (decimal, American or fractional)
-python -m cody arb calc +112 -102 --stake 500 --round 1
-
-# convert a promotion: best way to turn a $50 bonus bet into cash
-python -m cody arb offer --live --amount 50 --book fanduel              # exchange lay or other books
-python -m cody arb offer --live --amount 50 --book fanduel --via books  # US: hedge at other books only
-python -m cody arb offer --live --amount 25 --type qualifying           # cheapest qualifying bet
-
-# lay calculator (exchange)
-python -m cody arb lay --type free_snr --stake 25 --back 5.0 --lay 5.2 --commission 0.02
-
-# ledger: record what you actually placed, settle it, see real P&L
-python -m cody arb scan --live --record 1     # writes the top arb to ledger/arbs.jsonl
-python -m cody arb ledger show
-python -m cody arb ledger settle --id P0001 --outcome "Arsenal"   # or --outcome void
-```
-
-### The gates, and how the Arber dies
-
-The trading desk's rule applies here too: a gate **rejects** an opportunity. It
-never just shrinks the stake. Every scan prints what each gate stopped.
-
-| failure mode | what happens | gate / mitigation |
-|---|---|---|
-| **Missing outcome** | A book lists only Home/Away on a match that can draw, so the "arb" leaves the draw uncovered. | `incomplete_market`: books are grouped by their *exact* outcome set. A set that is a strict subset of another is rejected. Football 1X2 must include the draw. |
-| **Mixed lines** | +4 at one book combined with −3.5 at another is two different bets. | Spreads/totals only combine at an identical line. |
-| **Price moves before leg two** | You end up holding one side unhedged. | `stale_quote` (prices older than 3 min), `starts_too_soon` (15 min lead). The CLI tells you to place the shortest price first. |
-| **Palpable error** | A book voids an obvious mistake, leaving your other leg naked. | `too_good_to_be_true`: anything over 8% is rejected, in the arb, lay and hedge scanners. |
-| **Account limited** | Books cap winning players. Arbers get limited fastest. | `edge_too_thin` skips sub-0.5% arbs; whole-dollar stakes; `max_stake_per_book_usd`. |
-| **Rounding** | Rounded stakes can wipe out a thin edge. | Every floor/ceil combination is checked for best *worst-case* profit. `rounding_kills_edge` otherwise. |
-| **Exchange commission** | 5% of winnings turns a 1% arb negative. | Exchange prices are netted before the arb maths. |
-| **Different settlement rules** | e.g. a tennis retirement or overtime counts at one book and not the other, so one leg is voided. | Not automatable: read both books' rules on any sport where this applies. Record voids in the ledger. |
-| **Unlicensed book** | An offshore book refuses or delays a payout, and you have no regulator to go to. | Offshore books are excluded from every scanner by default (`allow_offshore_books: false`). |
-| **Capital lock-up** | Money sits at books until games settle. | `ledger` shows money tied up per book. |
-
-### The honest caveat
-
-- The engine guarantees the **arithmetic**, not the **execution**. A locked
-  profit is only real once every leg is placed at the quoted price and every
-  leg stands.
-- Arb margins are small: 1–3% per arb is typical, a few dollars to tens of
-  dollars at these stakes. Promotions pay more but run out. Sooner or later,
-  your accounts get limited.
-- `data/sample_odds.json` is **synthetic**. It was built to exercise every
-  gate. Its prices are not real quotes from the bookmakers named in it.
-- The live adapter was run against The Odds API on 2026-11-28: 173 games
-  across 9 US sportsbooks parsed cleanly. That run found no pre-game arbs. The
-  28 raw candidates were all games already in progress, which the
-  `starts_too_soon` gate rejected. Bonus-bet conversions were available at
-  roughly 47% (near even money) to 72% (long underdogs).

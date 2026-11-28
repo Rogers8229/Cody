@@ -4,7 +4,6 @@
     python -m cody fmea
     python -m cody doctor
     python -m cody live --confirm      # guarded, refuses without a signer
-    python -m cody arb scan            # sports arbitrage scanner (see README)
 """
 from __future__ import annotations
 
@@ -13,7 +12,6 @@ import json
 import sys
 from pathlib import Path
 
-from .arb import cli as arb_cli
 from .backtest.simulator import Simulator
 from .config import Config, ConfigError
 from .report import write_report
@@ -117,8 +115,7 @@ def cmd_live(args) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(
-        prog="cody", description="Memecoin trading desk + sports arbitrage engine")
+    p = argparse.ArgumentParser(prog="cody", description="Memecoin trading desk")
     p.add_argument("--config", default="config/default.yaml")
     sub = p.add_subparsers(dest="cmd")
 
@@ -138,8 +135,6 @@ def build_parser() -> argparse.ArgumentParser:
     l = sub.add_parser("live", help="guarded live mode")
     l.add_argument("--confirm", action="store_true")
     l.set_defaults(func=cmd_live)
-
-    arb_cli.register(sub)
     return p
 
 
@@ -153,8 +148,6 @@ def main(argv: list[str] | None = None) -> int:
         args.equity = None
         args.out = "outputs"
     try:
-        if getattr(args, "cmd", None) == "arb":
-            return arb_cli.handle_errors(args.func, args)
         return args.func(args)
     except ConfigError as exc:
         print("config error:", exc, file=sys.stderr)
