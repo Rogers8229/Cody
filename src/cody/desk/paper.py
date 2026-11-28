@@ -295,7 +295,9 @@ class PaperDesk:
         s.funnel["trades"] = s.funnel.get("trades", 0) + 1
         self._log(f"{utc(now)}  TRADE  {f['symbol']}  entry {fill:.6g}  stop "
                   f"{stop:.6g} (-{r.stop_pct:.0%})  size ${notional:,.2f}  "
-                  f"reason: score {score:.0f}, {why}  [{mint}]")
+                  f"reason: score {score:.0f}, {why}"
+                  + (f"  NOT READ: {', '.join(rep.not_read)}" if rep.not_read else "")
+                  + f"  [{mint}]")
 
     # -- REPORT at 08:00 and 20:00 UTC ---------------------------------------
     def _maybe_report(self, now: float) -> None:

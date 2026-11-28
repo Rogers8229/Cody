@@ -263,3 +263,23 @@ def test_reports_at_0800_and_2000_utc(tmp_path):
     lines = (tmp_path / "reports.txt").read_text().splitlines()
     assert [l[:16] for l in lines] == ["2026-12-01 08:00", "2026-12-01 20:00"]
     assert all("HONESTY:" in l for l in lines)
+
+
+def test_loose_mode_logs_unread_instead_of_killing():
+    from dataclasses import replace
+
+    class NoHolders(FakeRPC):
+        def largest_accounts(self, mint):
+            raise RpcError("429")
+
+    strict, _ = live_auditor(R, NoHolders(spread()), MINT, PAIR, "pumpswap")
+    assert strict.rule == "unsure"
+    loose = replace(R, skip_if_unsure=False)
+    kill, rep = live_auditor(loose, NoHolders(spread()), MINT, PAIR, "pumpswap")
+    assert kill is None and rep.not_read == ["rule 3"]
+
+
+def test_loose_yaml_loads():
+    r = DeskRules.load("config/desk-loose.yaml")
+    assert r.min_liquidity_usd == 5000 and not r.skip_if_unsure
+    assert r.position_pct == 0.04 and r.stop_pct == 0.25   # capital rules unchanged

@@ -56,6 +56,10 @@ class DeskRules:
     # DAILY STOP
     daily_stop_pct: float = 0.10
 
+    # CONFLICTS: "If unsure, skip." True = a check that cannot be read is a
+    # kill. False = it is logged as not read and the coin moves on.
+    skip_if_unsure: bool = True
+
     # Not in the prompt: an optional time stop. None = off, as written.
     # Without one, a coin that drifts sideways holds a slot indefinitely.
     max_hold_s: Optional[float] = None

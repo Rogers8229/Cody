@@ -37,6 +37,7 @@ class HolderReport:
     mint_renounced: bool = False
     freeze_renounced: bool = False
     calls: int = 0
+    not_read: list = field(default_factory=list)   # checks skipped as unreadable
 
 
 class _UnionFind:
@@ -130,7 +131,13 @@ def live_auditor(r: DeskRules, rpc: SolanaRPC, mint: str,
     """Rules 3-4 on chain data. Cheapest checks first, so a coin that fails
     early costs a handful of calls instead of two dozen."""
     try:
-        rep = read_holders(rpc, mint, pair_address)
+        try:
+            rep = read_holders(rpc, mint, pair_address)
+        except RpcError:
+            if r.skip_if_unsure:
+                raise
+            rep = HolderReport(supply=rpc.token_supply(mint), holders=[],
+                               top10_raw=0.0, not_read=["rule 3"])
         if rep.top10_raw > r.max_top10_pct:
             return Kill("auditor", "3", f"top 10 hold {rep.top10_raw:.0%}"), rep
         info = rpc.mint_info(mint)
@@ -145,7 +152,14 @@ def live_auditor(r: DeskRules, rpc: SolanaRPC, mint: str,
         rep.dev_pct = dev_bal / rep.supply if rep.supply else 0.0
         if rep.dev_pct > r.max_dev_pct:
             return Kill("auditor", "4", f"dev wallet {rep.dev_pct:.1%}"), rep
-        link_holders(rpc, rep)
+        if "rule 3" not in rep.not_read:
+            try:
+                link_holders(rpc, rep)
+            except RpcError:
+                if r.skip_if_unsure:
+                    raise
+                rep.not_read.append("rule 3 links")
+                rep.top10_operators = rep.top10_raw
         if rep.top10_operators > r.max_top10_pct:
             n = sum(1 for g in rep.operators if len(g) > 1)
             return Kill("auditor", "3",
