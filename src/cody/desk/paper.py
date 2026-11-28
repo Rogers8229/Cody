@@ -257,6 +257,8 @@ class PaperDesk:
             s.funnel["auditor"] = s.funnel.get("auditor", 0) + 1
             v = build_view(f, mint, now, rep, f["dex"])
             kill, score, why = judge(r, v)
+            # live stand-in: the "holders" input is the 24h buy count
+            why = why.replace(" holders,", " buyers 24h,", 1)
             if kill:
                 self._kill(now, kill.rule, kill.reason, f["symbol"])
                 continue

@@ -211,7 +211,7 @@ def cmd_paper(args) -> int:
         return 1
     rpc_url = args.rpc or os.environ.get("SOLANA_RPC_URL") or PUBLIC_RPC
     rpc = SolanaRPC(url=rpc_url,
-                    min_interval_s=0.25 if rpc_url == PUBLIC_RPC else 0.05)
+                    min_interval_s=0.25 if rpc_url == PUBLIC_RPC else 0.12)
     desk = PaperDesk(rules=rules, out=Path(args.out), rpc=rpc,
                      funding_usd=args.funding)
     if rpc_url == PUBLIC_RPC:
