@@ -1,0 +1,40 @@
+# Cody Arber - sports arbitrage + matched betting.
+# Every key is validated on load; unknown keys are rejected.
+
+scan:
+  markets: [h2h, spreads, totals]
+  bankroll_per_arb_usd: 500      # total money put into one arb (all legs)
+  stake_round_to: 1.0            # whole-dollar stakes; odd stakes get accounts flagged
+  max_stake_per_book_usd: 400    # cap on any single leg: stay under the size that gets you limited
+  min_roi: 0.005                 # skip arbs under 0.5%: not worth the account heat
+  max_roi: 0.08                  # over 8% is almost always a bad line or palpable error
+  max_quote_age_s: 180           # a price older than 3 minutes is a rumour
+  min_lead_time_s: 900           # need 15 minutes to get every leg on
+  include_books: []              # empty = every book in the feed
+  exclude_books: []              # books you have no account with, or that limited you
+  allow_offshore_books: false    # bovada, mybookieag, betonlineag, betus, lowvig, ...
+                                 # are not licensed in any US state: leave this false
+
+matched:
+  min_back_odds: 1.5
+  max_back_odds: 12.0
+  max_lay_spread: 0.15
+  exclude_back_books: []
+
+# Books listed here are betting exchanges: commission on net winnings.
+exchanges:
+  betfair_ex_uk: 0.05
+  betfair_ex_eu: 0.05
+  betfair_ex_au: 0.05
+  matchbook: 0.02
+  smarkets: 0.02
+
+feed:
+  api_key_env: ODDS_API_KEY      # free key: https://the-odds-api.com
+  base_url: https://api.the-odds-api.com/v4
+  regions: [us]                  # us, us2, uk, eu, au - each region costs a request credit
+  sports: [upcoming]
+  timeout_s: 20
+
+ledger:
+  path: ledger/arbs.jsonl
