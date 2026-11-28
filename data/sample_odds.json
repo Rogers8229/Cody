@@ -1,0 +1,674 @@
+{
+ "_note": "SYNTHETIC sample snapshot in The Odds API v4 format, captured-at 2026-11-28T20:00:00Z. Prices are invented to exercise the scanner and its gates; they are not real quotes from these bookmakers.",
+ "events": [
+  {
+   "id": "evt-nba-1",
+   "sport_key": "basketball_nba",
+   "sport_title": "NBA",
+   "commence_time": "2026-11-29T00:30:00Z",
+   "home_team": "Boston Celtics",
+   "away_team": "Milwaukee Bucks",
+   "bookmakers": [
+    {
+     "key": "draftkings",
+     "title": "DraftKings",
+     "last_update": "2026-11-28T19:59:00Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "last_update": "2026-11-28T19:59:00Z",
+       "outcomes": [
+        {
+         "name": "Milwaukee Bucks",
+         "price": 2.12
+        },
+        {
+         "name": "Boston Celtics",
+         "price": 1.8
+        }
+       ]
+      },
+      {
+       "key": "spreads",
+       "last_update": "2026-11-28T19:59:00Z",
+       "outcomes": [
+        {
+         "name": "Milwaukee Bucks",
+         "price": 1.8,
+         "point": 3.5
+        },
+        {
+         "name": "Boston Celtics",
+         "price": 2.05,
+         "point": -3.5
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "fanduel",
+     "title": "FanDuel",
+     "last_update": "2026-11-28T20:00:00Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "last_update": "2026-11-28T20:00:00Z",
+       "outcomes": [
+        {
+         "name": "Milwaukee Bucks",
+         "price": 1.95
+        },
+        {
+         "name": "Boston Celtics",
+         "price": 1.98
+        }
+       ]
+      },
+      {
+       "key": "spreads",
+       "last_update": "2026-11-28T20:00:00Z",
+       "outcomes": [
+        {
+         "name": "Milwaukee Bucks",
+         "price": 2.1,
+         "point": 4.0
+        },
+        {
+         "name": "Boston Celtics",
+         "price": 1.75,
+         "point": -4.0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betmgm",
+     "title": "BetMGM",
+     "last_update": "2026-11-28T19:58:00Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "last_update": "2026-11-28T19:58:00Z",
+       "outcomes": [
+        {
+         "name": "Milwaukee Bucks",
+         "price": 2.0
+        },
+        {
+         "name": "Boston Celtics",
+         "price": 1.85
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betfair_ex_uk",
+     "title": "Betfair",
+     "last_update": "2026-11-28T20:00:00Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "last_update": "2026-11-28T20:00:00Z",
+       "outcomes": [
+        {
+         "name": "Milwaukee Bucks",
+         "price": 2.08
+        },
+        {
+         "name": "Boston Celtics",
+         "price": 1.9
+        }
+       ]
+      },
+      {
+       "key": "h2h_lay",
+       "last_update": "2026-11-28T20:00:00Z",
+       "outcomes": [
+        {
+         "name": "Milwaukee Bucks",
+         "price": 2.16
+        },
+        {
+         "name": "Boston Celtics",
+         "price": 1.95
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "evt-epl-1",
+   "sport_key": "soccer_epl",
+   "sport_title": "EPL",
+   "commence_time": "2026-11-29T14:00:00Z",
+   "home_team": "Arsenal",
+   "away_team": "Chelsea",
+   "bookmakers": [
+    {
+     "key": "draftkings",
+     "title": "DraftKings",
+     "last_update": "2026-11-28T19:59:00Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "last_update": "2026-11-28T19:59:00Z",
+       "outcomes": [
+        {
+         "name": "Arsenal",
+         "price": 2.6
+        },
+        {
+         "name": "Chelsea",
+         "price": 3.0
+        },
+        {
+         "name": "Draw",
+         "price": 3.3
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "fanduel",
+     "title": "FanDuel",
+     "last_update": "2026-11-28T20:00:00Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "last_update": "2026-11-28T20:00:00Z",
+       "outcomes": [
+        {
+         "name": "Arsenal",
+         "price": 2.45
+        },
+        {
+         "name": "Chelsea",
+         "price": 2.95
+        },
+        {
+         "name": "Draw",
+         "price": 3.6
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betmgm",
+     "title": "BetMGM",
+     "last_update": "2026-11-28T19:58:00Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "last_update": "2026-11-28T19:58:00Z",
+       "outcomes": [
+        {
+         "name": "Arsenal",
+         "price": 2.4
+        },
+        {
+         "name": "Chelsea",
+         "price": 3.25
+        },
+        {
+         "name": "Draw",
+         "price": 3.4
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betfair_ex_uk",
+     "title": "Betfair",
+     "last_update": "2026-11-28T20:00:00Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "last_update": "2026-11-28T20:00:00Z",
+       "outcomes": [
+        {
+         "name": "Arsenal",
+         "price": 2.56
+        },
+        {
+         "name": "Chelsea",
+         "price": 3.15
+        },
+        {
+         "name": "Draw",
+         "price": 3.5
+        }
+       ]
+      },
+      {
+       "key": "h2h_lay",
+       "last_update": "2026-11-28T20:00:00Z",
+       "outcomes": [
+        {
+         "name": "Arsenal",
+         "price": 2.62
+        },
+        {
+         "name": "Chelsea",
+         "price": 3.25
+        },
+        {
+         "name": "Draw",
+         "price": 3.6
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "evt-epl-2",
+   "sport_key": "soccer_epl",
+   "sport_title": "EPL",
+   "commence_time": "2026-11-29T16:30:00Z",
+   "home_team": "Liverpool",
+   "away_team": "Everton",
+   "bookmakers": [
+    {
+     "key": "draftkings",
+     "title": "DraftKings",
+     "last_update": "2026-11-28T20:00:00Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "last_update": "2026-11-28T20:00:00Z",
+       "outcomes": [
+        {
+         "name": "Liverpool",
+         "price": 1.55
+        },
+        {
+         "name": "Everton",
+         "price": 6.0
+        },
+        {
+         "name": "Draw",
+         "price": 4.2
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "fanduel",
+     "title": "FanDuel",
+     "last_update": "2026-11-28T19:59:00Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "last_update": "2026-11-28T19:59:00Z",
+       "outcomes": [
+        {
+         "name": "Liverpool",
+         "price": 1.57
+        },
+        {
+         "name": "Everton",
+         "price": 5.8
+        },
+        {
+         "name": "Draw",
+         "price": 4.1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "pointsbetus",
+     "title": "PointsBet",
+     "last_update": "2026-11-28T20:00:00Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "last_update": "2026-11-28T20:00:00Z",
+       "outcomes": [
+        {
+         "name": "Liverpool",
+         "price": 1.6
+        },
+        {
+         "name": "Everton",
+         "price": 5.5
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betfair_ex_uk",
+     "title": "Betfair",
+     "last_update": "2026-11-28T20:00:00Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "last_update": "2026-11-28T20:00:00Z",
+       "outcomes": [
+        {
+         "name": "Liverpool",
+         "price": 1.58
+        },
+        {
+         "name": "Everton",
+         "price": 6.2
+        },
+        {
+         "name": "Draw",
+         "price": 4.3
+        }
+       ]
+      },
+      {
+       "key": "h2h_lay",
+       "last_update": "2026-11-28T20:00:00Z",
+       "outcomes": [
+        {
+         "name": "Liverpool",
+         "price": 1.6
+        },
+        {
+         "name": "Everton",
+         "price": 6.6
+        },
+        {
+         "name": "Draw",
+         "price": 4.5
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "evt-nhl-1",
+   "sport_key": "icehockey_nhl",
+   "sport_title": "NHL",
+   "commence_time": "2026-11-29T00:00:00Z",
+   "home_team": "Toronto Maple Leafs",
+   "away_team": "Montreal Canadiens",
+   "bookmakers": [
+    {
+     "key": "draftkings",
+     "title": "DraftKings",
+     "last_update": "2026-11-28T20:00:00Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "last_update": "2026-11-28T20:00:00Z",
+       "outcomes": [
+        {
+         "name": "Toronto Maple Leafs",
+         "price": 1.6
+        },
+        {
+         "name": "Montreal Canadiens",
+         "price": 2.4
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "fanduel",
+     "title": "FanDuel",
+     "last_update": "2026-11-28T20:00:00Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "last_update": "2026-11-28T20:00:00Z",
+       "outcomes": [
+        {
+         "name": "Toronto Maple Leafs",
+         "price": 1.65
+        },
+        {
+         "name": "Montreal Canadiens",
+         "price": 4.5
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "evt-ncaaf-1",
+   "sport_key": "americanfootball_ncaaf",
+   "sport_title": "NCAAF",
+   "commence_time": "2026-11-29T00:30:00Z",
+   "home_team": "Alabama Crimson Tide",
+   "away_team": "Auburn Tigers",
+   "bookmakers": [
+    {
+     "key": "draftkings",
+     "title": "DraftKings",
+     "last_update": "2026-11-28T19:30:00Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "last_update": "2026-11-28T19:30:00Z",
+       "outcomes": [
+        {
+         "name": "Alabama Crimson Tide",
+         "price": 1.62
+        },
+        {
+         "name": "Auburn Tigers",
+         "price": 2.7
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "fanduel",
+     "title": "FanDuel",
+     "last_update": "2026-11-28T20:00:00Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "last_update": "2026-11-28T20:00:00Z",
+       "outcomes": [
+        {
+         "name": "Alabama Crimson Tide",
+         "price": 1.68
+        },
+        {
+         "name": "Auburn Tigers",
+         "price": 2.25
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "evt-ncaab-1",
+   "sport_key": "basketball_ncaab",
+   "sport_title": "NCAAB",
+   "commence_time": "2026-11-28T20:05:00Z",
+   "home_team": "Duke Blue Devils",
+   "away_team": "Kansas Jayhawks",
+   "bookmakers": [
+    {
+     "key": "draftkings",
+     "title": "DraftKings",
+     "last_update": "2026-11-28T20:00:00Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "last_update": "2026-11-28T20:00:00Z",
+       "outcomes": [
+        {
+         "name": "Duke Blue Devils",
+         "price": 2.1
+        },
+        {
+         "name": "Kansas Jayhawks",
+         "price": 1.8
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "fanduel",
+     "title": "FanDuel",
+     "last_update": "2026-11-28T20:00:00Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "last_update": "2026-11-28T20:00:00Z",
+       "outcomes": [
+        {
+         "name": "Duke Blue Devils",
+         "price": 1.9
+        },
+        {
+         "name": "Kansas Jayhawks",
+         "price": 2.02
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "evt-nfl-1",
+   "sport_key": "americanfootball_nfl",
+   "sport_title": "NFL",
+   "commence_time": "2026-11-29T21:25:00Z",
+   "home_team": "Kansas City Chiefs",
+   "away_team": "Buffalo Bills",
+   "bookmakers": [
+    {
+     "key": "draftkings",
+     "title": "DraftKings",
+     "last_update": "2026-11-28T19:59:00Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "last_update": "2026-11-28T19:59:00Z",
+       "outcomes": [
+        {
+         "name": "Kansas City Chiefs",
+         "price": 1.83
+        },
+        {
+         "name": "Buffalo Bills",
+         "price": 2.05
+        }
+       ]
+      },
+      {
+       "key": "totals",
+       "last_update": "2026-11-28T19:59:00Z",
+       "outcomes": [
+        {
+         "name": "Over",
+         "price": 2.02,
+         "point": 47.5
+        },
+        {
+         "name": "Under",
+         "price": 1.83,
+         "point": 47.5
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "betmgm",
+     "title": "BetMGM",
+     "last_update": "2026-11-28T20:00:00Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "last_update": "2026-11-28T20:00:00Z",
+       "outcomes": [
+        {
+         "name": "Kansas City Chiefs",
+         "price": 1.92
+        },
+        {
+         "name": "Buffalo Bills",
+         "price": 1.95
+        }
+       ]
+      },
+      {
+       "key": "totals",
+       "last_update": "2026-11-28T20:00:00Z",
+       "outcomes": [
+        {
+         "name": "Over",
+         "price": 1.86,
+         "point": 47.5
+        },
+        {
+         "name": "Under",
+         "price": 2.05,
+         "point": 47.5
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "fanduel",
+     "title": "FanDuel",
+     "last_update": "2026-11-28T19:58:00Z",
+     "markets": [
+      {
+       "key": "h2h",
+       "last_update": "2026-11-28T19:58:00Z",
+       "outcomes": [
+        {
+         "name": "Kansas City Chiefs",
+         "price": 1.87
+        },
+        {
+         "name": "Buffalo Bills",
+         "price": 2.1
+        }
+       ]
+      },
+      {
+       "key": "totals",
+       "last_update": "2026-11-28T19:58:00Z",
+       "outcomes": [
+        {
+         "name": "Over",
+         "price": 1.95,
+         "point": 48.5
+        },
+        {
+         "name": "Under",
+         "price": 1.95,
+         "point": 48.5
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
