@@ -223,6 +223,33 @@ d1 01:06  KILL  judge  score 62 < 80  $JWUMWT
 d1 20:00  REPORT  Balance $98.92. Trades 1, wins 0, losses 1. Top kills: rule 1 (686), rule 3 (32), rule 4 (10). HONESTY: Losses came from: rule 6 stop. Not a rule break.
 ```
 
+### Paper mode: the same desk on live pairs
+
+```bash
+export SOLANA_RPC_URL="https://..."      # a keyed Solana endpoint (Helius, etc.)
+PYTHONPATH=src python -m cody paper      # runs until Ctrl-C; --hours N to stop
+```
+
+The Finder reads new Solana tokens from DexScreener, and the Auditor reads
+holders, mint authority and the pump.fun creator from the chain. The Closer
+re-prices open positions every 30 s and polls the dev wallet's balance
+(rule 7). It never signs anything. Positions are priced at the live pool price
+with the backtest's slippage and fees. Everything appends to `paper/`
+(`desk_log.txt`, `reports.txt`, `trades.csv`), and the book is saved to
+`paper/state.json` every tick so a restart picks up where it stopped.
+
+The Auditor's rule 3 counts linked wallets as one holder. Wallets whose token
+accounts were paid for by the same funder are merged into one operator before
+the 35% check, so splitting supply across many wallets doesn't pass. Any chain
+read that fails is a kill ("if unsure, skip"), never a pass. The public Solana
+node rate-limits the holder lookup, so a keyed endpoint is needed for the
+Auditor to clear anything.
+
+Discovery is the free tier's limit. DexScreener has no "every new pair" feed,
+so the Finder reads the newest token profiles and community takeovers, a
+subset of launches. Paid boosts are not used (that would be buying because it
+trends).
+
 The pair tape is synthetic, like the rest of the backtests here. It tests that
 the rules hold, not what they earn.
 

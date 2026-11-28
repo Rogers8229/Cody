@@ -197,6 +197,36 @@ def cmd_desk(args) -> int:
     return 0
 
 
+def cmd_paper(args) -> int:
+    import os
+
+    from .desk import DeskRules, RuleError
+    from .desk.paper import PaperDesk
+    from .desk.solana import PUBLIC_RPC, SolanaRPC
+
+    try:
+        rules = DeskRules.load(args.rules)
+    except RuleError as exc:
+        print("rule error:", exc, file=sys.stderr)
+        return 1
+    rpc_url = args.rpc or os.environ.get("SOLANA_RPC_URL") or PUBLIC_RPC
+    rpc = SolanaRPC(url=rpc_url,
+                    min_interval_s=0.25 if rpc_url == PUBLIC_RPC else 0.05)
+    desk = PaperDesk(rules=rules, out=Path(args.out), rpc=rpc,
+                     funding_usd=args.funding)
+    if rpc_url == PUBLIC_RPC:
+        print("note: public Solana RPC. It rate-limits holder lookups; set "
+              "SOLANA_RPC_URL to a keyed endpoint for a full Auditor.")
+    print("PAPER MODE: no wallet, no keys, no transactions. Ctrl-C to stop; "
+          "state is saved every tick.")
+    try:
+        desk.run(hours=args.hours, tick_s=args.tick)
+    except KeyboardInterrupt:
+        desk.s.save(desk.state_path)
+        print("\nstopped. book saved to", desk.state_path)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="cody", description="Memecoin trading desk")
     p.add_argument("--config", default="config/default.yaml")
@@ -229,6 +259,18 @@ def build_parser() -> argparse.ArgumentParser:
                    help="also log every rule 1/2 kill (14k lines)")
     k.add_argument("--out", default="outputs/desk")
     k.set_defaults(func=cmd_desk)
+
+    pp = sub.add_parser("paper", help="run the five-agent desk on live pairs, paper money")
+    pp.add_argument("--rules", default="config/desk.yaml")
+    pp.add_argument("--funding", type=float, default=100.0)
+    pp.add_argument("--hours", type=float, default=None,
+                    help="stop after N hours (default: run until Ctrl-C)")
+    pp.add_argument("--tick", type=float, default=30.0,
+                    help="seconds between Closer checks")
+    pp.add_argument("--rpc", help="Solana RPC URL (default: $SOLANA_RPC_URL "
+                    "or the public node)")
+    pp.add_argument("--out", default="paper")
+    pp.set_defaults(func=cmd_paper)
 
     l = sub.add_parser("live", help="guarded live mode")
     l.add_argument("--confirm", action="store_true")
