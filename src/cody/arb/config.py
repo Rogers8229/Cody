@@ -73,6 +73,32 @@ class FeedConfig:
 
 
 @dataclass
+class KalshiConfig:
+    base_url: str = "https://api.elections.kalshi.com/trade-api/v2"
+    fee_rate: float = 0.07               # taker fee coefficient
+    # sportsbook sport key -> Kalshi game-winner series
+    series: dict[str, str] = field(default_factory=lambda: {
+        "basketball_nba": "KXNBAGAME",
+        "americanfootball_nfl": "KXNFLGAME",
+        "icehockey_nhl": "KXNHLGAME",
+        "americanfootball_ncaaf": "KXNCAAFGAME",
+        "basketball_ncaab": "KXNCAAMBGAME",
+        "baseball_mlb": "KXMLBGAME",
+    })
+    tie_sports: list[str] = field(default_factory=lambda: ["americanfootball_nfl"])
+    max_day_diff: int = 1                # Kalshi ticker date vs the book's US date
+    max_prob_gap: float = 0.15           # ...and roughly on who is favoured
+    timeout_s: float = 20.0
+
+    def validate(self) -> None:
+        _require(self.base_url.startswith("https://"), "kalshi.base_url must be https")
+        _require(0 < self.fee_rate < 0.5, "kalshi.fee_rate must be in (0, 0.5)")
+        _require(bool(self.series), "kalshi.series must not be empty")
+        _require(0 < self.max_prob_gap <= 0.5, "kalshi.max_prob_gap in (0, 0.5]")
+        _require(0 <= self.max_day_diff <= 2, "kalshi.max_day_diff in [0, 2]")
+
+
+@dataclass
 class LedgerConfig:
     path: str = "ledger/arbs.jsonl"
 
@@ -86,6 +112,7 @@ class ArbConfig:
     matched: MatchedConfig = field(default_factory=MatchedConfig)
     feed: FeedConfig = field(default_factory=FeedConfig)
     ledger: LedgerConfig = field(default_factory=LedgerConfig)
+    kalshi: KalshiConfig = field(default_factory=KalshiConfig)
     # book key -> commission on net winnings. Any book listed here is treated
     # as a betting exchange (it can be laid, and its back prices are netted).
     exchanges: dict[str, float] = field(default_factory=lambda: {
@@ -98,6 +125,7 @@ class ArbConfig:
         self.matched.validate()
         self.feed.validate()
         self.ledger.validate()
+        self.kalshi.validate()
         for book, c in self.exchanges.items():
             _require(0 <= c < 1, f"exchanges.{book} commission must be in [0, 1)")
 

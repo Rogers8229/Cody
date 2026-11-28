@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .config import ArbConfig
 from .feeds import FeedError, fetch_odds_api, load_events_file, parse_time, snapshot_time
+from .kalshi import fetch_kalshi, kalshi_hedges, load_games_file, parse_games, scan_kalshi
 from .ledger import Ledger, LedgerError
 from .matched import HedgeOption, free_bet, qualifying_bet, scan_hedges, scan_matched
 from .odds import OddsError, decimal_to_american, parse_odds
@@ -248,6 +249,105 @@ def cmd_ledger(args) -> int:
     return 0
 
 
+# ------------------------------------------------------------------- kalshi
+def _kalshi_inputs(args, cfg: ArbConfig):
+    """Sportsbook moneylines + Kalshi games, both live or both from files."""
+    if args.live and not args.sport:
+        args.sport = list(cfg.kalshi.series)
+    events, now = _load_events(args, cfg, ["h2h"])     # 1 odds-api credit per sport
+    if args.live:
+        payload = fetch_kalshi(cfg.kalshi, args.sport)
+        print(f"  fetched {len(payload['events'])} Kalshi game events")
+        if args.save_kalshi:
+            Path(args.save_kalshi).parent.mkdir(parents=True, exist_ok=True)
+            Path(args.save_kalshi).write_text(json.dumps(payload, indent=1))
+        games = parse_games(payload, cfg.kalshi)
+    else:
+        games = load_games_file(args.kalshi_file, cfg.kalshi)
+    return events, games, now
+
+
+def cmd_kalshi_scan(args) -> int:
+    cfg = _cfg(args)
+    if args.bankroll:
+        cfg.scan.bankroll_per_arb_usd = args.bankroll
+    events, games, now = _kalshi_inputs(args, cfg)
+    rep = scan_kalshi(games, events, cfg, now)
+    print(f"\nCody Arber - Kalshi vs sportsbooks @ {now:%Y-%m-%d %H:%M:%S} UTC")
+    print(LINE)
+    print(f"  Kalshi games {len(games)}   matched to a sportsbook game {rep.matched}   "
+          f"passed gates {len(rep.opportunities)}")
+    _rejections(rep.rejections)
+    print(LINE)
+    if not rep.opportunities:
+        print("  no Kalshi arb clears the gates right now. Kalshi is still the better")
+        print("  hedge for bonus bets: try  cody arb kalshi hedge --amount 25")
+        return 0
+    for i, o in enumerate(rep.opportunities[: args.top], 1):
+        print(f"\n  #{i}  {o.event}   [{o.sport}]   starts {o.commence_time:%a %H:%M} UTC")
+        print(f"      locked profit {_money(o.worst_profit)} on {_money(o.total_stake)} "
+              f"->  ROI {o.roi * 100:.2f}%")
+        for leg in o.legs:
+            if leg.note:
+                print(f"      {leg.note:58} costs {_money(leg.stake):>9}  pays {_money(leg.payout)}")
+            else:
+                print(f"      bet {_money(leg.stake)} on {leg.outcome} @ {leg.price:g} at {leg.book:12}"
+                      f"  pays {_money(leg.payout)}")
+        for name, prof in o.extra_outcomes.items():
+            print(f"      if {name}: {_money(prof)}")
+    if args.json:
+        Path(args.json).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.json).write_text(json.dumps(
+            {"now": now.isoformat(), "rejections": dict(rep.rejections),
+             "opportunities": [o.to_dict() for o in rep.opportunities]}, indent=2))
+        print("\n  json:", args.json)
+    if args.record:
+        led = Ledger(cfg.ledger.path)
+        for o in rep.opportunities[: args.record]:
+            pos = led.record_arb(o)
+            print(f"  recorded {pos.id}: {pos.event}  locked {_money(pos.locked)}")
+    return 0
+
+
+def cmd_kalshi_hedge(args) -> int:
+    cfg = _cfg(args)
+    events, games, now = _kalshi_inputs(args, cfg)
+    books = args.book or None
+    rep = kalshi_hedges(games, events, cfg, now, args.amount, args.type, back_books=books)
+    # same bonus hedged at another sportsbook, for comparison
+    alt = {}
+    for o in scan_hedges(events, cfg, now, args.amount, args.type, back_books=books).options:
+        key = (o.event_id, o.back_book, o.bet.back_outcome)
+        alt[key] = max(alt.get(key, float("-inf")), o.bet.locked_profit)
+
+    print(f"\nCody Arber - hedge a {_money(args.amount)} {args.type} on Kalshi "
+          f"@ {now:%Y-%m-%d %H:%M} UTC")
+    print(LINE)
+    _rejections(rep.rejections)
+    opts = [o for o in rep.options if args.max_hedge is None or o.bet.hedge_total <= args.max_hedge]
+    if not opts:
+        print("  no Kalshi hedge passed the gates" +
+              (f" with a hedge under {_money(args.max_hedge)}." if args.max_hedge else "."))
+        return 0
+    better = sum(1 for o in rep.options
+                 if o.bet.locked_profit > alt.get((o.event_id, o.back_book, o.bet.back_outcome), float("inf")))
+    print(f"  Kalshi beats the best sportsbook hedge on {better} of "
+          f"{sum(1 for o in rep.options if (o.event_id, o.back_book, o.bet.back_outcome) in alt)} "
+          "bets where both exist")
+    for i, o in enumerate(opts[: args.top], 1):
+        b = o.bet
+        other = alt.get((o.event_id, o.back_book, b.back_outcome))
+        vs = f"   (sportsbook hedge: {_money(other)})" if other is not None else ""
+        print(f"\n  #{i} {o.event} [{o.sport}]  {o.commence_time:%a %b %d %H:%M} UTC")
+        print(f"     back  {_money(b.amount)} on {b.back_outcome} @ {b.back_odds:g} at {o.back_book}")
+        print(f"     hedge {b.note}  (costs {_money(b.hedge_total)})")
+        print(f"     locked {_money(b.locked_profit)} ({b.retention:.1%}){vs}")
+    if args.record:
+        pos = Ledger(cfg.ledger.path).record_hedge(opts[0])
+        print(f"\n  recorded {pos.id}: {pos.event}  locked {_money(pos.locked)}")
+    return 0
+
+
 # ------------------------------------------------------------------- parser
 def _feed_args(p) -> None:
     src = p.add_mutually_exclusive_group()
@@ -302,6 +402,31 @@ def register(sub) -> None:
                    help="lay at an exchange, hedge at other sportsbooks, or both")
     o.add_argument("--record", action="store_true")
     o.set_defaults(func=cmd_offer)
+
+    k = asub.add_parser("kalshi", help="Kalshi game contracts vs sportsbooks")
+    ksub = k.add_subparsers(dest="kalshi_cmd", required=True)
+
+    def kalshi_args(p):
+        _feed_args(p)
+        p.add_argument("--kalshi-file", default="data/sample_kalshi.json",
+                       help="Kalshi snapshot (used unless --live)")
+        p.add_argument("--save-kalshi", help="with --live: save the Kalshi data here")
+
+    ks = ksub.add_parser("scan", help="arbs between Kalshi and sportsbook moneylines")
+    kalshi_args(ks)
+    ks.add_argument("--bankroll", type=float, help="total stake per arb")
+    ks.add_argument("--json")
+    ks.add_argument("--record", type=int, default=0, metavar="N")
+    ks.set_defaults(func=cmd_kalshi_scan)
+
+    kh = ksub.add_parser("hedge", help="convert a bonus bet by hedging on Kalshi")
+    kalshi_args(kh)
+    kh.add_argument("--amount", type=float, required=True)
+    kh.add_argument("--type", choices=["qualifying", "free_snr", "free_sr"], default="free_snr")
+    kh.add_argument("--book", action="append", help="bookmaker running the offer")
+    kh.add_argument("--max-hedge", type=float, help="only show hedges costing up to this")
+    kh.add_argument("--record", action="store_true")
+    kh.set_defaults(func=cmd_kalshi_hedge)
 
     g = asub.add_parser("ledger", help="track placed positions and realized P&L")
     g.add_argument("action", nargs="?", choices=["list", "show", "settle"], default="list")

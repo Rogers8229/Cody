@@ -198,6 +198,7 @@ class HedgeBet:
     back_odds: float
     hedges: tuple[HedgeLeg, ...]
     profit_if: tuple[tuple[str, float], ...]
+    note: str = ""
 
     @property
     def locked_profit(self) -> float:

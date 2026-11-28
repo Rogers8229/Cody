@@ -49,6 +49,7 @@ class Leg:
     effective: float       # after commission
     stake: float
     last_update: datetime
+    note: str = ""         # exact instruction where "stake at odds" is not enough
 
     @property
     def payout(self) -> float:
@@ -67,6 +68,7 @@ class Opportunity:
     total_stake: float
     worst_profit: float        # after stake rounding, whichever outcome wins
     best_profit: float
+    extra_outcomes: dict[str, float] = field(default_factory=dict)  # e.g. a tie
 
     @property
     def roi(self) -> float:
@@ -92,8 +94,9 @@ class Opportunity:
             "legs": [
                 {"outcome": l.outcome, "book": l.book, "price": l.price,
                  "effective": round(l.effective, 6), "stake": round(l.stake, 2),
-                 "payout": round(l.payout, 2),
+                 "payout": round(l.payout, 2), "note": l.note,
                  "last_update": l.last_update.isoformat()}
                 for l in self.legs
             ],
+            "extra_outcomes": {k: round(v, 2) for k, v in self.extra_outcomes.items()},
         }

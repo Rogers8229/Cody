@@ -53,10 +53,12 @@ src/cody/
     surebet.py           market grouping, gates, rounded equal-payout staking
     matched.py           lay calculator (exchanges) + multi-book hedging (US)
     ledger.py            append-only record of placed bets and realized P&L
+    kalshi.py            Kalshi game contracts: feed, matching, fees, arbs, hedges
     config.py            strict config for config/arb.yaml
 config/arb.yaml          the Arber's limits
 data/sample_odds.json    SYNTHETIC odds snapshot with real arbs and traps
-tests/                   96 tests, each mapped to a failure mode or invariant
+data/sample_kalshi.json  SYNTHETIC Kalshi snapshot matching the same games
+tests/                   131 tests, each mapped to a failure mode or invariant
 ```
 
 Dependencies are deliberately thin: Python 3.11 standard library plus `PyYAML`
@@ -299,6 +301,65 @@ python -m cody arb scan --live --record 1     # writes the top arb to ledger/arb
 python -m cody arb ledger show
 python -m cody arb ledger settle --id P0001 --outcome "Arsenal"   # or --outcome void
 ```
+
+### Kalshi
+
+[Kalshi](https://kalshi.com) is a CFTC-regulated exchange. Each game has one
+contract per team, and a contract pays $1 if that team wins. You trade against
+other people, not the house, so Kalshi doesn't limit winning accounts. Reading
+its prices needs no account, but placing trades needs a Kalshi account in a
+state where Kalshi operates.
+
+```bash
+python -m cody arb kalshi scan                       # sample data
+python -m cody arb kalshi scan --live --sport basketball_nba --sport icehockey_nhl
+python -m cody arb kalshi hedge --live --amount 25 --book draftkings
+python -m cody arb kalshi hedge --live --amount 25 --book fanduel --max-hedge 15
+```
+
+**Arbs.** The scan looks for two kinds:
+
+- back one team at a sportsbook and buy the other team on Kalshi;
+- buy both teams on Kalshi when the two asks add up to less than $1.
+
+Stakes are whole contracts and whole dollars. The worst case includes Kalshi's
+taker fee, `ceil(0.07 × multiplier × contracts × price × (1 − price))`, which
+is largest at 50¢ (baseball's multiplier is 0.5).
+
+**Hedging bonus bets.** The hedge command covers a sportsbook bonus bet with
+Kalshi contracts and prints the best second-sportsbook hedge beside it, so you
+can use whichever is better.
+
+**Safety checks.** Each one rejects the opportunity:
+
+| check | why |
+|---|---|
+| same league, both teams, and Kalshi's ticker date within 1 day of the game | Kalshi's "occurrence" time is not the kickoff, but the date in its ticker (`26NOV29`) is reliable. Two possible matches are rejected, never guessed. |
+| `kalshi_price_mismatch` | If Kalshi and the licensed books disagree by more than 15 points on who is favoured, the teams are probably matched wrong. |
+| `no_licensed_book_price` | Only offshore books price the game. |
+| NFL ties | Kalshi settles a tie at $0.50 per contract; sportsbooks refund a two-way moneyline. The tie is an explicit outcome and counts toward an arb's worst case. |
+| book depth | Never buys more contracts than the best ask offers. |
+| `too_good_to_be_true`, `edge_too_thin`, `starts_too_soon`, `rounding_or_fees_kill_edge` | Same rules as the sportsbook scanner. |
+
+**What the first live run found (2026-11-28).**
+
+- Kalshi listed 292 games. Every NFL and NHL game the books priced matched a
+  Kalshi game, and no game matched twice.
+- **One arb** cleared every gate: Hornets at FanDuel against the Nets on
+  Kalshi, $2.46 locked on $488 (0.5%).
+- **Bonus hedging:**
+  - near even money, a second sportsbook was slightly better, because
+    Kalshi's fee peaks at 50¢;
+  - with a long-underdog bonus and the hedge on the favourite, Kalshi was
+    often clearly better. One example locked $18.09 against $14.77 at a
+    sportsbook;
+  - overall, Kalshi won on about a third of the bets.
+
+**Not covered here.** Kalshi and a sportsbook can treat a postponed game
+differently: Kalshi resolves at a "fair price" if the game doesn't start
+within 48 hours, and sportsbooks usually void the bet. The engine doesn't
+place Kalshi orders: it prints the exact order (`buy 113 YES on
+KXNBAGAME-26NOV28PHIHOU-HOU @ $0.83`) for you to place.
 
 ### The gates, and how the Arber dies
 

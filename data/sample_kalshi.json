@@ -1,0 +1,247 @@
+{
+ "_note": "SYNTHETIC Kalshi snapshot in the shape of /trade-api/v2/events (with_nested_markets=true), aligned with data/sample_odds.json. Prices are invented to exercise the Kalshi scanner and its gates.",
+ "series": {
+  "KXNBAGAME": {
+   "ticker": "KXNBAGAME",
+   "fee_type": "quadratic_with_maker_fees",
+   "fee_multiplier": 1
+  },
+  "KXNFLGAME": {
+   "ticker": "KXNFLGAME",
+   "fee_type": "quadratic_with_maker_fees",
+   "fee_multiplier": 1
+  },
+  "KXNHLGAME": {
+   "ticker": "KXNHLGAME",
+   "fee_type": "quadratic_with_maker_fees",
+   "fee_multiplier": 1
+  },
+  "KXNCAAFGAME": {
+   "ticker": "KXNCAAFGAME",
+   "fee_type": "quadratic_with_maker_fees",
+   "fee_multiplier": 1
+  }
+ },
+ "events": [
+  {
+   "event_ticker": "KXNBAGAME-26NOV28MILBOS",
+   "series_ticker": "KXNBAGAME",
+   "title": "Milwaukee vs Boston",
+   "mutually_exclusive": true,
+   "markets": [
+    {
+     "ticker": "KXNBAGAME-26NOV28MILBOS-MIL",
+     "event_ticker": "KXNBAGAME-26NOV28MILBOS",
+     "status": "active",
+     "result": "",
+     "market_type": "binary",
+     "yes_sub_title": "Milwaukee",
+     "no_sub_title": "Milwaukee",
+     "title": "Milwaukee wins",
+     "yes_bid_dollars": "0.5100",
+     "yes_ask_dollars": "0.5200",
+     "no_bid_dollars": "0.4800",
+     "no_ask_dollars": "0.4900",
+     "yes_ask_size_fp": "5000.00",
+     "yes_bid_size_fp": "5000.00",
+     "rules_primary": "If Milwaukee wins the game, then the market resolves to Yes.",
+     "occurrence_datetime": "2026-11-29T03:00:00Z"
+    },
+    {
+     "ticker": "KXNBAGAME-26NOV28MILBOS-BOS",
+     "event_ticker": "KXNBAGAME-26NOV28MILBOS",
+     "status": "active",
+     "result": "",
+     "market_type": "binary",
+     "yes_sub_title": "Boston",
+     "no_sub_title": "Boston",
+     "title": "Boston wins",
+     "yes_bid_dollars": "0.4700",
+     "yes_ask_dollars": "0.4800",
+     "no_bid_dollars": "0.5200",
+     "no_ask_dollars": "0.5300",
+     "yes_ask_size_fp": "5000.00",
+     "yes_bid_size_fp": "5000.00",
+     "rules_primary": "If Boston wins the game, then the market resolves to Yes.",
+     "occurrence_datetime": "2026-11-29T03:00:00Z"
+    }
+   ]
+  },
+  {
+   "event_ticker": "KXNFLGAME-26NOV29BUFKC",
+   "series_ticker": "KXNFLGAME",
+   "title": "Buffalo vs Kansas City",
+   "mutually_exclusive": true,
+   "markets": [
+    {
+     "ticker": "KXNFLGAME-26NOV29BUFKC-BUF",
+     "event_ticker": "KXNFLGAME-26NOV29BUFKC",
+     "status": "active",
+     "result": "",
+     "market_type": "binary",
+     "yes_sub_title": "Buffalo",
+     "no_sub_title": "Buffalo",
+     "title": "Buffalo wins",
+     "yes_bid_dollars": "0.4400",
+     "yes_ask_dollars": "0.4500",
+     "no_bid_dollars": "0.5500",
+     "no_ask_dollars": "0.5600",
+     "yes_ask_size_fp": "5000.00",
+     "yes_bid_size_fp": "5000.00",
+     "rules_primary": "If Buffalo wins the game, then the market resolves to Yes.",
+     "occurrence_datetime": "2026-11-30T00:30:00Z"
+    },
+    {
+     "ticker": "KXNFLGAME-26NOV29BUFKC-KC",
+     "event_ticker": "KXNFLGAME-26NOV29BUFKC",
+     "status": "active",
+     "result": "",
+     "market_type": "binary",
+     "yes_sub_title": "Kansas City",
+     "no_sub_title": "Kansas City",
+     "title": "Kansas City wins",
+     "yes_bid_dollars": "0.5400",
+     "yes_ask_dollars": "0.5500",
+     "no_bid_dollars": "0.4500",
+     "no_ask_dollars": "0.4600",
+     "yes_ask_size_fp": "5000.00",
+     "yes_bid_size_fp": "5000.00",
+     "rules_primary": "If Kansas City wins the game, then the market resolves to Yes.",
+     "occurrence_datetime": "2026-11-30T00:30:00Z"
+    }
+   ]
+  },
+  {
+   "event_ticker": "KXNHLGAME-26NOV28MTLTOR",
+   "series_ticker": "KXNHLGAME",
+   "title": "Montreal vs Toronto",
+   "mutually_exclusive": true,
+   "markets": [
+    {
+     "ticker": "KXNHLGAME-26NOV28MTLTOR-MTL",
+     "event_ticker": "KXNHLGAME-26NOV28MTLTOR",
+     "status": "active",
+     "result": "",
+     "market_type": "binary",
+     "yes_sub_title": "Montreal",
+     "no_sub_title": "Montreal",
+     "title": "Montreal wins",
+     "yes_bid_dollars": "0.3800",
+     "yes_ask_dollars": "0.3900",
+     "no_bid_dollars": "0.6100",
+     "no_ask_dollars": "0.6200",
+     "yes_ask_size_fp": "5000.00",
+     "yes_bid_size_fp": "5000.00",
+     "rules_primary": "If Montreal wins the game, then the market resolves to Yes.",
+     "occurrence_datetime": "2026-11-29T02:30:00Z"
+    },
+    {
+     "ticker": "KXNHLGAME-26NOV28MTLTOR-TOR",
+     "event_ticker": "KXNHLGAME-26NOV28MTLTOR",
+     "status": "active",
+     "result": "",
+     "market_type": "binary",
+     "yes_sub_title": "Toronto",
+     "no_sub_title": "Toronto",
+     "title": "Toronto wins",
+     "yes_bid_dollars": "0.6000",
+     "yes_ask_dollars": "0.6100",
+     "no_bid_dollars": "0.3900",
+     "no_ask_dollars": "0.4000",
+     "yes_ask_size_fp": "5000.00",
+     "yes_bid_size_fp": "5000.00",
+     "rules_primary": "If Toronto wins the game, then the market resolves to Yes.",
+     "occurrence_datetime": "2026-11-29T02:30:00Z"
+    }
+   ]
+  },
+  {
+   "event_ticker": "KXNCAAFGAME-26NOV28AUBALA",
+   "series_ticker": "KXNCAAFGAME",
+   "title": "Auburn vs Alabama",
+   "mutually_exclusive": true,
+   "markets": [
+    {
+     "ticker": "KXNCAAFGAME-26NOV28AUBALA-AUB",
+     "event_ticker": "KXNCAAFGAME-26NOV28AUBALA",
+     "status": "active",
+     "result": "",
+     "market_type": "binary",
+     "yes_sub_title": "Auburn",
+     "no_sub_title": "Auburn",
+     "title": "Auburn wins",
+     "yes_bid_dollars": "0.6700",
+     "yes_ask_dollars": "0.6800",
+     "no_bid_dollars": "0.3200",
+     "no_ask_dollars": "0.3300",
+     "yes_ask_size_fp": "5000.00",
+     "yes_bid_size_fp": "5000.00",
+     "rules_primary": "If Auburn wins the game, then the market resolves to Yes.",
+     "occurrence_datetime": "2026-11-29T03:30:00Z"
+    },
+    {
+     "ticker": "KXNCAAFGAME-26NOV28AUBALA-ALA",
+     "event_ticker": "KXNCAAFGAME-26NOV28AUBALA",
+     "status": "active",
+     "result": "",
+     "market_type": "binary",
+     "yes_sub_title": "Alabama",
+     "no_sub_title": "Alabama",
+     "title": "Alabama wins",
+     "yes_bid_dollars": "0.3000",
+     "yes_ask_dollars": "0.3100",
+     "no_bid_dollars": "0.6900",
+     "no_ask_dollars": "0.7000",
+     "yes_ask_size_fp": "5000.00",
+     "yes_bid_size_fp": "5000.00",
+     "rules_primary": "If Alabama wins the game, then the market resolves to Yes.",
+     "occurrence_datetime": "2026-11-29T03:30:00Z"
+    }
+   ]
+  },
+  {
+   "event_ticker": "KXNBAGAME-26NOV28ORLWAS",
+   "series_ticker": "KXNBAGAME",
+   "title": "Orlando vs Washington",
+   "mutually_exclusive": true,
+   "markets": [
+    {
+     "ticker": "KXNBAGAME-26NOV28ORLWAS-ORL",
+     "event_ticker": "KXNBAGAME-26NOV28ORLWAS",
+     "status": "active",
+     "result": "",
+     "market_type": "binary",
+     "yes_sub_title": "Orlando",
+     "no_sub_title": "Orlando",
+     "title": "Orlando wins",
+     "yes_bid_dollars": "0.6000",
+     "yes_ask_dollars": "0.6100",
+     "no_bid_dollars": "0.3900",
+     "no_ask_dollars": "0.4000",
+     "yes_ask_size_fp": "5000.00",
+     "yes_bid_size_fp": "5000.00",
+     "rules_primary": "If Orlando wins the game, then the market resolves to Yes.",
+     "occurrence_datetime": "2026-11-29T03:00:00Z"
+    },
+    {
+     "ticker": "KXNBAGAME-26NOV28ORLWAS-WAS",
+     "event_ticker": "KXNBAGAME-26NOV28ORLWAS",
+     "status": "active",
+     "result": "",
+     "market_type": "binary",
+     "yes_sub_title": "Washington",
+     "no_sub_title": "Washington",
+     "title": "Washington wins",
+     "yes_bid_dollars": "0.3800",
+     "yes_ask_dollars": "0.3900",
+     "no_bid_dollars": "0.6100",
+     "no_ask_dollars": "0.6200",
+     "yes_ask_size_fp": "5000.00",
+     "yes_bid_size_fp": "5000.00",
+     "rules_primary": "If Washington wins the game, then the market resolves to Yes.",
+     "occurrence_datetime": "2026-11-29T03:00:00Z"
+    }
+   ]
+  }
+ ]
+}

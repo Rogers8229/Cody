@@ -38,3 +38,19 @@ feed:
 
 ledger:
   path: ledger/arbs.jsonl
+
+# Kalshi: regulated exchange, public prices, no account needed to read them.
+kalshi:
+  base_url: https://api.elections.kalshi.com/trade-api/v2
+  fee_rate: 0.07                 # taker fee = ceil(0.07 x multiplier x C x P x (1-P)) cents
+  series:                        # sportsbook sport key -> Kalshi game-winner series
+    basketball_nba: KXNBAGAME
+    americanfootball_nfl: KXNFLGAME
+    icehockey_nhl: KXNHLGAME
+    americanfootball_ncaaf: KXNCAAFGAME
+    basketball_ncaab: KXNCAAMBGAME
+    baseball_mlb: KXMLBGAME
+  tie_sports: [americanfootball_nfl]   # Kalshi settles a tie at $0.50 a side
+  max_day_diff: 1                # Kalshi ticker date vs the sportsbook game's US date
+  max_prob_gap: 0.15             # ...and within 15 points on the win probability
+  timeout_s: 20

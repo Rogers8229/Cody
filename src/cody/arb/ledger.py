@@ -97,6 +97,7 @@ class Ledger:
         for leg in opp.legs:
             stakes[leg.book] += round(leg.stake, 2)
         profit_if = {leg.outcome: leg.payout - opp.total_stake for leg in opp.legs}
+        profit_if.update(opp.extra_outcomes)
         return self._open("arb", f"{opp.event} [{opp.market}]", dict(stakes), profit_if)
 
     def record_matched(self, opt: MatchedOption) -> Position:
