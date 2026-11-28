@@ -345,3 +345,14 @@ def test_unlisted_pool_waits_then_is_killed(tmp_path):
     clock["t"] += 301
     d2.tick()
     assert "no pool found" in (tmp_path / "b" / "desk_log.txt").read_text()
+
+
+def test_paper_status_reads_the_book(tmp_path, capsys):
+    from cody.cli import main
+
+    d, _ = make_desk(tmp_path)
+    d.tick()
+    assert main(["paper-status", "--out", str(tmp_path)]) == 0
+    out = capsys.readouterr().out
+    assert "running" in out and "$TEST" in out and "trades 1" in out
+    assert main(["paper-status", "--out", str(tmp_path / "none")]) == 1

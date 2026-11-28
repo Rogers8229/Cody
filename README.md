@@ -238,6 +238,22 @@ with the backtest's slippage and fees. Everything appends to `paper/`
 (`desk_log.txt`, `reports.txt`, `trades.csv`), and the book is saved to
 `paper/state.json` every tick so a restart picks up where it stopped.
 
+#### Leave it running for a week
+
+```bash
+cp .env.example .env          # put your Helius (or other) RPC key in it
+scripts/install-mac.sh        # Mac: starts now and at every login
+scripts/install-linux.sh      # Linux server: systemd user service
+# Windows (PowerShell):
+#   powershell -ExecutionPolicy Bypass -File scripts\install-windows.ps1
+PYTHONPATH=src python3 -m cody paper-status    # how is it doing?
+```
+
+`scripts/run-paper.sh` (or `run-paper.ps1`) builds a `.venv` on first run,
+restarts the desk if it ever exits, and on a Mac keeps the machine awake
+while it runs. Each installer takes `--remove` (`-Remove` on Windows) to
+undo it. `.env` is ignored by git.
+
 The Auditor's rule 3 counts linked wallets as one holder. Wallets whose token
 accounts were paid for by the same funder are merged into one operator before
 the 35% check, so splitting supply across many wallets doesn't pass. Any chain

@@ -236,6 +236,51 @@ def cmd_paper(args) -> int:
     return 0
 
 
+def cmd_paper_status(args) -> int:
+    import time
+    from collections import Counter
+
+    out = Path(args.out)
+    state_path = out / "state.json"
+    if not state_path.exists():
+        print(f"No paper desk found in {out}/ yet. Start one with: cody paper")
+        return 1
+    s = json.loads(state_path.read_text())
+    marks = s.get("marks", {})
+    book = s["cash"] + sum(p["qty"] * marks.get(m, p["entry_price"])
+                           for m, p in s["positions"].items())
+    age = time.time() - state_path.stat().st_mtime
+    alive = "running" if age < 180 else f"NOT RUNNING (last update {age / 60:.0f} min ago)"
+    trades = s.get("trades", [])
+    wins = sum(1 for t in trades if t["proceeds_usd"] > t["cost_usd"])
+    f = s.get("funnel", {})
+    print(f"\nPaper desk  [{alive}]")
+    print("=" * 52)
+    print(f"  book           ${book:,.2f}   (start ${s['start_equity']:,.2f}, "
+          f"{book / s['start_equity'] - 1:+.1%})")
+    print(f"  today          {book / s['day_open'] - 1:+.1%} since 00:00 UTC"
+          + ("   DAILY STOP ACTIVE" if s.get("halted") else "")
+          if s.get("day_open") else "")
+    print(f"  coins read     {f.get('scanned', 0):,}  -> Finder {f.get('finder', 0)}"
+          f" -> Auditor {f.get('auditor', 0)} -> Judge {f.get('judge', 0)}"
+          f" -> trades {f.get('trades', 0)}")
+    top = ", ".join((f"rule {k}" if k.isdigit() else k) + f" {n}"
+                    for k, n in Counter(s.get("kills", {})).most_common(3))
+    print(f"  top kills      {top or 'none'}")
+    print(f"  closed trades  {len(trades)}  (wins {wins}, losses {len(trades) - wins})")
+    for m, p in s["positions"].items():
+        mk = marks.get(m, p["entry_price"])
+        print(f"  open           {p['symbol']:<12} {mk / p['entry_price'] - 1:+.0%}"
+              f"  ${p['cost_usd']:.2f} in" + ("  (half taken)" if p.get("tp1_done") else ""))
+    rep = out / "reports.txt"
+    if rep.exists():
+        lines = rep.read_text().strip().splitlines()
+        if lines:
+            print(f"\n  last report: {lines[-1]}")
+    print(f"\n  files: {out}/desk_log.txt, reports.txt, trades.csv")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="cody", description="Memecoin trading desk")
     p.add_argument("--config", default="config/default.yaml")
@@ -283,6 +328,10 @@ def build_parser() -> argparse.ArgumentParser:
                     "(needs a keyed RPC); dexscreener = profile/takeover lists")
     pp.add_argument("--out", default="paper")
     pp.set_defaults(func=cmd_paper)
+
+    ps = sub.add_parser("paper-status", help="how the paper desk is doing")
+    ps.add_argument("--out", default="paper")
+    ps.set_defaults(func=cmd_paper_status)
 
     l = sub.add_parser("live", help="guarded live mode")
     l.add_argument("--confirm", action="store_true")
