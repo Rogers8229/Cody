@@ -267,7 +267,11 @@ finite, but per hour of work they pay far more than arbs do.
    `export ODDS_API_KEY=...`. Each request uses credits (markets × regions),
    so scan a few sports rather than everything.
 4. Set `scan.exclude_books` in `config/arb.yaml` to the books you *don't*
-   have accounts with, and `feed.regions` to your region (`us`, `uk`, `eu`, `au`).
+   have accounts with (or `scan.include_books` to the ones you do), and
+   `feed.regions` to your region (`us`, `uk`, `eu`, `au`). Offshore books that
+   are not licensed in any US state (Bovada, MyBookie, BetOnline, BetUS,
+   LowVig and others) are always left out unless you set
+   `scan.allow_offshore_books: true`.
 
 ### Commands
 
@@ -311,6 +315,7 @@ never just shrinks the stake. Every scan prints what each gate stopped.
 | **Rounding** | Rounded stakes can wipe out a thin edge. | Every floor/ceil combination is checked for best *worst-case* profit. `rounding_kills_edge` otherwise. |
 | **Exchange commission** | 5% of winnings turns a 1% arb negative. | Exchange prices are netted before the arb maths. |
 | **Different settlement rules** | e.g. a tennis retirement or overtime counts at one book and not the other, so one leg is voided. | Not automatable: read both books' rules on any sport where this applies. Record voids in the ledger. |
+| **Unlicensed book** | An offshore book refuses or delays a payout, and you have no regulator to go to. | Offshore books are excluded from every scanner by default (`allow_offshore_books: false`). |
 | **Capital lock-up** | Money sits at books until games settle. | `ledger` shows money tied up per book. |
 
 ### The honest caveat
@@ -323,6 +328,8 @@ never just shrinks the stake. Every scan prints what each gate stopped.
   your accounts get limited.
 - `data/sample_odds.json` is **synthetic**. It was built to exercise every
   gate. Its prices are not real quotes from the bookmakers named in it.
-- The live adapter is written against The Odds API v4 response format and is
-  tested against that format with a mocked HTTP call. It has not yet been run
-  against the live service from this repository.
+- The live adapter was run against The Odds API on 2026-11-28: 173 games
+  across 9 US sportsbooks parsed cleanly. That run found no pre-game arbs. The
+  28 raw candidates were all games already in progress, which the
+  `starts_too_soon` gate rejected. Bonus-bet conversions were available at
+  roughly 47% (near even money) to 72% (long underdogs).

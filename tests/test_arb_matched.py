@@ -119,3 +119,19 @@ def test_mispriced_line_is_not_a_conversion_target():
                for o in hedges.options)
     lays = scan_matched([e], ArbConfig(), NOW, 50.0)
     assert all(o.bet.back_odds != 4.50 for o in lays.options)
+
+
+def test_no_scanner_backs_or_hedges_at_an_offshore_book():
+    e = Event("o1", "basketball_nba", NOW + timedelta(hours=5), "Home", "Away")
+    for book, market, outcome, price in [
+            ("bookie", "h2h", "Home", 2.50), ("bookie", "h2h", "Away", 1.55),
+            ("bovada", "h2h", "Home", 2.70), ("bovada", "h2h", "Away", 1.70),
+            ("other", "h2h", "Home", 2.40), ("other", "h2h", "Away", 1.60),
+            ("betfair_ex_uk", "h2h_lay", "Home", 2.56)]:
+        e.quotes.append(Quote(book, market, outcome, price, NOW))
+    hedges = scan_hedges([e], ArbConfig(), NOW, 25.0)
+    lays = scan_matched([e], ArbConfig(), NOW, 25.0)
+    assert hedges.options and lays.options
+    assert all(o.back_book != "bovada" and all(h.book != "bovada" for h in o.bet.hedges)
+               for o in hedges.options)
+    assert all(o.back_book != "bovada" for o in lays.options)

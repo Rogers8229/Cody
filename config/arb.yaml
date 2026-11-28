@@ -12,6 +12,8 @@ scan:
   min_lead_time_s: 900           # need 15 minutes to get every leg on
   include_books: []              # empty = every book in the feed
   exclude_books: []              # books you have no account with, or that limited you
+  allow_offshore_books: false    # bovada, mybookieag, betonlineag, betus, lowvig, ...
+                                 # are not licensed in any US state: leave this false
 
 matched:
   min_back_odds: 1.5

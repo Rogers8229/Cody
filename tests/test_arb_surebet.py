@@ -171,3 +171,19 @@ def test_sample_snapshot_end_to_end():
         assert o.worst_profit > 0
         for leg in o.legs:
             assert leg.payout >= o.total_stake + o.worst_profit - 1e-9
+
+
+def test_offshore_books_are_excluded_by_default():
+    quotes = [("a", "Home", 2.12), ("a", "Away", 1.80),
+              ("bovada", "Home", 1.95), ("bovada", "Away", 1.98)]
+    assert scan_events([ev(quotes)], ArbConfig(), NOW).candidates == 0
+    cfg = ArbConfig()
+    cfg.scan.allow_offshore_books = True
+    assert len(scan_events([ev(quotes)], cfg, NOW).opportunities) == 1
+
+
+def test_editing_exclude_books_cannot_readmit_offshore():
+    cfg = ArbConfig.from_dict({"scan": {"exclude_books": ["a"]}})
+    quotes = [("b", "Home", 2.12), ("b", "Away", 1.80),
+              ("mybookieag", "Home", 1.95), ("mybookieag", "Away", 1.98)]
+    assert scan_events([ev(quotes)], cfg, NOW).candidates == 0

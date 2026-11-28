@@ -119,6 +119,8 @@ def scan_matched(events: list[Event], cfg: ArbConfig, now: datetime, amount: flo
     minimises the qualifying loss. ``back_books`` limits the back side to the
     bookmaker(s) actually running the promotion.
     """
+    from .surebet import book_allowed
+
     mc, sc = cfg.matched, cfg.scan
     report = MatchedReport()
     for ev in events:
@@ -127,6 +129,8 @@ def scan_matched(events: list[Event], cfg: ArbConfig, now: datetime, amount: flo
         lays: dict[str, list] = defaultdict(list)
         for q in ev.quotes:
             if (now - q.last_update).total_seconds() > sc.max_quote_age_s:
+                continue
+            if not book_allowed(q.book, cfg):
                 continue
             if q.market == "h2h" and not cfg.is_exchange(q.book):
                 if back_books and q.book not in back_books:

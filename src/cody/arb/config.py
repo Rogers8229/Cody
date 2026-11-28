@@ -12,6 +12,13 @@ from typing import Any
 
 from ..config import ConfigError, _require
 
+# Feed keys for sportsbooks that are not licensed in any US state. They are off
+# by default: no consumer protection, and no recourse if a payout is refused.
+OFFSHORE_BOOKS = frozenset({
+    "bovada", "mybookieag", "betonlineag", "betus", "lowvig",
+    "betanysports", "everygame", "gtbets",
+})
+
 
 @dataclass
 class ScanConfig:
@@ -25,6 +32,7 @@ class ScanConfig:
     min_lead_time_s: float = 900.0       # time to get every leg on before kickoff
     include_books: list[str] = field(default_factory=list)   # empty = all
     exclude_books: list[str] = field(default_factory=list)
+    allow_offshore_books: bool = False   # see OFFSHORE_BOOKS
 
     def validate(self) -> None:
         _require(self.markets, "scan.markets must not be empty")

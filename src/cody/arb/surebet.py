@@ -18,7 +18,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from .config import ArbConfig
+from .config import OFFSHORE_BOOKS, ArbConfig
 from .models import Event, Leg, Opportunity, Quote
 from .odds import effective_odds
 
@@ -123,7 +123,9 @@ def _margin(best: dict) -> float:
     return sum(1.0 / eff for _, eff in best.values())
 
 
-def _book_allowed(book: str, cfg: ArbConfig) -> bool:
+def book_allowed(book: str, cfg: ArbConfig) -> bool:
+    if book in OFFSHORE_BOOKS and not cfg.scan.allow_offshore_books:
+        return False
     if cfg.scan.include_books and book not in cfg.scan.include_books:
         return False
     return book not in cfg.scan.exclude_books
@@ -133,7 +135,7 @@ def market_groups(event: Event, market: str, cfg: ArbConfig) -> list[tuple[froze
     """Books grouped by identical outcome set: (outcome_set, quotes, complete)."""
     by_book: dict[str, list[Quote]] = defaultdict(list)
     for q in event.quotes:
-        if q.market == market and _book_allowed(q.book, cfg):
+        if q.market == market and book_allowed(q.book, cfg):
             by_book[q.book].append(q)
     groups: dict[frozenset, list[Quote]] = defaultdict(list)
     for quotes in by_book.values():
