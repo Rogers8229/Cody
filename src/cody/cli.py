@@ -212,8 +212,17 @@ def cmd_paper(args) -> int:
     rpc_url = args.rpc or os.environ.get("SOLANA_RPC_URL") or PUBLIC_RPC
     rpc = SolanaRPC(url=rpc_url,
                     min_interval_s=0.25 if rpc_url == PUBLIC_RPC else 0.12)
+    from .desk.discovery import MigrationFeed
+
+    use_chain = args.discovery in ("chain", "both")
+    if use_chain and rpc_url == PUBLIC_RPC:
+        print("note: chain discovery needs a keyed RPC; using DexScreener lists only.")
+        use_chain = False
     desk = PaperDesk(rules=rules, out=Path(args.out), rpc=rpc,
-                     funding_usd=args.funding)
+                     funding_usd=args.funding,
+                     feed=MigrationFeed(rpc) if use_chain else None,
+                     use_dexscreener_lists=args.discovery in ("dexscreener", "both")
+                     or not use_chain)
     if rpc_url == PUBLIC_RPC:
         print("note: public Solana RPC. It rate-limits holder lookups; set "
               "SOLANA_RPC_URL to a keyed endpoint for a full Auditor.")
@@ -269,6 +278,9 @@ def build_parser() -> argparse.ArgumentParser:
                     help="seconds between Closer checks")
     pp.add_argument("--rpc", help="Solana RPC URL (default: $SOLANA_RPC_URL "
                     "or the public node)")
+    pp.add_argument("--discovery", choices=["chain", "dexscreener", "both"],
+                    default="both", help="chain = every pump.fun graduation "
+                    "(needs a keyed RPC); dexscreener = profile/takeover lists")
     pp.add_argument("--out", default="paper")
     pp.set_defaults(func=cmd_paper)
 

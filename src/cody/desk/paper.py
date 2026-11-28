@@ -24,6 +24,7 @@ from typing import Callable, Optional
 from .agents import OpenPosition, closer, estimate_slippage, finder, judge, stager
 from .dexscreener import DexError, DexScreener, main_pair, pair_fields
 from .engine import PRIORITY_FEE_USD, SWAP_FEE, ClosedDeskTrade, Desk
+from .discovery import MigrationFeed
 from .live import build_view, live_auditor
 from .market import PairView
 from .rules import DeskRules
@@ -57,6 +58,8 @@ class PaperState:
     report_trades: list = field(default_factory=list)
     funnel: dict = field(default_factory=dict)
     trades: list = field(default_factory=list)
+    pending: dict = field(default_factory=dict)      # mint -> first seen, waiting on a pool
+    feed_last_sig: Optional[str] = None
 
     @classmethod
     def load(cls, path: Path, funding: float) -> "PaperState":
@@ -85,6 +88,9 @@ class PaperDesk:
     funding_usd: float = 100.0
     now: Callable[[], float] = time.time
     echo: Callable[[str], None] = print
+    feed: Optional[MigrationFeed] = None
+    use_dexscreener_lists: bool = True
+    index_grace_s: float = 300.0
 
     def __post_init__(self) -> None:
         self.out = Path(self.out)
@@ -228,18 +234,40 @@ class PaperDesk:
     # -- FINDER -> AUDITOR -> JUDGE -> STAGER -------------------------------
     def _discover(self, now: float) -> None:
         s, r = self.s, self.rules
+        fresh: list[str] = []
+        if self.feed is not None:
+            try:
+                self.feed.last_sig = s.feed_last_sig or self.feed.last_sig
+                for m in self.feed.poll():
+                    if m not in s.seen and m not in s.pending and m not in fresh:
+                        fresh.append(m)
+                s.feed_last_sig = self.feed.last_sig
+            except RpcError as exc:
+                self._log(f"{utc(now)}  WARN  migration feed: {exc}")
+        if self.use_dexscreener_lists:
+            try:
+                for m in self.dex.new_solana_tokens():
+                    if m not in s.seen and m not in s.pending and m not in fresh:
+                        fresh.append(m)
+            except DexError as exc:
+                self._log(f"{utc(now)}  WARN  discovery: {exc}")
+        for m in fresh:
+            s.pending[m] = now
+        candidates = list(s.pending)
+        if not candidates:
+            return
         try:
-            fresh = [m for m in self.dex.new_solana_tokens() if m not in s.seen]
-            if not fresh:
-                return
-            pairs = self.dex.pairs_for_tokens(fresh)
+            pairs = self.dex.pairs_for_tokens(candidates)
         except DexError as exc:
             self._log(f"{utc(now)}  WARN  discovery: {exc}")
             return
-        for mint in fresh:
+        for mint in candidates:
+            p = main_pair(pairs, mint)
+            if p is None and now - s.pending[mint] < self.index_grace_s:
+                continue          # DexScreener has not listed the pool yet
+            s.pending.pop(mint, None)
             s.seen.append(mint)
             s.funnel["scanned"] = s.funnel.get("scanned", 0) + 1
-            p = main_pair(pairs, mint)
             if p is None:
                 self._kill(now, "1", "no pool found (if unsure, skip)", mint[:8])
                 continue

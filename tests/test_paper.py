@@ -283,3 +283,65 @@ def test_loose_yaml_loads():
     r = DeskRules.load("config/desk-loose.yaml")
     assert r.min_liquidity_usd == 5000 and not r.skip_if_unsure
     assert r.position_pct == 0.04 and r.stop_pct == 0.25   # capital rules unchanged
+
+
+# --- chain discovery: pump.fun migrations ------------------------------------
+class FakeFeedRPC:
+    def __init__(self):
+        self.sigs = []          # newest first
+        self.txs = {}
+
+    def add(self, sig, mint, err=None):
+        self.sigs.insert(0, {"signature": sig, "err": err})
+        self.txs[sig] = {"meta": {"postTokenBalances": [
+            {"mint": mint}, {"mint": "So11111111111111111111111111111111111111112"}]}}
+
+    def call(self, method, params):
+        if method == "getSignaturesForAddress":
+            until = params[1].get("until")
+            out = []
+            for s in self.sigs:
+                if s["signature"] == until:
+                    break
+                out.append(s)
+            return out[:params[1]["limit"]]
+        return self.txs[params[0]]
+
+
+def test_migration_feed_reads_each_new_mint_once():
+    from cody.desk.discovery import MigrationFeed
+
+    rpc = FakeFeedRPC()
+    rpc.add("s1", "MINT1")
+    rpc.add("s2", "MINT1")          # Migrate + MigrateV2 touch the same mint
+    rpc.add("s3", "MINT2", err={"x": 1})
+    feed = MigrationFeed(rpc)
+    assert feed.poll() == ["MINT1"]
+    rpc.add("s4", "MINT3")
+    assert feed.poll() == ["MINT3"]
+    assert feed.poll() == []
+
+
+def test_unlisted_pool_waits_then_is_killed(tmp_path):
+    class LateDex(FakeDex):
+        listed = False
+
+        def pairs_for_tokens(self, tokens):
+            return [self.pair] if self.listed else []
+
+    clock = {"t": NOW}
+    d = PaperDesk(rules=R, out=tmp_path, dex=LateDex(ds_pair()),
+                  rpc=FakeRPC(spread()), now=lambda: clock["t"], echo=lambda s: None)
+    d.tick()
+    assert MINT in d.s.pending and not d.s.funnel.get("scanned")
+    clock["t"] += 120
+    d.dex.listed = True             # DexScreener catches up within the grace
+    d.tick()
+    assert d.s.funnel["trades"] == 1 and not d.s.pending
+
+    d2 = PaperDesk(rules=R, out=tmp_path / "b", dex=LateDex(ds_pair()),
+                   rpc=FakeRPC(spread()), now=lambda: clock["t"], echo=lambda s: None)
+    d2.tick()
+    clock["t"] += 301
+    d2.tick()
+    assert "no pool found" in (tmp_path / "b" / "desk_log.txt").read_text()
