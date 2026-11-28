@@ -192,7 +192,7 @@ class SolanaRPC:
             return None
         oldest = sigs[-1]
         tx = self.call("getTransaction", [oldest["signature"], {
-            "encoding": "jsonParsed", "maxSupportedTransactionVersion": 0}])
+            "encoding": "jsonParsed", "maxSupportedTransactionVersion": 1}])
         if not tx:
             return None
         keys = tx["transaction"]["message"]["accountKeys"]
