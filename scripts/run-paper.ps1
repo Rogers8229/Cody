@@ -18,7 +18,9 @@ if (-not $env:SOLANA_RPC_URL -or $env:SOLANA_RPC_URL -like "*YOUR_KEY*") {
 
 if (-not (Test-Path ".venv\Scripts\python.exe")) {
   Write-Host "First run: creating .venv and installing requirements"
-  py -3 -m venv .venv
+  if (Get-Command py -ErrorAction SilentlyContinue) { py -3 -m venv .venv }
+  elseif (Get-Command python -ErrorAction SilentlyContinue) { python -m venv .venv }
+  else { Write-Error "Python not found. Install it from python.org (tick 'Add python.exe to PATH')." }
   .venv\Scripts\pip install -q -r requirements.txt
 }
 $py = ".venv\Scripts\python.exe"
@@ -27,6 +29,8 @@ $tick = if ($env:CODY_TICK) { $env:CODY_TICK } else { "5" }
 $out = if ($env:CODY_OUT) { $env:CODY_OUT } else { "paper" }
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 $env:PYTHONPATH = "src"
+$env:PYTHONIOENCODING = "utf-8"
+$env:PYTHONUTF8 = "1"
 $ErrorActionPreference = "Continue"
 
 while ($true) {

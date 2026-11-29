@@ -245,7 +245,7 @@ def cmd_paper_status(args) -> int:
     if not state_path.exists():
         print(f"No paper desk found in {out}/ yet. Start one with: cody paper")
         return 1
-    s = json.loads(state_path.read_text())
+    s = json.loads(state_path.read_text(encoding="utf-8"))
     marks = s.get("marks", {})
     book = s["cash"] + sum(p["qty"] * marks.get(m, p["entry_price"])
                            for m, p in s["positions"].items())
@@ -274,7 +274,7 @@ def cmd_paper_status(args) -> int:
               f"  ${p['cost_usd']:.2f} in" + ("  (half taken)" if p.get("tp1_done") else ""))
     rep = out / "reports.txt"
     if rep.exists():
-        lines = rep.read_text().strip().splitlines()
+        lines = rep.read_text(encoding="utf-8").strip().splitlines()
         if lines:
             print(f"\n  last report: {lines[-1]}")
     print(f"\n  files: {out}/desk_log.txt, reports.txt, trades.csv")
@@ -340,6 +340,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):   # Windows consoles default to cp1252
+        try:
+            stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
     parser = build_parser()
     args = parser.parse_args(argv)
     if not getattr(args, "func", None):

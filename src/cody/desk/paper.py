@@ -64,12 +64,12 @@ class PaperState:
     @classmethod
     def load(cls, path: Path, funding: float) -> "PaperState":
         if path.exists():
-            return cls(**json.loads(path.read_text()))
+            return cls(**json.loads(path.read_text(encoding="utf-8")))
         return cls(cash=funding, start_equity=funding)
 
     def save(self, path: Path) -> None:
         tmp = path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(asdict(self), indent=1))
+        tmp.write_text(json.dumps(asdict(self), indent=1), encoding="utf-8")
         tmp.replace(path)
 
 
@@ -104,9 +104,12 @@ class PaperDesk:
 
     # -- logs ---------------------------------------------------------------
     def _log(self, line: str, file: str = "desk_log.txt") -> None:
-        with open(self.out / file, "a") as fh:
+        with open(self.out / file, "a", encoding="utf-8") as fh:
             fh.write(line + "\n")
-        self.echo(line)
+        try:
+            self.echo(line)
+        except UnicodeEncodeError:   # a console that can't show the coin's name
+            self.echo(line.encode("ascii", "replace").decode())
 
     def _kill(self, ts: float, rule: str, reason: str, symbol: str) -> None:
         s = self.s
@@ -220,7 +223,7 @@ class PaperDesk:
             s.stopped_out.append(mint)
         del s.positions[mint]
         new = not (self.out / "trades.csv").exists()
-        with open(self.out / "trades.csv", "a", newline="") as fh:
+        with open(self.out / "trades.csv", "a", newline="", encoding="utf-8") as fh:
             w = csv.writer(fh)
             if new:
                 w.writerow(["symbol", "mint", "entry_utc", "exit_utc", "cost_usd",
