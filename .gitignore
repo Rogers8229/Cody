@@ -5,3 +5,6 @@ __pycache__/
 outputs/
 .env
 *.egg-info/
+data/kalshi.sqlite*
+data/parts/
+data/parts_crypto/

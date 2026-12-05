@@ -114,6 +114,11 @@ def cmd_live(args) -> int:
     return 2
 
 
+def cmd_kalshi(args) -> int:
+    from .kalshi.cli import main as kalshi_main
+    return kalshi_main(args.rest)
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="cody", description="Memecoin trading desk")
     p.add_argument("--config", default="config/default.yaml")
@@ -135,10 +140,19 @@ def build_parser() -> argparse.ArgumentParser:
     l = sub.add_parser("live", help="guarded live mode")
     l.add_argument("--confirm", action="store_true")
     l.set_defaults(func=cmd_live)
+
+    k = sub.add_parser("kalshi", help="the Harvester: Kalshi study, scanner, paper bot",
+                       add_help=False)
+    k.add_argument("rest", nargs=argparse.REMAINDER)
+    k.set_defaults(func=cmd_kalshi)
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "kalshi":
+        from .kalshi.cli import main as kalshi_main
+        return kalshi_main(argv[1:])
     parser = build_parser()
     args = parser.parse_args(argv)
     if not getattr(args, "func", None):
