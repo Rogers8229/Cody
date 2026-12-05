@@ -258,6 +258,23 @@ these simplifications.
 `cody sweep` writes `outputs/sweep.json` with the top 50 settings, the
 out-of-sample results for each finalist and the defaults, and the verdict.
 
+**Result of the default sweep** (648 settings, train seed 7, test seeds
+101–505, the Gambler's $4,000 slice, 30 days):
+
+| settings | Cody sim, mean of 5 test markets | losing test markets | fill one minute later (backtesting.py) |
+|----------|---------------------:|-----:|-----:|
+| defaults (trail 20%, take profit 60%) | +$371 | 1 / 5 | −$52 mean, 4 / 5 losing |
+| sweep winner (trail **10%**, take profit **100%**, looser entry) | +$1,466 | 0 / 5 | +$768 mean, 0 / 5 losing |
+
+The winner beat the defaults on every test market, and it still made money
+with the one-minute delay. **The defaults were not changed anyway.** The test
+markets come from the same simulator as the training market, so this check
+protects against luck but not against the simulator being wrong. The
+simulator's prices climb in smooth ramps with only ±2% noise, which is the
+ideal setting for a tight 10% trailing stop. Real memecoin candles swing far
+more and would shake a 10% trail out of good trades. Paper trade both settings
+side by side before you believe either.
+
 ### freqtrade: paper trading on a real exchange
 
 `freqtrade_user_data/strategies/CodyGambler.py` is the Gambler as a freqtrade
@@ -285,6 +302,10 @@ freqtrade trade \
   --userdir freqtrade_user_data \
   --config freqtrade_user_data/config.paper.json
 ```
+
+To paper trade the sweep winner alongside the defaults, run a second bot
+with `CODY_CONFIG=config/gambler-sweep-winner.yaml` and its own
+`--db-url sqlite:///tradesv3.winner.sqlite`.
 
 `config.paper.json` has `dry_run: true` and no API keys. A test fails if
 either changes. Leave it in paper mode for weeks and compare its trades with

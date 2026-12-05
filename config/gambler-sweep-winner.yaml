@@ -1,0 +1,13 @@
+# The `cody sweep` winner (train seed 7, beat the defaults on test seeds
+# 101-505). Only the swept keys are set; everything else stays at Cody's
+# built-in defaults. UNPROVEN on real prices: the simulator's smooth ramps
+# favour a tight trailing stop. Paper trade it next to the defaults:
+#   CODY_CONFIG=config/gambler-sweep-winner.yaml freqtrade trade ...
+gambler:
+  min_score: 0.50
+  min_buy_pressure: 0.50
+  min_volume_surge: 1.2
+  min_change_5m: 0.02
+risk:
+  trailing_stop_pct: 0.10
+  take_profit_pct: 1.00
