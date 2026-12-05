@@ -1,0 +1,50 @@
+# Six-repo trading desk. Unknown keys are rejected on load.
+# Secrets never go here: LLM / data keys are read from the environment by the
+# repos themselves, and exchange keys stay inside hummingbot.
+
+record_path: outputs/desk/desk_record.json
+allow_stand_ins: true          # false: a stage with missing setup waits instead
+
+data:                          # ccxt (CONNECT)
+  use_ccxt: true               # public OHLCV only; no keys, no orders
+  timeframe: 1d
+  days: 365
+  seed: 7                      # synthetic fallback when ccxt is unavailable
+
+strategy:                      # what backtest and replay both test
+  fast: 20
+  slow: 50
+  fee_bps: 10
+  slippage_bps: 5
+
+tradingagents:                 # DEBATE
+  analysis_date: ""            # blank: date of the last bar
+  ticker_map:
+    BTC/USDT: BTC-USD
+    ETH/USDT: ETH-USD
+  config_overrides: {}         # merged into TradingAgents DEFAULT_CONFIG
+
+freqtrade:                     # BACKTEST: fill these in to run real freqtrade
+  config: ""                   # e.g. user_data/config.json
+  strategy: ""                 # e.g. SampleStrategy
+  userdir: ""
+  timerange: ""                # e.g. 20250101-20251201
+  timeout_s: 900
+
+replay:                        # REPLAY
+  material_return_diff_pct: 2.0
+
+review:
+  min_backtest_return: 0.0
+  require_replay_consistency: false
+
+execution:                     # hummingbot (EXECUTION) — paper only until wired
+  paper_notional_usd: 100
+  max_notional_usd: 250
+
+sample_idea:
+  symbol: BTC/USDT
+  exchange: binance
+  side: long
+  thesis: "Trend continuation: 20-bar average above 50-bar average."
+  sources: ["desk sample idea"]

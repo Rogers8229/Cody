@@ -4,6 +4,7 @@
     python -m cody fmea
     python -m cody doctor
     python -m cody live --confirm      # guarded, refuses without a signer
+    python -m cody desk setup|test-run|run|report   # six-repo trading desk
 """
 from __future__ import annotations
 
@@ -114,6 +115,70 @@ def cmd_live(args) -> int:
     return 2
 
 
+def cmd_desk(args) -> int:
+    from .desk.config import DeskConfig, DeskConfigError
+    from .desk.manager import DeskManager
+    from .desk.record import TradeIdea
+
+    try:
+        cfg = DeskConfig.load(args.desk_config)
+    except DeskConfigError as exc:
+        print("desk config error:", exc, file=sys.stderr)
+        return 1
+    mgr = DeskManager(cfg)
+
+    if args.action == "setup":
+        statuses = mgr.setup()
+        mgr.record.save()
+        print(f"\n{'repo':16} {'stage':15} {'installed':10} status")
+        print("-" * 78)
+        for s in statuses:
+            print(f"{s.repo.name:16} {s.repo.stage:15} "
+                  f"{'yes' if s.installed else 'no':10} {s.label}")
+            print(f"{'':16} {s.repo.url}")
+        print("\nOperator checklist (missing inputs)")
+        print("-" * 78)
+        for i, item in enumerate(mgr.checklist(statuses), 1):
+            print(f"{i:2}. {item}")
+        return 0
+
+    if args.action == "test-run":
+        iid, summary = mgr.test_run()
+        print(mgr.startup_view(iid))
+        print("\nTEST RUN")
+        for k, ok in summary["handoffs"].items():
+            print(f"  {'OK  ' if ok else 'FAIL'} {k}")
+        print("  worked:")
+        for w in summary["worked"]:
+            print(f"    - {w}")
+        print("  missing connections:")
+        for m in summary["missing_connections"] or ["none"]:
+            print(f"    - {m}")
+        print("  still needs the operator:")
+        for m in summary["operator_actions"] or ["none"]:
+            print(f"    - {m}")
+        print(f"\n  desk record: {mgr.record.path}")
+        return 0
+
+    if args.action == "run":
+        si = cfg.sample_idea
+        idea = TradeIdea(args.symbol or si.symbol, args.exchange or si.exchange,
+                         args.thesis or si.thesis, args.side or si.side,
+                         args.source or [], submitted_by="operator")
+        if args.approve and args.approve != idea.idea_id:
+            print(f"--approve {args.approve} does not match this idea "
+                  f"({idea.idea_id}); nothing will be routed to execution.")
+        iid = mgr.run(idea, approve=args.approve == idea.idea_id)
+        print(mgr.startup_view(iid))
+        print(f"desk record: {mgr.record.path}")
+        return 0
+
+    if args.action == "report":
+        print(mgr.daily_line(hours=args.hours))
+        return 0
+    return 2
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="cody", description="Memecoin trading desk")
     p.add_argument("--config", default="config/default.yaml")
@@ -135,6 +200,21 @@ def build_parser() -> argparse.ArgumentParser:
     l = sub.add_parser("live", help="guarded live mode")
     l.add_argument("--confirm", action="store_true")
     l.set_defaults(func=cmd_live)
+
+    k = sub.add_parser("desk", help="six-repo trading desk")
+    k.add_argument("action", choices=["setup", "test-run", "run", "report"])
+    k.add_argument("--desk-config", default="config/desk.yaml")
+    k.add_argument("--symbol")
+    k.add_argument("--exchange")
+    k.add_argument("--side", choices=["long", "short"])
+    k.add_argument("--thesis")
+    k.add_argument("--source", action="append",
+                   help="original source for the idea (repeatable)")
+    k.add_argument("--approve", metavar="IDEA_ID",
+                   help="operator approval to route this idea to execution")
+    k.add_argument("--hours", type=int, default=24,
+                   help="period covered by the P&L line")
+    k.set_defaults(func=cmd_desk)
     return p
 
 

@@ -193,6 +193,52 @@ names how it dies before it does.
 
 ---
 
+## The six-repo desk (`cody desk`)
+
+A second desk layered on top: a **desk manager** that gives six open-source
+repos one job each, passes each stage's result to the next in one shared
+record, and collapses the activity into one P&L line every morning.
+
+| stage | repo | job | wired here? |
+|-------|------|-----|-------------|
+| debate | [TradingAgents](https://github.com/TauricResearch/TradingAgents) | bull conditions, bear failure points, assumptions, strongest objection | yes (`TradingAgentsGraph.propagate`) |
+| second opinion | [ai-hedge-fund](https://github.com/virattt/ai-hedge-fund) | independent investor views, disagreements kept | detect only (its CLI is interactive) |
+| backtest | [freqtrade](https://github.com/freqtrade/freqtrade) | historical test with dates, market, settings recorded | yes (`freqtrade backtesting`) |
+| connect | [ccxt](https://github.com/ccxt/ccxt) | market info + OHLCV, stamped with exchange and time | yes (public data, no keys) |
+| replay | [nautilus_trader](https://github.com/nautechsystems/nautilus_trader) | events in order, compared with the backtest | detect only |
+| execution | [hummingbot](https://github.com/hummingbot/hummingbot) | approved strategies only; orders, fills, status logged | detect only — **paper book** |
+
+Workflow per idea: collect → debate → investor views → backtest + replay →
+review → execution. When a repo is not installed or configured, a small
+deterministic **stand-in** runs so the flow can still be tested. Its result is
+labelled `source: "cody stand-in"`, `status: "stand_in"`, and the missing setup
+is listed beside it. A stand-in is never presented as the repo's output. Set
+`allow_stand_ins: false` to make those stages wait instead.
+
+Nothing reaches execution without the operator approving that idea id, and
+execution is a paper book until hummingbot is wired. Exchange keys never enter
+this desk.
+
+```bash
+PYTHONPATH=src python -m cody desk setup        # per-repo status + operator checklist
+PYTHONPATH=src python -m cody desk test-run     # walk the sample idea through all stages
+PYTHONPATH=src python -m cody desk run --symbol ETH/USDT --exchange binance \
+    --thesis "..." --source "where the idea came from"
+PYTHONPATH=src python -m cody desk run ... --approve <idea_id>   # route to (paper) execution
+PYTHONPATH=src python -m cody desk report       # the one morning P&L line
+```
+
+The desk record (`outputs/desk/desk_record.json`) holds the repo links, task
+queue, each idea once with its original sources, every stage's inputs and
+outputs, the execution log, and every daily line with the components it was
+built from. Settings live in `config/desk.yaml`.
+
+Note the market mismatch: TradingAgents and ai-hedge-fund research equities;
+ccxt and hummingbot trade crypto. Map symbols in `tradingagents.ticker_map` or
+pick markets both sides cover.
+
+---
+
 ## Live trading
 
 `cody live` is a guarded stub. It refuses to run without `--confirm` and refuses
