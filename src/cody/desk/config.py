@@ -15,6 +15,7 @@ class DeskConfigError(ValueError):
 @dataclass
 class DataConfig:
     use_ccxt: bool = True
+    public_api_url: str = ""       # optional mirror for the exchange's public API
     timeframe: str = "1d"
     days: int = 365
     seed: int = 7

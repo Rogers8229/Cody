@@ -7,6 +7,7 @@ allow_stand_ins: true          # false: a stage with missing setup waits instead
 
 data:                          # ccxt (CONNECT)
   use_ccxt: true               # public OHLCV only; no keys, no orders
+  public_api_url: https://data-api.binance.vision/api/v3   # Binance public-data mirror; "" for the default API
   timeframe: 1d
   days: 365
   seed: 7                      # synthetic fallback when ccxt is unavailable

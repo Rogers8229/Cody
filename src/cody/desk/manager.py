@@ -117,7 +117,8 @@ class DeskManager:
         st = {s.repo.stage: s for s in probe_all(self.env)}[CONNECT]
         if st.can_run and self.cfg.data.use_ccxt:
             try:
-                md = fetch_ccxt(exchange, symbol, self.cfg.data.timeframe, 2)
+                md = fetch_ccxt(exchange, symbol, self.cfg.data.timeframe, 3,
+                                self.cfg.data.public_api_url)
                 return md.bars[-1].close, "ccxt"
             except Exception:
                 pass

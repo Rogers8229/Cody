@@ -70,7 +70,7 @@ def connect(idea: TradeIdea, st: SetupStatus,
     if st.can_run and cfg.data.use_ccxt:
         try:
             md = fetch_ccxt(idea.exchange, idea.symbol, cfg.data.timeframe,
-                            cfg.data.days)
+                            cfg.data.days, cfg.data.public_api_url)
             if len(md.bars) >= 60:
                 return StageResult(CONNECT, st.repo.name, "done", "ccxt",
                                    inputs=inputs, outputs=md.summary()), md

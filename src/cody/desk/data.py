@@ -70,22 +70,43 @@ def synthetic_bars(symbol: str, days: int, seed: int,
 
 
 def fetch_ccxt(exchange: str, symbol: str, timeframe: str,
-               limit: int) -> MarketData:
-    """Public OHLCV + market metadata through ccxt. No keys, no orders."""
+               limit: int, public_api_url: str = "") -> MarketData:
+    """Public OHLCV + market metadata through ccxt. No keys, no orders.
+
+    ccxt ignores HTTPS_PROXY, so it is passed explicitly when set.
+    ``public_api_url`` swaps the exchange's public REST base for a mirror
+    (e.g. https://data-api.binance.vision/api/v3 for Binance market data).
+    """
+    import os
+
     import ccxt  # imported lazily: only when the repo is installed
 
     if not hasattr(ccxt, exchange):
         raise ValueError(f"ccxt has no exchange '{exchange}'")
-    ex = getattr(ccxt, exchange)({"enableRateLimit": True})
+    opts: dict = {"enableRateLimit": True, "timeout": 30000}
+    proxy = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy")
+    if proxy:
+        opts["httpsProxy"] = proxy
+    if exchange.startswith("binance"):
+        opts["options"] = {"fetchMarkets": {"types": ["spot"]}}
+    ex = getattr(ccxt, exchange)(opts)
+    if public_api_url:
+        ex.urls["api"]["public"] = public_api_url
     markets = ex.load_markets()
     if symbol not in markets:
         raise ValueError(f"{exchange} does not list {symbol}")
     m = markets[symbol]
     raw = ex.fetch_ohlcv(symbol, timeframe=timeframe, limit=limit)
+    if raw and len(raw) > 1:
+        # drop the still-forming candle: it is not a completed bar yet
+        tf_ms = ex.parse_timeframe(timeframe) * 1000
+        if raw[-1][0] + tf_ms > ex.milliseconds():
+            raw = raw[:-1]
     bars = [Bar(datetime.fromtimestamp(r[0] / 1000, tz=timezone.utc),
                 float(r[1]), float(r[2]), float(r[3]), float(r[4]),
                 float(r[5] or 0.0)) for r in raw]
-    info = {k: m.get(k) for k in ("id", "base", "quote", "type", "spot",
+    info = {"api_base": ex.urls["api"]["public"]}
+    info |= {k: m.get(k) for k in ("id", "base", "quote", "type", "spot",
                                   "active", "precision", "limits")}
     return MarketData(symbol, exchange, timeframe, bars, "ccxt",
                       datetime.now(timezone.utc), info)

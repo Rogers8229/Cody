@@ -1,0 +1,33 @@
+{
+  "$schema": "https://schema.freqtrade.io/schema.json",
+  "dry_run": true,
+  "trading_mode": "spot",
+  "stake_currency": "USDT",
+  "stake_amount": "unlimited",
+  "tradable_balance_ratio": 0.99,
+  "dry_run_wallet": 10000,
+  "max_open_trades": 1,
+  "timeframe": "1d",
+  "fee": 0.001,
+  "entry_pricing": {"price_side": "same", "use_order_book": false, "price_last_balance": 0.0},
+  "exit_pricing": {"price_side": "same", "use_order_book": false},
+  "exchange": {
+    "name": "binance",
+    "key": "",
+    "secret": "",
+    "ccxt_config": {
+      "urls": {"api": {"public": "https://data-api.binance.vision/api/v3"}},
+      "options": {"fetchMarkets": {"types": ["spot"]}}
+    },
+    "ccxt_async_config": {
+      "urls": {"api": {"public": "https://data-api.binance.vision/api/v3"}},
+      "options": {"fetchMarkets": {"types": ["spot"]}}
+    },
+    "pair_whitelist": ["BTC/USDT", "ETH/USDT"],
+    "pair_blacklist": []
+  },
+  "pairlists": [{"method": "StaticPairList"}],
+  "bot_name": "cody-desk",
+  "initial_state": "stopped",
+  "internals": {"process_throttle_secs": 5}
+}
