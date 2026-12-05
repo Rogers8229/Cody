@@ -9,7 +9,8 @@ data:                          # ccxt (CONNECT)
   use_ccxt: true               # public OHLCV only; no keys, no orders
   public_api_url: https://data-api.binance.vision/api/v3   # Binance public-data mirror; "" for the default API
   timeframe: 1d
-  days: 365
+  since: "2022-01-01"          # real history from this date (paged); blank: last `days` bars
+  days: 365                    # synthetic fallback length
   seed: 7                      # synthetic fallback when ccxt is unavailable
 
 strategy:                      # what backtest and replay both test
@@ -25,11 +26,15 @@ tradingagents:                 # DEBATE
     ETH/USDT: ETH-USD
   config_overrides: {}         # merged into TradingAgents DEFAULT_CONFIG
 
-freqtrade:                     # BACKTEST: fill these in to run real freqtrade
-  config: ""                   # e.g. user_data/config.json
-  strategy: ""                 # e.g. SampleStrategy
-  userdir: ""
-  timerange: ""                # e.g. 20250101-20251201
+freqtrade:                     # BACKTEST — dry-run backtests only
+  bin: .venv/bin/freqtrade     # or just "freqtrade" if it is on PATH
+  config: freqtrade/config.json
+  extra_configs:               # merged in order; files that do not exist are skipped
+    - freqtrade/user_data/proxy.local.json   # machine-local proxy settings (git-ignored)
+  strategy: DeskSmaCross       # same 20/50 SMA rule as the desk's reference test
+  userdir: freqtrade/user_data
+  timerange: ""                # blank: from data.since to now
+  download_data: true
   timeout_s: 900
 
 replay:                        # REPLAY

@@ -124,3 +124,34 @@ def test_config_rejects_unknown_keys(tmp_path):
 def test_shipped_desk_config_loads():
     cfg = DeskConfig.load("config/desk.yaml")
     assert cfg.sample_idea.symbol == "BTC/USDT"
+
+
+def test_reads_freqtrade_export_and_compares(tmp_path):
+    import json
+    import zipfile
+
+    rdir = tmp_path / "backtest_results"
+    rdir.mkdir()
+    payload = {"strategy": {"DeskSmaCross": {
+        "backtest_start": "2022-02-20 00:00:00", "total_trades": 10,
+        "wins": 4, "losses": 6, "profit_total": 0.30, "trades": [
+            {"open_date": "2022-03-01", "profit_ratio": 0.1, "extra": 1}]}}}
+    with zipfile.ZipFile(rdir / "r.zip", "w") as z:
+        z.writestr("r.json", json.dumps(payload))
+        z.writestr("r_config.json", "{}")
+    (rdir / ".last_result.json").write_text('{"latest_backtest": "r.zip"}')
+    res = stages.read_freqtrade_result(str(tmp_path), "DeskSmaCross")
+    assert res["profit_total"] == 0.30 and res["total_trades"] == 10
+    assert "extra" not in res["trades"][0]
+    cmp = stages.compare_runs({"total_return": 0.20, "trades": 10}, res,
+                              DeskConfig())
+    assert cmp["return_diff"] == pytest.approx(0.10)
+    assert cmp["notes"] and "next candle" in cmp["notes"][0]
+
+
+def test_paper_fill_on_other_price_source_is_excluded(tmp_path):
+    mgr = make_mgr(tmp_path)
+    mgr.run(IDEA, approve=True)
+    mgr.record.data["executions"][0]["fill"]["data_source"] = "ccxt"
+    line = mgr.daily_line(now=datetime.now(timezone.utc) + timedelta(minutes=1))
+    assert "1 excluded" in line

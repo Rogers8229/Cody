@@ -9,11 +9,14 @@ repo's output.
 """
 from __future__ import annotations
 
+import json
 import math
 import statistics
 import subprocess
+import zipfile
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Callable
 
 from .config import DeskConfig
@@ -66,11 +69,13 @@ def _stand_in_or_wait(stage: str, st: SetupStatus, cfg: DeskConfig,
 def connect(idea: TradeIdea, st: SetupStatus,
             cfg: DeskConfig) -> tuple[StageResult, MarketData]:
     inputs = {"symbol": idea.symbol, "exchange": idea.exchange,
-              "timeframe": cfg.data.timeframe, "bars": cfg.data.days}
+              "timeframe": cfg.data.timeframe,
+              "since": cfg.data.since or f"last {cfg.data.days} bars"}
     if st.can_run and cfg.data.use_ccxt:
         try:
             md = fetch_ccxt(idea.exchange, idea.symbol, cfg.data.timeframe,
-                            cfg.data.days, cfg.data.public_api_url)
+                            cfg.data.days, cfg.data.public_api_url,
+                            cfg.data.since)
             if len(md.bars) >= 60:
                 return StageResult(CONNECT, st.repo.name, "done", "ccxt",
                                    inputs=inputs, outputs=md.summary()), md
@@ -111,6 +116,9 @@ def debate_stand_in(idea: TradeIdea, md: MarketData) -> dict:
                      "easy to hit before the thesis plays out", 0.30))
     bear.append(("the thesis assumes the current regime continues; a regime "
                  "change invalidates every bull condition at once", 0.20))
+    if not bull:
+        bull.append(("no bull condition is met on current data; the thesis "
+                     "rests on the trend resuming", 0.0))
     strongest = max(bear, key=lambda p: p[1])
     score = sum(w for _, w in bull) - sum(w for _, w in bear)
     return {
@@ -296,28 +304,90 @@ def backtest(idea: TradeIdea, md: MarketData, st: SetupStatus,
     ref["label"] = "TEST: reference backtest on " + md.source + " data"
     if st.can_run:
         ft = cfg.freqtrade
-        cmd = ["freqtrade", "backtesting", "--config", ft.config,
-               "--strategy", ft.strategy]
-        if ft.timerange:
-            cmd += ["--timerange", ft.timerange]
+        common = ["--config", ft.config]
+        skipped = []
+        for extra in ft.extra_configs:
+            if Path(extra).exists():
+                common += ["--config", extra]
+            else:
+                skipped.append(extra)
         if ft.userdir:
-            cmd += ["--userdir", ft.userdir]
+            common += ["--userdir", ft.userdir]
+        tr = ft.timerange or (cfg.data.since.replace("-", "") + "-"
+                              if cfg.data.since else "")
+        cmd = [ft.bin, "backtesting", *common, "--strategy", ft.strategy,
+               "--pairs", idea.symbol, "--timeframe", cfg.data.timeframe,
+               "--export", "trades"]
+        if tr:
+            cmd += ["--timerange", tr]
         inputs["freqtrade_command"] = " ".join(cmd)
+        if skipped:
+            inputs["freqtrade_configs_skipped"] = skipped
         try:
+            if ft.download_data:
+                dl = [ft.bin, "download-data", *common, "--pairs", idea.symbol,
+                      "--timeframes", cfg.data.timeframe]
+                if tr:
+                    dl += ["--timerange", tr]
+                inputs["freqtrade_download"] = " ".join(dl)
+                d = subprocess.run(dl, capture_output=True, text=True,
+                                   timeout=ft.timeout_s)
+                if d.returncode != 0:
+                    raise RuntimeError("download-data exited "
+                                       f"{d.returncode}: {(d.stdout + d.stderr)[-600:]}")
             p = subprocess.run(cmd, capture_output=True, text=True,
                                timeout=ft.timeout_s)
-            out = {"reference": ref, "freqtrade_exit_code": p.returncode,
-                   "freqtrade_output_tail": (p.stdout + p.stderr)[-4000:],
-                   "label": "TEST: freqtrade backtest (not live)"}
-            if p.returncode == 0:
-                return StageResult(BACKTEST, st.repo.name, "done",
-                                   st.repo.name, inputs=inputs, outputs=out)
-            note = f"freqtrade exited {p.returncode}; see output tail"
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            note = f"freqtrade did not run: {type(exc).__name__}: {exc}"
-        return _stand_in_or_wait(BACKTEST, st, cfg, inputs, lambda: {"reference": ref},
-                                 note)
+            if p.returncode != 0:
+                raise RuntimeError(f"backtesting exited {p.returncode}: "
+                                   f"{(p.stdout + p.stderr)[-600:]}")
+            res = read_freqtrade_result(ft.userdir or "user_data", ft.strategy)
+            out = {"reference": ref, "freqtrade": res,
+                   "vs_reference": compare_runs(ref, res, cfg),
+                   "label": "TEST: freqtrade backtest (dry run, not live)"}
+            return StageResult(BACKTEST, st.repo.name, "done", st.repo.name,
+                               inputs=inputs, outputs=out)
+        except (OSError, subprocess.TimeoutExpired, RuntimeError, KeyError,
+                ValueError) as exc:
+            note = f"freqtrade did not complete: {type(exc).__name__}: {exc}"
+        return _stand_in_or_wait(BACKTEST, st, cfg, inputs,
+                                 lambda: {"reference": ref}, note)
     return _stand_in_or_wait(BACKTEST, st, cfg, inputs, lambda: {"reference": ref})
+
+
+def read_freqtrade_result(userdir: str, strategy: str) -> dict:
+    """Read the latest freqtrade backtest export (zip with one JSON)."""
+    rdir = Path(userdir) / "backtest_results"
+    latest = json.loads((rdir / ".last_result.json").read_text())["latest_backtest"]
+    path = rdir / latest
+    with zipfile.ZipFile(path) as z:
+        name = next(n for n in z.namelist()
+                    if n.endswith(".json") and not n.endswith("_config.json"))
+        s = json.loads(z.read(name))["strategy"][strategy]
+    keys = ("backtest_start", "backtest_end", "pairlist", "timeframe",
+            "total_trades", "wins", "losses", "profit_total", "profit_total_abs",
+            "cagr", "max_drawdown_account", "market_change", "profit_factor",
+            "sharpe", "sortino", "p_value", "starting_balance", "final_balance",
+            "stake_currency")
+    out = {k: s.get(k) for k in keys}
+    out["result_file"] = str(path)
+    out["trades"] = [{k: t.get(k) for k in ("open_date", "close_date",
+                                            "open_rate", "close_rate",
+                                            "profit_ratio", "exit_reason")}
+                     for t in s.get("trades", [])]
+    return out
+
+
+def compare_runs(ref: dict, ft: dict, cfg: DeskConfig) -> dict:
+    diff = (ft["profit_total"] or 0) - ref["total_return"]
+    notes = []
+    if abs(diff) * 100 >= cfg.replay.material_return_diff_pct:
+        notes.append(f"freqtrade {_pct(ft['profit_total'])} vs desk reference "
+                     f"{_pct(ref['total_return'])}: freqtrade fills at the next "
+                     "candle's open; the reference fills at the signal close")
+    if abs((ft["total_trades"] or 0) - ref["trades"]) > 1:
+        notes.append(f"trade count {ref['trades']} (desk) vs "
+                     f"{ft['total_trades']} (freqtrade)")
+    return {"return_diff": round(diff, 6), "notes": notes}
 
 
 # ---------------------------------------------------------------- REPLAY (nautilus_trader)

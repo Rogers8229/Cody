@@ -30,7 +30,8 @@ class DeskManager:
 
     # ------------------------------------------------------------ setup
     def setup(self) -> list[SetupStatus]:
-        statuses = probe_all(self.env, {"freqtrade": self.cfg.freqtrade_missing()})
+        statuses = probe_all(self.env, {"freqtrade": self.cfg.freqtrade_missing()},
+                             {"freqtrade": self.cfg.freqtrade.bin})
         self.record.set_repos([s.to_dict() for s in statuses])
         return statuses
 
@@ -136,6 +137,12 @@ class DeskManager:
         for e in execs:
             mark, src = self._mark(e["exchange"], e["market"])
             f = e["fill"]
+            if src != f.get("data_source"):
+                parts.append({"idea_id": e["idea_id"], "market": e["market"],
+                              "mode": e["mode"], "pnl_usd": None,
+                              "excluded": f"filled on {f.get('data_source')} "
+                                          f"prices, mark is {src}"})
+                continue
             sign = 1 if e["side"] == "buy" else -1
             p = sign * (mark - f["price"]) * f["qty"] - f["fee_usd"]
             pnl += p
@@ -151,6 +158,7 @@ class DeskManager:
                 tests.append({"idea_id": iid, "market": item["idea"]["symbol"],
                               "backtest": bt_r, "replay": rp_r,
                               "data": rp["inputs"]["data_source"]})
+        skipped = sum(1 for x in parts if x.get("pnl_usd") is None)
         if not execs or modes == {"paper"}:
             label = "SIMULATION"
         elif modes == {"live"}:
@@ -161,7 +169,9 @@ class DeskManager:
                              f"replay {t['replay'] * 100:+.1f}% [{t['data']}]"
                              for t in tests[-3:]) or "none"
         line = (f"P&L {start:%Y-%m-%d %H:%M}→{end:%Y-%m-%d %H:%M} UTC | {label} | "
-                f"desk {pnl:+,.2f} USD on {len(execs)} fill(s) | tests: {test_txt} | "
+                f"desk {pnl:+,.2f} USD on {len(execs)} fill(s)"
+                + (f" ({skipped} excluded: price source changed)" if skipped else "")
+                + f" | tests: {test_txt} | "
                 f"record: {self.record.path}")
         self.record.data.setdefault("daily_reports", []).append({
             "at": now_iso(), "line": line, "period_start": start.isoformat(),
@@ -194,16 +204,28 @@ class DeskManager:
                        f"{x['confidence']:.2f}  {x['rationale']}")
         if v:
             out.append(f"  consensus {v['consensus']}; {v['vs_debate']}")
-        bt = (st[BACKTEST].get("outputs") or {}).get("reference")
+        bto = st[BACKTEST].get("outputs") or {}
+        bt = bto.get("reference")
+        ftr = bto.get("freqtrade")
         rp = st[REPLAY].get("outputs") or {}
         out.append(f"TEST RESULTS (simulation; data: {st[CONNECT]['outputs'].get('source', '?')})")
+        if ftr:
+            out.append(f"  freqtrade: {ftr['profit_total'] * 100:+.2f}%  maxDD "
+                       f"{ftr['max_drawdown_account']:.1%}  trades "
+                       f"{ftr['total_trades']} ({ftr['wins']}W/{ftr['losses']}L)  "
+                       f"{ftr['backtest_start'][:10]}→{ftr['backtest_end'][:10]}  "
+                       f"market {ftr['market_change'] * 100:+.1f}%  "
+                       f"p-value {ftr['p_value']:.2f}")
+            out += [f"  ! {n}" for n in bto["vs_reference"]["notes"]]
         if bt:
-            out.append(f"  backtest : {bt['total_return'] * 100:+.2f}%  maxDD "
-                       f"{bt['max_drawdown']:.1%}  trades {bt['trades']}")
+            out.append(f"  reference: {bt['total_return'] * 100:+.2f}%  maxDD "
+                       f"{bt['max_drawdown']:.1%}  trades {bt['trades']}  "
+                       "(desk, fills at signal close)")
         if rp:
             r = rp["replay"]
             out.append(f"  replay   : {r['total_return'] * 100:+.2f}%  maxDD "
-                       f"{r['max_drawdown']:.1%}  trades {r['trades']}")
+                       f"{r['max_drawdown']:.1%}  trades {r['trades']}  "
+                       "(desk, next-open fills + slippage)")
             out += [f"  ! {m}" for m in rp["material_differences"]] or \
                    ["  no material differences"]
         rev = item["review"] or {}

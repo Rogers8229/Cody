@@ -203,8 +203,8 @@ record, and collapses the activity into one P&L line every morning.
 |-------|------|-----|-------------|
 | debate | [TradingAgents](https://github.com/TauricResearch/TradingAgents) | bull conditions, bear failure points, assumptions, strongest objection | yes (`TradingAgentsGraph.propagate`) |
 | second opinion | [ai-hedge-fund](https://github.com/virattt/ai-hedge-fund) | independent investor views, disagreements kept | detect only (its CLI is interactive) |
-| backtest | [freqtrade](https://github.com/freqtrade/freqtrade) | historical test with dates, market, settings recorded | yes (`freqtrade backtesting`) |
-| connect | [ccxt](https://github.com/ccxt/ccxt) | market info + OHLCV, stamped with exchange and time | yes (public data, no keys) |
+| backtest | [freqtrade](https://github.com/freqtrade/freqtrade) | historical test with dates, market, settings recorded | yes: downloads candles, runs `backtesting` with `DeskSmaCross`, reads the export |
+| connect | [ccxt](https://github.com/ccxt/ccxt) | market info + OHLCV, stamped with exchange and time | yes (public data, no keys; paged from `data.since`) |
 | replay | [nautilus_trader](https://github.com/nautechsystems/nautilus_trader) | events in order, compared with the backtest | detect only |
 | execution | [hummingbot](https://github.com/hummingbot/hummingbot) | approved strategies only; orders, fills, status logged | detect only — **paper book** |
 
@@ -232,6 +232,35 @@ The desk record (`outputs/desk/desk_record.json`) holds the repo links, task
 queue, each idea once with its original sources, every stage's inputs and
 outputs, the execution log, and every daily line with the components it was
 built from. Settings live in `config/desk.yaml`.
+
+### Real data
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install freqtrade ccxt pyyaml pytest
+PYTHONPATH=src .venv/bin/python -m cody desk run --symbol ETH/USDT
+```
+
+ccxt ignores `HTTPS_PROXY`, so the desk passes it explicitly. Behind a proxy,
+freqtrade needs the same; put it in `freqtrade/user_data/proxy.local.json`
+(git-ignored, listed in `freqtrade.extra_configs`), e.g.
+`{"exchange": {"ccxt_sync_config": {"httpsProxy": "http://..."},
+"ccxt_async_config": {"aiohttp_trust_env": true}}}`.
+`data.public_api_url` points ccxt at Binance's public-data mirror.
+
+First real-data result (Binance daily, 2022-02-20 → 2026-12-04, 0.1% fees,
+20/50 SMA long-only, no tuning):
+
+| | BTC/USDT | ETH/USDT |
+|---|---|---|
+| freqtrade (next-open fills) | +38.6%, 22 trades, 9W/13L | +34.1%, 18 trades, 8W/10L |
+| desk reference (signal-close fills) | +32.8%, max DD 53.9% | +34.0%, max DD 47.1% |
+| desk replay (next-open + 5 bps slippage) | +29.9%, max DD 54.3% | +31.6%, max DD 47.2% |
+| buy and hold | +18.5% | −46.1% |
+
+Profitable, and ahead of holding, but not significant: freqtrade's p-value is
+0.61 (BTC) and 0.68 (ETH), and drawdowns run 40–54% marked to market
+(freqtrade's own max-drawdown figure counts closed trades only, so it reads
+lower). Treat it as a working pipeline, not an edge.
 
 Note the market mismatch: TradingAgents and ai-hedge-fund research equities;
 ccxt and hummingbot trade crypto. Map symbols in `tradingagents.ticker_map` or

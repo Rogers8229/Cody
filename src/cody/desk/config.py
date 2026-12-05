@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, fields, is_dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +17,7 @@ class DeskConfigError(ValueError):
 class DataConfig:
     use_ccxt: bool = True
     public_api_url: str = ""       # optional mirror for the exchange's public API
+    since: str = ""                # YYYY-MM-DD: fetch from this date (paged); blank: last `days` bars
     timeframe: str = "1d"
     days: int = 365
     seed: int = 7
@@ -38,10 +40,13 @@ class TradingAgentsConfig:
 
 @dataclass
 class FreqtradeConfig:
+    bin: str = "freqtrade"         # command name or path (e.g. .venv/bin/freqtrade)
     config: str = ""
+    extra_configs: list = field(default_factory=list)  # merged in order; missing files skipped
     strategy: str = ""
     userdir: str = ""
     timerange: str = ""
+    download_data: bool = True     # download candles for the idea's pair first
     timeout_s: int = 900
 
 
@@ -98,6 +103,11 @@ class DeskConfig:
         s = self.strategy
         if not (0 < s.fast < s.slow):
             raise DeskConfigError("strategy: need 0 < fast < slow")
+        if self.data.since:
+            try:
+                datetime.strptime(self.data.since, "%Y-%m-%d")
+            except ValueError as exc:
+                raise DeskConfigError("data.since must be YYYY-MM-DD") from exc
         if self.data.days < s.slow + 10:
             raise DeskConfigError("data.days must exceed strategy.slow + 10")
         if s.fee_bps < 0 or s.slippage_bps < 0:
@@ -114,6 +124,8 @@ class DeskConfig:
         out = []
         if not ft.config:
             out.append("freqtrade.config in config/desk.yaml (path to config.json)")
+        elif not Path(ft.config).exists():
+            out.append(f"freqtrade.config file not found: {ft.config}")
         if not ft.strategy:
             out.append("freqtrade.strategy in config/desk.yaml (strategy class name)")
         return out

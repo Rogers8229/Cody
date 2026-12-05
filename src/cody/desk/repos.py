@@ -165,13 +165,15 @@ def _module_found(name: str) -> bool:
 
 
 def probe(repo: Repo, env: Mapping[str, str] | None = None,
-          extra_missing: list[str] | None = None) -> SetupStatus:
+          extra_missing: list[str] | None = None,
+          cli: str | None = None) -> SetupStatus:
     env = os.environ if env is None else env
     found = ""
+    cli = cli or repo.cli
     if repo.python_module and _module_found(repo.python_module):
         found = f"python module '{repo.python_module}'"
-    elif repo.cli and shutil.which(repo.cli):
-        found = f"cli '{shutil.which(repo.cli)}'"
+    elif cli and shutil.which(cli):
+        found = f"cli '{shutil.which(cli)}'"
     elif repo.clone_env and env.get(repo.clone_env):
         clone = Path(env[repo.clone_env])
         if repo.clone_marker is None or (clone / repo.clone_marker).exists():
@@ -187,6 +189,8 @@ def probe(repo: Repo, env: Mapping[str, str] | None = None,
 
 
 def probe_all(env: Mapping[str, str] | None = None,
-              extra: Mapping[str, list[str]] | None = None) -> list[SetupStatus]:
-    extra = extra or {}
-    return [probe(r, env, list(extra.get(r.key, []))) for r in REPOS]
+              extra: Mapping[str, list[str]] | None = None,
+              cli: Mapping[str, str] | None = None) -> list[SetupStatus]:
+    extra, cli = extra or {}, cli or {}
+    return [probe(r, env, list(extra.get(r.key, [])), cli.get(r.key))
+            for r in REPOS]

@@ -70,7 +70,8 @@ def synthetic_bars(symbol: str, days: int, seed: int,
 
 
 def fetch_ccxt(exchange: str, symbol: str, timeframe: str,
-               limit: int, public_api_url: str = "") -> MarketData:
+               limit: int, public_api_url: str = "",
+               since: str = "") -> MarketData:
     """Public OHLCV + market metadata through ccxt. No keys, no orders.
 
     ccxt ignores HTTPS_PROXY, so it is passed explicitly when set.
@@ -96,7 +97,20 @@ def fetch_ccxt(exchange: str, symbol: str, timeframe: str,
     if symbol not in markets:
         raise ValueError(f"{exchange} does not list {symbol}")
     m = markets[symbol]
-    raw = ex.fetch_ohlcv(symbol, timeframe=timeframe, limit=limit)
+    if since:
+        raw, cursor = [], ex.parse8601(since + "T00:00:00Z")
+        while True:
+            page = ex.fetch_ohlcv(symbol, timeframe=timeframe, since=cursor,
+                                  limit=1000)
+            page = [r for r in page if not raw or r[0] > raw[-1][0]]
+            if not page:
+                break
+            raw += page
+            cursor = page[-1][0] + 1
+            if len(raw) > 20000:
+                break
+    else:
+        raw = ex.fetch_ohlcv(symbol, timeframe=timeframe, limit=limit)
     if raw and len(raw) > 1:
         # drop the still-forming candle: it is not a completed bar yet
         tf_ms = ex.parse_timeframe(timeframe) * 1000
