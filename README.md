@@ -34,9 +34,13 @@ src/cody/
     market.py            deterministic synthetic memecoin market + CSV loader
     simulator.py         one event loop shared by backtest / paper / live
     metrics.py           Sharpe, Sortino, max DD, Calmar, profit factor, expectancy
+  signals.py             the Gambler rule + contract gate, written once
+  integrations/          backtesting.py, vectorbt and freqtrade bridges
   report.py              self-contained dark HTML dashboard + JSON + CSV
-  cli.py                 backtest / fmea / doctor / live (guarded)
-tests/                   39 tests, each mapped to a failure mode or invariant
+  cli.py                 backtest / fmea / doctor / crosscheck / sweep / live
+freqtrade_user_data/     the Gambler as a freqtrade strategy + paper config
+config/sweep.yaml        the settings `cody sweep` tests
+tests/                   49 tests, each mapped to a failure mode or invariant
 ```
 
 Dependencies are deliberately thin: Python 3.11 standard library plus `PyYAML`
@@ -190,6 +194,102 @@ green curve red in the real world.
 Treat Cody as a reference implementation of the discipline in the thread: gates
 that reject, breakers that halt, sizes that cannot martingale, and an FMEA that
 names how it dies before it does.
+
+---
+
+## Checking Cody with outside engines
+
+A backtest that only agrees with itself proves little. The Gambler's entry rule
+now lives in one place, `src/cody/signals.py`, and three outside tools import
+it from there instead of copying it:
+
+| tool | what it is used for | command |
+|------|---------------------|---------|
+| [backtesting.py](https://github.com/kernc/backtesting.py) | re-run the Gambler with a different engine and different fill logic | `cody crosscheck` |
+| [vectorbt](https://github.com/polakowo/vectorbt) | test hundreds of Gambler settings at once, then re-test the winners on unseen markets | `cody sweep` |
+| [freqtrade](https://github.com/freqtrade/freqtrade) | paper trade the Gambler on a real exchange | `freqtrade trade ...` |
+
+```bash
+pip install -e '.[lab]'            # pandas, numpy, backtesting.py, vectorbt
+PYTHONPATH=src python -m cody crosscheck --seeds 7 11 23
+PYTHONPATH=src python -m cody sweep --grid config/sweep.yaml --test-seeds 101 202 303
+```
+
+### `cody crosscheck`: do two engines agree?
+
+It runs the same rule, on the same market, in backtesting.py. Costs are a flat
+spread plus commission instead of Cody's price-impact model, and each token
+gets its own cash, so the portfolio-level breakers are not applied. It prints
+two backtesting.py results: one that fills at the signal price (as Cody does),
+and one that fills a bar later.
+
+Across ten markets (seeds 1–10, 30 days, the Gambler's $4,000 slice):
+
+| engine | mean P/L | losing markets |
+|--------|---------:|---------------:|
+| Cody simulator | +$553 | 0 / 10 |
+| vectorbt (same rule) | +$484 | 0 / 10 |
+| backtesting.py, fill at signal | +$273 | 0 / 10 |
+| backtesting.py, **fill one minute later** | **+$75** | **2 / 10** |
+
+The trade counts match within a few trades on every market. The engines agree
+on the direction of the result; how much they make depends on fill
+assumptions. The lesson is in the last row: **one minute of latency removes
+about 85% of the Gambler's edge.** Its edge is speed, and that is what a
+real venue takes away first.
+
+### `cody sweep`: tune without fooling yourself
+
+Run 648 settings on one market and one of them will look brilliant by luck. So
+the sweep works in two steps:
+
+1. **In sample (vectorbt):** every combination in `config/sweep.yaml` is run
+   on one "train" market. This takes about a minute.
+2. **Out of sample (Cody):** the top settings, and today's defaults, are
+   re-run in Cody's full simulator (gates, breakers, price impact) on markets
+   the sweep never saw. The verdict only calls a setting better if it beats
+   the defaults on *every* test market.
+
+The sweep refuses a test seed that is also the train seed. The vectorbt step
+simplifies on purpose: it uses fixed position sizes and no breakers, and it
+turns Cody's stop and trailing stop into one trailing stop. Step 2 has none of
+these simplifications.
+
+`cody sweep` writes `outputs/sweep.json` with the top 50 settings, the
+out-of-sample results for each finalist and the defaults, and the verdict.
+
+### freqtrade: paper trading on a real exchange
+
+`freqtrade_user_data/strategies/CodyGambler.py` is the Gambler as a freqtrade
+strategy. Entry rule, sizing and exits are imported from Cody:
+
+| Cody | freqtrade |
+|------|-----------|
+| `signals.gambler_entry` | `populate_entry_trend` (launch-age check off) |
+| `fixed_fraction_size` (no martingale) | `custom_stake_amount` |
+| stop + trailing stop that arms in profit | `custom_stoploss` (same rule) |
+| take profit / max hold | `minimal_roi` / `custom_exit` |
+| exposure gate | `confirm_trade_entry` |
+| loss-streak / drawdown / daily-loss breakers | `StoplossGuard` + two `MaxDrawdown` protections |
+| contract gate | not applicable to exchange listings: pick liquid pairs |
+
+An exchange gives candles, not pool data, so `cody/integrations/ohlcv_features.py`
+builds stand-ins with the same meaning and scale. Buy pressure is where candles
+closed inside their range. Volume surge is the last 5 minutes of volume against
+the 24-hour average. Liquidity is 24-hour volume.
+
+```bash
+pip install freqtrade
+pip install -e /path/to/Cody          # into the same environment
+freqtrade trade \
+  --userdir freqtrade_user_data \
+  --config freqtrade_user_data/config.paper.json
+```
+
+`config.paper.json` has `dry_run: true` and no API keys. A test fails if
+either changes. Leave it in paper mode for weeks and compare its trades with
+what the backtest promised. Expect the latency gap from the table above to
+show up.
 
 ---
 

@@ -1,0 +1,217 @@
+"""The shared rule, and each third-party bridge.
+
+Bridge tests skip themselves when their optional library is not installed:
+    pip install -e '.[lab]'        # backtesting.py + vectorbt
+    pip install -e '.[freqtrade]'  # freqtrade
+"""
+import importlib.util
+import random
+from pathlib import Path
+
+import pytest
+
+from cody.config import Config
+from cody.risk import ContractGate
+from cody.signals import contract_ok, gambler_entry, gambler_score
+from cody.strategies.gambler import GamblerStrategy
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _cfg(days: int = 3) -> Config:
+    cfg = Config.load(ROOT / "config" / "default.yaml")
+    cfg.backtest.days = days
+    return cfg
+
+
+def _random_snaps(snap_factory, n=400, seed=1):
+    rng = random.Random(seed)
+    for _ in range(n):
+        yield snap_factory(
+            buy_pressure=rng.uniform(0.3, 0.9),
+            volume_5m_usd=rng.uniform(0, 20_000),
+            volume_24h_usd=rng.uniform(100_000, 2_000_000),
+            price=1.0, price_5m_ago=rng.uniform(0.85, 1.05),
+            age_s=rng.uniform(-60, 4000),
+            top10_holder_pct=rng.uniform(0.05, 0.4),
+            liquidity_usd=rng.uniform(5_000, 200_000),
+            mint_authority_revoked=rng.random() < 0.8,
+            lp_locked=rng.random() < 0.8,
+            honeypot=rng.random() < 0.1,
+        )
+
+
+# --- the shared rule -------------------------------------------------------
+def test_shared_contract_rule_matches_contract_gate(snap_factory,
+                                                    order_factory,
+                                                    portfolio_factory):
+    """signals.contract_ok and risk.ContractGate must never disagree."""
+    cfg = _cfg()
+    gate, order, pf = ContractGate(), order_factory(), portfolio_factory()
+    for s in _random_snaps(snap_factory):
+        expected = bool(gate.check(order, s, pf, {}, 0.0, cfg.risk))
+        got = contract_ok(s.mint_authority_revoked, s.lp_locked, s.honeypot,
+                          s.top10_holder_pct, s.liquidity_usd, s.age_s,
+                          cfg.risk)
+        assert got is expected
+
+
+def test_shared_entry_rule_vectorises_identically(snap_factory):
+    """The scalar and pandas forms of the rule give the same answer."""
+    pd = pytest.importorskip("pandas")
+    cfg = _cfg()
+    snaps = list(_random_snaps(snap_factory, seed=2))
+    df = pd.DataFrame({
+        "bp": [s.buy_pressure for s in snaps],
+        "surge": [s.volume_surge for s in snaps],
+        "chg": [s.change_5m for s in snaps],
+        "age": [s.age_s for s in snaps],
+    })
+    vec = gambler_entry(df.bp, df.surge, df.chg, df.age, cfg.gambler)
+    scalar = [gambler_entry(s.buy_pressure, s.volume_surge, s.change_5m,
+                            s.age_s, cfg.gambler) for s in snaps]
+    assert list(vec) == scalar
+    assert any(scalar) and not all(scalar)
+    vscore = gambler_score(df.bp, df.surge, df.chg)
+    assert list(vscore) == pytest.approx(
+        [GamblerStrategy(cfg.gambler, cfg.risk)._score(s) for s in snaps])
+
+
+# --- market frames ---------------------------------------------------------
+def test_market_frames_match_simulator_snapshots():
+    pytest.importorskip("pandas")
+    from cody.integrations.market_frames import generate_market, token_frames
+
+    cfg = _cfg()
+    md = generate_market(cfg)
+    frames = token_frames(cfg, md)
+    assert frames
+    tokens = {t.mint: t for t in md.tokens}
+    for mint, df in list(frames.items())[:20]:
+        assert (df["High"] >= df["Low"]).all()
+        assert ((df["Close"] <= df["High"]) & (df["Close"] >= df["Low"])).all()
+        ts = df.index[5].timestamp()
+        snap = tokens[mint].snapshot(ts)
+        assert df["Close"].iloc[5] == pytest.approx(snap.price)
+        assert df["buy_pressure"].iloc[5] == pytest.approx(snap.buy_pressure)
+        # bars sit on the simulator's own clock
+        assert (ts - md.start_ts) % cfg.backtest.step_s == 0
+
+
+# --- backtesting.py --------------------------------------------------------
+def test_backtesting_py_crosscheck_agrees_with_cody():
+    pytest.importorskip("backtesting")
+    from cody.integrations.backtesting_py import run_crosscheck
+
+    r = run_crosscheck(_cfg(days=10), trade_on_close=True)
+    assert r.trades > 0
+    # same rule, same market: the trade counts should be close
+    assert abs(r.trades - r.native_trades) <= max(3, 0.15 * r.native_trades)
+    # the contract gate means rugs and honeypots never get traded
+    for kind in ("rug", "honeypot"):
+        assert r.by_kind.get(kind, {}).get("trades", 0) == 0
+
+
+# --- vectorbt --------------------------------------------------------------
+def test_vbt_sweep_and_out_of_sample():
+    pytest.importorskip("vectorbt")
+    from cody.integrations.vbt_sweep import run_sweep, validate_out_of_sample
+
+    cfg = _cfg(days=5)
+    grid = {"min_score": [0.55, 0.65], "trailing_stop_pct": [0.1, 0.2]}
+    res = run_sweep(cfg, grid, train_seed=7)
+    assert res.combos == 4
+    assert all(r.trades >= 0 for r in res.rows)
+    validate_out_of_sample(cfg, res, [101], top=1, min_trades=1)
+    labels = [v.label for v in res.validations]
+    assert labels[0] == "defaults" and len(labels) == 2
+    assert isinstance(res.verdict, str)
+
+
+def test_vbt_sweep_refuses_train_seed_in_test_set():
+    pytest.importorskip("vectorbt")
+    from cody.config import ConfigError
+    from cody.integrations.vbt_sweep import SweepResult, validate_out_of_sample
+
+    res = SweepResult(train_seed=7, test_seeds=[], combos=0, rows=[])
+    with pytest.raises(ConfigError):
+        validate_out_of_sample(_cfg(), res, [7, 8])
+
+
+def test_sweep_grid_rejects_unknown_keys(tmp_path):
+    pytest.importorskip("yaml")
+    from cody.config import ConfigError
+    from cody.integrations.vbt_sweep import load_grid
+
+    p = tmp_path / "g.yaml"
+    p.write_text("grid:\n  risk_per_trade_pct: [0.5]\n")
+    with pytest.raises(ConfigError):
+        load_grid(p)
+    assert load_grid(ROOT / "config" / "sweep.yaml")
+
+
+# --- freqtrade -------------------------------------------------------------
+def _load_ft_strategy():
+    pytest.importorskip("freqtrade")
+    path = ROOT / "freqtrade_user_data" / "strategies" / "CodyGambler.py"
+    spec = importlib.util.spec_from_file_location("CodyGambler", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _candles(n=600, seed=3):
+    pd = pytest.importorskip("pandas")
+    rng = random.Random(seed)
+    price, rows = 1.0, []
+    for i in range(n):
+        o = price
+        drift = 0.05 if 400 <= i < 410 else 0.0  # a pump the rule should see
+        price *= 1 + rng.gauss(drift, 0.003)
+        vol = rng.uniform(1_000, 2_000) * (6 if 400 <= i < 410 else 1)
+        rows.append({"date": pd.Timestamp("2026-01-01", tz="UTC")
+                     + pd.Timedelta(minutes=5 * i), "open": o,
+                     "high": max(o, price) * 1.001,
+                     "low": min(o, price) * 0.999,
+                     "close": price, "volume": vol})
+    return pd.DataFrame(rows)
+
+
+def test_freqtrade_strategy_uses_cody_rule():
+    mod = _load_ft_strategy()
+    strat = mod.CodyGambler({"stake_currency": "USDT", "dry_run": True})
+    df = strat.populate_indicators(_candles(), {"pair": "TEST/USDT"})
+    df = strat.populate_entry_trend(df, {"pair": "TEST/USDT"})
+    entries = df.index[df["enter_long"] == 1]
+    assert len(entries) > 0
+    assert all(400 <= i < 412 for i in entries), list(entries)
+    assert strat.minimal_roi == {"0": mod.CODY.risk.take_profit_pct}
+    names = [p["method"] for p in strat.protections]
+    assert names.count("MaxDrawdown") == 2 and "StoplossGuard" in names
+
+
+def test_freqtrade_stoploss_matches_cody_exit_rule():
+    mod = _load_ft_strategy()
+    from types import SimpleNamespace
+
+    from freqtrade.strategy import stoploss_from_absolute
+
+    r = mod.CODY.risk
+    strat = mod.CodyGambler({"stake_currency": "USDT", "dry_run": True})
+    flat = SimpleNamespace(open_rate=1.0, max_rate=1.0)
+    up = SimpleNamespace(open_rate=1.0, max_rate=1.5)
+    sl_flat = strat.custom_stoploss("X", flat, None, 1.0, 0.0, False)
+    sl_up = strat.custom_stoploss("X", up, None, 1.4, 0.4, False)
+    assert sl_flat == pytest.approx(
+        stoploss_from_absolute(1.0 - r.stop_loss_pct, 1.0))
+    assert sl_up == pytest.approx(
+        stoploss_from_absolute(1.5 * (1 - r.trailing_stop_pct), 1.4))
+
+
+def test_freqtrade_paper_config_is_paper_only():
+    import json
+
+    cfg = json.loads((ROOT / "freqtrade_user_data" / "config.paper.json")
+                     .read_text())
+    assert cfg["dry_run"] is True
+    assert cfg["exchange"]["key"] == "" and cfg["exchange"]["secret"] == ""

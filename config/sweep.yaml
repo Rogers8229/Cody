@@ -1,0 +1,11 @@
+# Settings for `cody sweep`. Every combination is tested (the product of the
+# lists), so the run count multiplies fast: this grid is 648 combinations.
+# Allowed keys: min_score, min_buy_pressure, min_volume_surge, min_change_5m,
+# launch_window_s, stop_loss_pct, trailing_stop_pct, take_profit_pct.
+grid:
+  min_score: [0.50, 0.55, 0.60, 0.65]
+  min_buy_pressure: [0.50, 0.55, 0.60]
+  min_volume_surge: [1.2, 1.5, 2.0]
+  min_change_5m: [0.02, 0.03, 0.05]
+  trailing_stop_pct: [0.10, 0.20]
+  take_profit_pct: [0.40, 0.60, 1.00]

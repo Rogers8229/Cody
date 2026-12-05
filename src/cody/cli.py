@@ -4,6 +4,8 @@
     python -m cody fmea
     python -m cody doctor
     python -m cody live --confirm      # guarded, refuses without a signer
+    python -m cody crosscheck          # Gambler through backtesting.py  [lab]
+    python -m cody sweep               # vectorbt sweep + out-of-sample  [lab]
 """
 from __future__ import annotations
 
@@ -114,6 +116,81 @@ def cmd_live(args) -> int:
     return 2
 
 
+def _write_json(out: str, name: str, payload) -> Path:
+    d = Path(out)
+    d.mkdir(parents=True, exist_ok=True)
+    path = d / name
+    path.write_text(json.dumps(payload, indent=2, default=str))
+    return path
+
+
+def cmd_crosscheck(args) -> int:
+    from .integrations.backtesting_py import run_crosscheck
+
+    cfg = _load_config(args.config)
+    seeds = args.seeds or [cfg.backtest.seed]
+    print("\nGambler cross-check: Cody simulator vs backtesting.py")
+    print("=" * 66)
+    print(f"  {'seed':>5} {'cody $':>10} {'bt@close $':>11} {'bt@next $':>10} "
+          f"{'trades c/bt':>12}")
+    rows = []
+    for seed in seeds:
+        a = run_crosscheck(cfg, seed=seed, trade_on_close=True)
+        b = run_crosscheck(cfg, seed=seed, trade_on_close=False,
+                           compare_native=False)
+        rows.append({"seed": seed, "cody_pnl_usd": round(a.native_pnl_usd, 2),
+                     "bt_on_close_pnl_usd": round(a.pnl_usd, 2),
+                     "bt_next_bar_pnl_usd": round(b.pnl_usd, 2),
+                     "cody_trades": a.native_trades, "bt_trades": a.trades,
+                     "by_kind": a.by_kind})
+        print(f"  {seed:5d} {a.native_pnl_usd:10,.2f} {a.pnl_usd:11,.2f} "
+              f"{b.pnl_usd:10,.2f} {a.native_trades:>5}/{a.trades:<6}")
+    print("=" * 66)
+    print("  bt@close fills at the signal price, like Cody. bt@next fills one")
+    print("  bar later: the gap between them is what one minute of latency costs.")
+    print("  output :", _write_json(args.out, "crosscheck.json", rows))
+    return 0
+
+
+def cmd_sweep(args) -> int:
+    from .integrations.vbt_sweep import (
+        load_grid, run_sweep, validate_out_of_sample)
+
+    cfg = _load_config(args.config)
+    grid = load_grid(args.grid)
+    train = cfg.backtest.seed if args.train_seed is None else args.train_seed
+    tests = args.test_seeds or [101, 202, 303]
+
+    def progress(i, n):
+        print(f"\r  sweeping entry settings {i}/{n}", end="", flush=True)
+
+    print(f"\nStep 1 — vectorbt sweep on train market (seed {train})")
+    res = run_sweep(cfg, grid, train_seed=train, next_bar=args.next_bar,
+                    progress=progress)
+    print(f"\n  {res.combos} settings tested")
+    ranked = res.ranked(args.min_trades)
+    for n, r in enumerate(ranked[:args.top], 1):
+        d = r.as_dict()
+        print(f"  #{n}: ${d['pnl_usd']:>9,.2f}  trades {d['trades']:3d}  "
+              f"win {d['win_rate']:.0%}  " + "  ".join(
+                  f"{k}={r.params[k]}" for k in r.params))
+    print(f"\nStep 2 — Cody simulator on unseen markets {tests}")
+    validate_out_of_sample(cfg, res, tests, top=args.top,
+                           min_trades=args.min_trades)
+    for v in res.validations:
+        print(f"  {v.label:10} mean ${v.oos_mean:>9,.2f}   per market: " +
+              ", ".join(f"${x:,.0f}" for x in v.oos_pnl_usd))
+    print("\n  verdict:", res.verdict)
+    path = _write_json(args.out, "sweep.json", {
+        "train_seed": res.train_seed, "test_seeds": res.test_seeds,
+        "grid": grid, "combos": res.combos,
+        "top": [r.as_dict() for r in ranked[:50]],
+        "validation": [v.as_dict() for v in res.validations],
+        "verdict": res.verdict})
+    print("  output :", path)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="cody", description="Memecoin trading desk")
     p.add_argument("--config", default="config/default.yaml")
@@ -131,6 +208,23 @@ def build_parser() -> argparse.ArgumentParser:
 
     d = sub.add_parser("doctor", help="validate config and print limits")
     d.set_defaults(func=cmd_doctor)
+
+    c = sub.add_parser("crosscheck",
+                       help="re-run the Gambler in backtesting.py")
+    c.add_argument("--seeds", type=int, nargs="+")
+    c.add_argument("--out", default="outputs")
+    c.set_defaults(func=cmd_crosscheck)
+
+    s = sub.add_parser("sweep", help="vectorbt sweep + out-of-sample check")
+    s.add_argument("--grid", help="YAML file of settings to sweep")
+    s.add_argument("--train-seed", type=int)
+    s.add_argument("--test-seeds", type=int, nargs="+")
+    s.add_argument("--top", type=int, default=3)
+    s.add_argument("--min-trades", type=int, default=20)
+    s.add_argument("--next-bar", action="store_true",
+                   help="fill one bar after the signal (adds latency)")
+    s.add_argument("--out", default="outputs")
+    s.set_defaults(func=cmd_sweep)
 
     l = sub.add_parser("live", help="guarded live mode")
     l.add_argument("--confirm", action="store_true")
