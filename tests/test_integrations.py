@@ -215,3 +215,44 @@ def test_freqtrade_paper_config_is_paper_only():
                      .read_text())
     assert cfg["dry_run"] is True
     assert cfg["exchange"]["key"] == "" and cfg["exchange"]["secret"] == ""
+
+
+def test_paper_webui_config_holds_no_secrets():
+    import json
+
+    api = json.loads((ROOT / "freqtrade_user_data" / "config.webui.json")
+                     .read_text())["api_server"]
+    for key in ("password", "jwt_secret_key", "ws_token"):
+        assert api[key].startswith("set-by-FREQTRADE__"), key
+
+
+def test_paper_report_reads_freqtrade_trades(tmp_path, monkeypatch, capsys):
+    import importlib.util
+    import sqlite3
+
+    spec = importlib.util.spec_from_file_location(
+        "paper_report", ROOT / "paper" / "report.py")
+    rep = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rep)
+    db = tmp_path / "paper-defaults.sqlite"
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE trades (pair TEXT, is_open BOOLEAN, open_date "
+                "DATETIME, close_date DATETIME, close_profit_abs FLOAT, "
+                "close_profit FLOAT, exit_reason TEXT)")
+    con.executemany("INSERT INTO trades VALUES (?,?,?,?,?,?,?)", [
+        ("DOGE/USD", 0, "2026-01-01 00:00:00", "2026-01-01 01:00:00", 12.5,
+         0.6, "roi"),
+        ("PEPE/USD", 0, "2026-01-02 00:00:00", "2026-01-02 00:30:00", -4.0,
+         -0.2, "trailing_stop_loss"),
+        ("WIF/USD", 1, "2026-01-03 00:00:00", None, None, None, None),
+    ])
+    con.commit()
+    con.close()
+    monkeypatch.setattr(rep, "BOTS", {"defaults": db,
+                                      "winner": tmp_path / "missing.sqlite"})
+    assert rep.main([]) == 0
+    out = capsys.readouterr().out
+    assert "closed trades :     2    open now: 1" in out
+    assert "$    +8.50" in out
+    assert "no database yet" in out
+    assert "Too early to judge" in out
