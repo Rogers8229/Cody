@@ -47,6 +47,9 @@ def iteration() -> dict:
     from . import alerts, court, execution, exits, killswitch, laneb, pipeline, reports, webhooks
     out = {}
     db.set_state("hb:engine", iso(now()))
+    if not db.get_state("strategy_book"):
+        from . import evidence
+        evidence.seed_book_if_empty()  # a fresh or restored DB never runs without the committed evidence
     ks_age = killswitch.heartbeat_age("killswitch")
     if ks_age is None or ks_age > cfg()["killswitch"]["heartbeat_max_seconds"]:
         if not db.get_state("ks_dead_alerted"):

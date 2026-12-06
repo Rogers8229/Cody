@@ -334,6 +334,10 @@ def _manage_shadow(t: dict) -> None:
 
 def tick() -> dict:
     out = {"new": poll_launches(), "evaluated": [], "watch": [], "marks": 0}
+    try:
+        out["regime"] = _sol_regime().get("regime")  # cached hourly; also sets warm:B
+    except Exception as e:
+        out["regime"] = f"unavailable: {type(e).__name__}"
     cands = []
     for r in db.q("SELECT key, value FROM state WHERE key LIKE 'lb:%'"):
         st = json.loads(r["value"])

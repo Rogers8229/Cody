@@ -54,6 +54,12 @@ def add(kind: str, scope: str, reason: str, lift_rule: str, actor: str, key: str
         alerts.alert("halt", f"{kind} HALT {scope}: {text}. Lift: {lift_rule}. Open positions: {len(openp)}")
     except Exception:
         pass
+    try:
+        from . import webhooks
+        webhooks.dispatch("limit-event", hid, scope if scope in ("A", "B") else None, None,
+                          f"{kind} halt {scope}: {text}"[:200])
+    except Exception:
+        pass
     return hid
 
 

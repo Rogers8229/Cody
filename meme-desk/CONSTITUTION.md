@@ -49,7 +49,9 @@ Only paper-grade keys live here, and every Bot can reach them (one shared comput
 4. **Late routines.** Scheduled runs can start late. Nothing time-critical depends on a Bot; court silence = NO.
 5. **Shared computer.** Separate Bots are not separate security zones. One compromised Bot can read every key; that is why no key here can move real money.
 6. **Small data.** Meme history is short and regime-dependent. Most setups should REJECT. "Nothing worth trading" is a normal answer.
-7. **Paper ≠ live.** Paper fills use real quotes but no queue position or partial-fill realism beyond what the venue reports.
+7. **Telegram reaction time.** STOP/RESUME/OK act at the Engine's next pass: within ~15 s with the supervisor,
+   within the tick interval (5+ min, and routines can start late) in tick mode. Lane A venue stops never wait for it.
+8. **Paper ≠ live.** Paper fills use real quotes but no queue position or partial-fill realism beyond what the venue reports.
 
 ## Speaking rules
 Start every message with your NAME. One job. Speak in a room only when your job needs it or you are @mentioned. Never speak for another Bot. Missing data or a failed command → say exactly what is missing, file NO or abstain, never guess. Never write "guaranteed", "proven", "risk-free", "insider" or "easy money".
