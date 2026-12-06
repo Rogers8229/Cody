@@ -33,9 +33,13 @@ class StrategyConfig:
 
 @dataclass
 class TradingAgentsConfig:
+    bin: str = "tradingagents"
+    model: str = ""                # provider/id; blank: TradingAgents' own setting
+    reasoning: str = ""            # none..max; blank: provider default
+    limits: list = field(default_factory=lambda: ["question.time=10m"])
+    timeout_s: int = 900
     analysis_date: str = ""                       # blank: last bar's date
     ticker_map: dict = field(default_factory=dict)  # "BTC/USDT": "BTC-USD"
-    config_overrides: dict = field(default_factory=dict)
 
 
 @dataclass

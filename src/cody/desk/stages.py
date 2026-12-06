@@ -136,30 +136,91 @@ def debate_stand_in(idea: TradeIdea, md: MarketData) -> dict:
     }
 
 
+DEBATE_FIELDS = ("bull_case", "bear_case", "assumptions", "agreement",
+                 "strongest_objection", "lean")
+
+
+def debate_prompt(idea: TradeIdea, ticker: str, date: str) -> str:
+    return (
+        f"Trade idea: {idea.side} {ticker} (traded as {idea.symbol} on "
+        f"{idea.exchange}). Thesis: {idea.thesis}\n"
+        f"Research it as of {date}. Run a bull/bear debate: the bull side writes "
+        "the conditions that support the setup; the bear side explains where the "
+        "reasoning could fail. Then state the assumptions both sides rely on, the "
+        "points they agree on, and the single strongest objection.\n"
+        "End your answer with one fenced ```json block holding exactly these keys: "
+        '"bull_case" (list of strings), "bear_case" (list of strings), '
+        '"assumptions" (list), "agreement" (list), "strongest_objection" '
+        '(string), "lean" ("bull", "bear" or "neutral").'
+    )
+
+
+def parse_tradingagents_jsonl(text: str) -> dict:
+    """Pick the main agent's turn.completed event out of `--json` output."""
+    done = None
+    for line in text.splitlines():
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            env = json.loads(line)
+        except ValueError:
+            continue
+        ev = env.get("event", {})
+        if ev.get("type") == "turn.completed" and not env.get("parent"):
+            done = ev
+    if done is None:
+        raise ValueError("no turn.completed event in TradingAgents output")
+    answer = done.get("answer", "")
+    out: dict = {"answer": answer, "sources": done.get("sources", []),
+                 "usage": done.get("usage"), "duration_ms": done.get("durationMs")}
+    block = None
+    if "```json" in answer:
+        block = answer.rsplit("```json", 1)[1].split("```", 1)[0]
+    if block:
+        try:
+            data = json.loads(block)
+            for k in DEBATE_FIELDS:
+                if k in data:
+                    out[k] = data[k]
+        except ValueError:
+            out["parse_note"] = "answer's json block did not parse"
+    if out.get("lean") not in ("bull", "bear", "neutral"):
+        out["lean"] = _lean_from_text(answer[-600:])
+    out.setdefault("bull_case", [])
+    out.setdefault("bear_case", [])
+    return out
+
+
 def debate(idea: TradeIdea, md: MarketData, st: SetupStatus,
            cfg: DeskConfig) -> StageResult:
-    ticker = cfg.tradingagents.ticker_map.get(idea.symbol, idea.symbol)
-    date = cfg.tradingagents.analysis_date or md.end.date().isoformat()
+    ta = cfg.tradingagents
+    ticker = ta.ticker_map.get(idea.symbol, idea.symbol)
+    date = ta.analysis_date or md.end.date().isoformat()
     inputs = {"symbol": idea.symbol, "ticker": ticker, "date": date,
               "thesis": idea.thesis, "data_source": md.source}
     if st.can_run:
+        cmd = [ta.bin, "-p", debate_prompt(idea, ticker, date), "--json"]
+        if ta.model:
+            cmd += ["--model", ta.model]
+        if ta.reasoning:
+            cmd += ["--reasoning", ta.reasoning]
+        for lim in ta.limits:
+            cmd += ["--limit", lim]
+        inputs["command"] = " ".join(cmd[:2] + ["<prompt>"] + cmd[3:])
         try:
-            from tradingagents.default_config import DEFAULT_CONFIG
-            from tradingagents.graph.trading_graph import TradingAgentsGraph
-            conf = DEFAULT_CONFIG.copy()
-            conf.update(cfg.tradingagents.config_overrides)
-            state, decision = TradingAgentsGraph(debug=False, config=conf) \
-                .propagate(ticker, date)
-            d = state.get("investment_debate_state", {}) if isinstance(state, dict) else {}
+            p = subprocess.run(cmd, capture_output=True, text=True,
+                               timeout=ta.timeout_s, stdin=subprocess.DEVNULL)
+            if p.returncode not in (0, 3):
+                raise RuntimeError(f"tradingagents exited {p.returncode}: "
+                                   f"{(p.stderr or p.stdout)[-600:]}")
+            out = parse_tradingagents_jsonl(p.stdout)
+            if p.returncode == 3:
+                out["note"] = "stopped at a limit; the answer may be partial"
             return StageResult(DEBATE, st.repo.name, "done", st.repo.name,
-                               inputs=inputs, outputs={
-                                   "bull_case": [str(d.get("bull_history", ""))],
-                                   "bear_case": [str(d.get("bear_history", ""))],
-                                   "judge": str(d.get("judge_decision", "")),
-                                   "decision": str(decision),
-                                   "lean": _lean_from_text(str(decision)),
-                               })
-        except Exception as exc:
+                               inputs=inputs, outputs=out)
+        except (OSError, subprocess.TimeoutExpired, RuntimeError,
+                ValueError) as exc:
             note = f"TradingAgents call failed: {type(exc).__name__}: {exc}"
             return _stand_in_or_wait(DEBATE, st, cfg, inputs,
                                      lambda: debate_stand_in(idea, md), note)
@@ -169,9 +230,9 @@ def debate(idea: TradeIdea, md: MarketData, st: SetupStatus,
 
 def _lean_from_text(text: str) -> str:
     t = text.upper()
-    if "BUY" in t:
+    if "BUY" in t or "BULLISH" in t:
         return "bull"
-    if "SELL" in t:
+    if "SELL" in t or "BEARISH" in t:
         return "bear"
     return "neutral"
 

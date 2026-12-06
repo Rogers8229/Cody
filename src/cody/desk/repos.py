@@ -23,6 +23,9 @@ EXECUTION = "execution"
 
 LLM_KEYS = ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GOOGLE_API_KEY",
             "GROQ_API_KEY", "DEEPSEEK_API_KEY", "OPENROUTER_API_KEY")
+TRADINGAGENTS_KEYS = ("TAURIC_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY",
+                      "GEMINI_API_KEY", "GOOGLE_API_KEY", "DEEPSEEK_API_KEY",
+                      "OPENROUTER_API_KEY", "TRADINGAGENTS_MODEL_API_KEY")
 
 
 @dataclass(frozen=True)
@@ -39,6 +42,7 @@ class Repo:
     clone_env: str | None = None          # env var naming a local clone
     clone_marker: str | None = None       # file that must exist in the clone
     env_one_of: tuple[tuple[str, ...], ...] = ()   # each group: one key needed
+    key_file: str | None = None           # a stored-keys file that also satisfies it
     wired: bool = False                   # does this desk call the repo itself?
     notes: str = ""
 
@@ -50,13 +54,14 @@ REPOS: tuple[Repo, ...] = (
         stage=DEBATE,
         role="Analysts debate the trade: bull conditions, bear failure points, "
              "shared assumptions, strongest objection.",
-        install="git clone https://github.com/TauricResearch/TradingAgents && "
-                "pip install -e ./TradingAgents",
-        python_module="tradingagents",
-        env_one_of=(LLM_KEYS,),
+        install="npm i -g @tauric/tradingagents  (Node 22+)",
+        cli="tradingagents",
+        env_one_of=(TRADINGAGENTS_KEYS,),
+        key_file="~/.tauric/tradingagents/credentials.json",
         wired=True,
-        notes="Equity-oriented research; market data vendor is set in its "
-              "own config (some vendors need their own key).",
+        notes="v1+ is a TypeScript CLI; the desk asks one question with "
+              "`tradingagents -p ... --json`. A model key is required; with a "
+              "non-Tauric model, filings/news data need a Tauric key too.",
     ),
     Repo(
         key="ai_hedge_fund", name="ai-hedge-fund",
@@ -181,8 +186,9 @@ def probe(repo: Repo, env: Mapping[str, str] | None = None,
     st = SetupStatus(repo=repo, installed=bool(found), found_at=found)
     if not found:
         st.missing.append(f"install: {repo.install}")
+    stored = bool(repo.key_file) and Path(repo.key_file).expanduser().exists()
     for group in repo.env_one_of:
-        if not any(env.get(k) for k in group):
+        if not stored and not any(env.get(k) for k in group):
             st.missing.append("set one of: " + " / ".join(group))
     st.missing.extend(extra_missing or [])
     return st

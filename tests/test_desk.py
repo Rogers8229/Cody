@@ -155,3 +155,25 @@ def test_paper_fill_on_other_price_source_is_excluded(tmp_path):
     mgr.record.data["executions"][0]["fill"]["data_source"] = "ccxt"
     line = mgr.daily_line(now=datetime.now(timezone.utc) + timedelta(minutes=1))
     assert "1 excluded" in line
+
+
+def test_parses_tradingagents_json_events():
+    import json
+
+    answer = ("Bull says...\n```json\n" + json.dumps({
+        "bull_case": ["trend"], "bear_case": ["fees"], "assumptions": [],
+        "agreement": ["volatile"], "strongest_objection": "fees",
+        "lean": "bear"}) + "\n```")
+    lines = [
+        json.dumps({"event": {"type": "turn.completed", "answer": "sub"},
+                    "parent": "agent-1"}),
+        "not json",
+        json.dumps({"event": {"type": "turn.completed", "answer": answer,
+                              "sources": [{"id": "s1"}], "durationMs": 5}}),
+    ]
+    out = stages.parse_tradingagents_jsonl("\n".join(lines))
+    assert out["lean"] == "bear" and out["bull_case"] == ["trend"]
+    assert out["strongest_objection"] == "fees"
+    assert out["sources"] == [{"id": "s1"}]
+    with pytest.raises(ValueError):
+        stages.parse_tradingagents_jsonl("{}")

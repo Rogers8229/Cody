@@ -19,12 +19,16 @@ strategy:                      # what backtest and replay both test
   fee_bps: 10
   slippage_bps: 5
 
-tradingagents:                 # DEBATE
+tradingagents:                 # DEBATE — `tradingagents -p ... --json`
+  bin: tradingagents
+  model: ""                    # e.g. anthropic/<model-id>; blank: its own setting
+  reasoning: ""
+  limits: ["question.time=10m"]
+  timeout_s: 900
   analysis_date: ""            # blank: date of the last bar
   ticker_map:
     BTC/USDT: BTC-USD
     ETH/USDT: ETH-USD
-  config_overrides: {}         # merged into TradingAgents DEFAULT_CONFIG
 
 freqtrade:                     # BACKTEST — dry-run backtests only
   bin: .venv/bin/freqtrade     # or just "freqtrade" if it is on PATH
