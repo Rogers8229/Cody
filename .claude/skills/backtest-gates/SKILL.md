@@ -8,6 +8,15 @@ description: Runs the seven validation gates on a strategy file and writes a ver
 3. Write journal/<id>.json with each gate, its value,
    and PASS or FAIL. Approve only if all seven pass.
 
+Steps 1 to 3 are one command, run from the repository root:
+
+    python -m research.gates strategies/<id>.py
+
+It computes every row of Table IV, writes journal/<id>.json, and appends the
+run to journal/trials.jsonl. Every run is a trial: N is the line count of that
+file. The command never writes registry/; the validator does that by hand,
+and only for a verdict of APPROVE.
+
 ## Table IV: seven gates every strategy must pass
 
 Run them in this order. Do not skip or reorder a gate.
@@ -32,11 +41,14 @@ Run them in this order. Do not skip or reorder a gate.
 
 ## Verdict record
 
-journal/<id>.json follows the handoff format of Listing 4, plus one entry per gate:
+research/gates.py writes journal/<id>.json in the handoff form of Listing 4,
+with one entry per gate and the hashes of the data and strategy files:
 
 ```json
-{"id": "H-0412", "author": "validator", "inputs": ["strategies/H-0412.py"],
- "gates": [{"gate": "no-look-ahead", "value": "pass", "result": "PASS"}],
+{"id": "H-0412", "author": "validator", "hypothesis": "...",
+ "inputs": ["data/SPY.csv", "strategies/H-0412.py"],
+ "hashes": {"data": "<sha256>", "strategy": "<sha256>"},
+ "gates": [{"gate": "no-look-ahead", "value": "...", "rule": "shift test passes", "result": "PASS"}],
  "verdict": "REJECT", "failed_gate": "walk-forward",
  "n_trials_to_date": 1873, "ts": "2026-12-06T03:12Z"}
 ```

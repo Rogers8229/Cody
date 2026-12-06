@@ -1,0 +1,81 @@
+{
+  "id": "H-0001",
+  "author": "validator",
+  "hypothesis": "Holding SPY long on every day earns a positive return.",
+  "inputs": [
+    "data/SPY.csv",
+    "strategies/H-0001.py"
+  ],
+  "hashes": {
+    "data": "2120a98ac33f9dd0b9931beaf13a348db1c8fc77e0c70c975936ea58200a8e63",
+    "strategy": "1acce6c08411829eb8a676d5b3a55d384683fbd39db624bbc3f8f794635cc42d"
+  },
+  "period": [
+    "2010-01-04",
+    "2026-12-03"
+  ],
+  "cutoff_date": "2021-11-02",
+  "stats": {
+    "sharpe": 0.86,
+    "years": 16.89,
+    "total_return": 7.6979,
+    "total_return_2x_costs": 7.6892,
+    "walk_forward_returns": [
+      0.3236,
+      0.4549,
+      0.4889,
+      0.5853,
+      0.2527,
+      0.5276
+    ],
+    "sr_var": 0.0
+  },
+  "gates": [
+    {
+      "gate": "no-look-ahead",
+      "value": "signal unchanged at 20 cut points",
+      "rule": "shift test passes",
+      "result": "PASS"
+    },
+    {
+      "gate": "sample-size",
+      "value": 0,
+      "rule": ">= 100 round trips",
+      "result": "FAIL"
+    },
+    {
+      "gate": "costs",
+      "value": 7.6892,
+      "rule": "profitable at 2x fees and slippage",
+      "result": "PASS"
+    },
+    {
+      "gate": "unseen-data",
+      "value": 0.69,
+      "rule": "Sharpe >= 0.5 on last 30%",
+      "result": "PASS"
+    },
+    {
+      "gate": "walk-forward",
+      "value": "6 of 6",
+      "rule": "profitable in 5 of 6 windows",
+      "result": "PASS"
+    },
+    {
+      "gate": "significance",
+      "value": 3.532,
+      "rule": "t > 3.0",
+      "result": "PASS"
+    },
+    {
+      "gate": "selection-bias",
+      "value": 0.9997,
+      "rule": "DSR >= 0.95",
+      "result": "PASS"
+    }
+  ],
+  "verdict": "REJECT",
+  "failed_gate": "sample-size",
+  "n_trials_to_date": 1,
+  "ts": "2026-12-06T18:02Z"
+}

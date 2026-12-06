@@ -11,7 +11,8 @@ the universe, the reason it should work, and the way
 it could fail. Cite a file in data/ or journal/ for
 every claim. Search journal/ first and never propose
 an idea already tested, passed or failed. Write each
-hypothesis to journal/<id>.json in the form of
-Listing 4, with n_trials_to_date counted from the
-journal. Never write to strategies/, registry/, or
-risk/, and never look at data after the cutoff date.
+hypothesis to journal/<id>-hypothesis.json in the
+form of Listing 4, with n_trials_to_date counted as
+the lines of journal/trials.jsonl. Never write to
+strategies/, registry/, or risk/, and never look at
+data after the cutoff date.
