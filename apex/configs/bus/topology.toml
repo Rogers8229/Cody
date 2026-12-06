@@ -1,0 +1,65 @@
+# Event-bus topology: which stream captures which subjects, and how long it keeps them.
+# Read by the Rust hot path (apex-bus) and the Python warm path (apex_warm.bus), so both
+# sides always agree. JetStream applies it server-side; the Redis Streams and in-memory
+# backends apply the same limits client-side.
+#
+# Subjects (NATS syntax: `*` = one token, `>` = the rest):
+#   apex.signal.token.<chain>       TokenSignal (launch / graduation / pool)
+#   apex.signal.sentiment           SentimentSignal
+#   apex.signal.smartmoney.<chain>  copy-trade signals
+#   apex.intel.rug.<chain>          RugScore results
+#   apex.tick.<chain>.<venue>       per-trade ticks (high volume, optional)
+#   apex.order.intent.<chain>       OrderIntent: strategist -> executor
+#   apex.order.event.<chain>        order lifecycle: submitted / landed / failed / expired
+#   apex.position.<chain>           position updates
+#   apex.control.<target>           kill switch, pause/resume, size overrides
+#   apex.heartbeat.<agent>          liveness
+#   apex.dlq.<original subject>     dead letters
+#
+# duplicate_window_secs is the broker-side idempotency window: a second publish with the
+# same idempotency key inside the window is acknowledged but not stored.
+
+[[streams]]
+name = "APEX_SIGNALS"
+subjects = ["apex.signal.>", "apex.intel.>"]
+max_age_secs = 3600
+duplicate_window_secs = 120
+storage = "file"
+max_bytes = 2147483648
+
+[[streams]]
+name = "APEX_TICKS"
+subjects = ["apex.tick.>"]
+max_age_secs = 900
+duplicate_window_secs = 1
+storage = "memory"
+max_bytes = 536870912
+
+[[streams]]
+name = "APEX_ORDERS"
+subjects = ["apex.order.>", "apex.position.>"]
+max_age_secs = 604800
+duplicate_window_secs = 600
+storage = "file"
+
+[[streams]]
+name = "APEX_CONTROL"
+subjects = ["apex.control.>"]
+max_age_secs = 2592000
+duplicate_window_secs = 600
+storage = "file"
+
+[[streams]]
+name = "APEX_HEARTBEAT"
+subjects = ["apex.heartbeat.>"]
+max_age_secs = 60
+duplicate_window_secs = 1
+storage = "memory"
+max_msgs_per_subject = 5
+
+[[streams]]
+name = "APEX_DLQ"
+subjects = ["apex.dlq.>"]
+max_age_secs = 2592000
+duplicate_window_secs = 600
+storage = "file"

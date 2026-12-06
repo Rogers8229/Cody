@@ -1,0 +1,29 @@
+[package]
+name = "apex-bus"
+description = "APEX DESK event bus: NATS JetStream with Redis Streams fallback and an in-memory backend, at-least-once with idempotency keys"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+apex-core.workspace = true
+async-nats.workspace = true
+async-trait.workspace = true
+bytes.workspace = true
+futures.workspace = true
+metrics.workspace = true
+parking_lot.workspace = true
+redis.workspace = true
+rmp-serde.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+toml.workspace = true
+tracing.workspace = true
+fastrand.workspace = true
+
+[dev-dependencies]
+anyhow.workspace = true
