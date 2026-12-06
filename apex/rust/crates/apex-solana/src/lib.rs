@@ -32,6 +32,17 @@ pub mod util;
 pub mod ws;
 
 pub use adapter::{load_wallet, PrepareOptions, SolanaAdapter};
+
+/// Install rustls's process-wide crypto provider (aws-lc-rs) unless one is set.
+///
+/// A binary that links both `ring` (async-nats) and `aws-lc-rs` (reqwest) gets no
+/// automatic default, and the first TLS handshake panics. Called by the adapter and
+/// the WebSocket client; idempotent and cheap.
+pub fn ensure_crypto_provider() {
+    if rustls::crypto::CryptoProvider::get_default().is_none() {
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+    }
+}
 pub use config::SolanaConfig;
 pub use feed::{CurveCache, FeedConfig, FeedEvent, LaunchFeed};
 pub use solana_address::Address as Pubkey;

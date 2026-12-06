@@ -1,0 +1,79 @@
+# SNIPER: selective, launch-focused, larger sizes.
+name = "sniper"
+description = "Selective launch sniping with larger positions and Jito-bundled entries"
+
+[sizing]
+kelly_fraction = 0.5            # half Kelly...
+edge_shrinkage = 0.5            # ...on an edge estimate shrunk by half
+max_position_pct = 5.0
+min_position_pct = 1.0
+max_concurrent_positions = 8
+max_portfolio_heat_pct = 40.0
+max_correlated_positions = 3
+min_order_sol = 0.01
+
+# Rug Score (0-100) sizes the trade and sets stop distance. It never vetoes it.
+[[rug_tiers]]
+min_score = 80
+size_multiplier = 1.0
+stop_multiplier = 0.8
+max_hold_secs = 0
+
+[[rug_tiers]]
+min_score = 50
+size_multiplier = 0.5
+stop_multiplier = 1.2
+max_hold_secs = 0
+
+[[rug_tiers]]
+min_score = 20
+size_multiplier = 0.2
+stop_multiplier = 2.0
+max_hold_secs = 600
+
+[[rug_tiers]]
+min_score = 0                   # lottery scalp
+size_multiplier = 0.05
+stop_multiplier = 2.0
+max_hold_secs = 60
+
+# Daily drawdown scales size; only the deepest rung pauses, and it resumes by itself.
+[[drawdown]]
+at_pct = 10.0
+size_multiplier = 0.7
+
+[[drawdown]]
+at_pct = 20.0
+size_multiplier = 0.4
+
+[[drawdown]]
+at_pct = 30.0
+size_multiplier = 0.25
+pause_secs = 1800
+
+[execution]
+slippage_bps = 1500
+priority_fee_percentile = 90
+max_priority_fee_micro_lamports = 5000000
+jito_tip_lamports = 1000000
+use_bundle = true
+require_round_trip_sim = true
+order_deadline_ms = 3000
+
+[exits]
+trailing_stop_pct = 25.0
+hard_stop_pct = 30.0
+max_hold_secs = 3600
+lp_pull_exit_pct = 20.0
+
+[[exits.take_profit]]
+at_multiple = 2.0
+sell_fraction = 0.33
+
+[[exits.take_profit]]
+at_multiple = 5.0
+sell_fraction = 0.33            # the remaining third runs with the trailing stop
+
+[throughput]
+max_trades_per_day = 150
+target_trades_per_day = 50

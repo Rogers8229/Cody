@@ -134,6 +134,23 @@ impl Message for TradeTick {
     const KIND: &'static str = "trade_tick";
 }
 
+/// Liveness and health of an agent (`apex.heartbeat.<agent>`), for the
+/// orchestrator's SLA monitors and dashboards.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Heartbeat {
+    pub agent: String,
+    pub instance: String,
+    pub started_at_ns: u64,
+    pub uptime_secs: u64,
+    /// Agent-specific counters.
+    #[serde(default)]
+    pub stats: serde_json::Value,
+}
+
+impl Message for Heartbeat {
+    const KIND: &'static str = "heartbeat";
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

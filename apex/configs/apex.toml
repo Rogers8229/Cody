@@ -1,0 +1,83 @@
+# APEX DESK main configuration.
+#
+# No secrets in this file: anything sensitive (RPC URLs carrying API keys, keypair
+# locations) comes from the environment via ${VAR} or ${VAR:-default}. Endpoints whose
+# URL expands to an empty string are skipped, so optional secondaries can stay listed.
+
+[desk]
+name = "apex"
+profile = "${APEX_PROFILE:-sniper}"      # configs/profiles/<name>.toml
+
+[metrics]
+listen = "${APEX_METRICS_LISTEN:-0.0.0.0:9464}"
+
+[bus]
+backend = "${APEX_BUS_BACKEND:-nats}"     # nats | redis | memory
+nats_url = "${APEX_NATS_URL:-nats://127.0.0.1:4222}"
+redis_url = "${APEX_REDIS_URL:-redis://127.0.0.1:6379}"
+fallback_to_redis = true                 # at startup only; every agent must agree
+codec = "msgpack"
+client_name = "apex-hotpath"
+
+[hotpath]
+# Publish every Pump.fun trade as a TradeTick on apex.tick.solana.pumpfun (~650/s).
+publish_ticks = false
+heartbeat_secs = 5
+stats_log_secs = 30
+
+[solana]
+# DRY_RUN: true = paper (the broadcast layer simulates instead of sending).
+# The DRY_RUN / APEX_DRY_RUN environment variable overrides this.
+dry_run = true
+feed_commitment = "processed"
+hedge_after_ms = 250
+rpc_timeout_ms = 8000
+blockhash_refresh_ms = 1000
+blockhash_max_age_ms = 30000
+keypair_path = "${APEX_SOLANA_KEYPAIR_PATH:-}"
+simulation_payer = "${APEX_SOLANA_SIMULATION_PAYER:-}"
+
+[[solana.rpc]]
+label = "primary"
+url = "${APEX_SOLANA_RPC_URL:-https://api.mainnet-beta.solana.com}"
+
+[[solana.rpc]]
+label = "secondary"
+url = "${APEX_SOLANA_RPC_URL_2:-}"
+
+[[solana.ws]]
+label = "primary"
+url = "${APEX_SOLANA_WS_URL:-wss://api.mainnet-beta.solana.com}"
+
+[[solana.ws]]
+label = "secondary"
+url = "${APEX_SOLANA_WS_URL_2:-}"
+
+[solana.feed]
+pump = true
+pumpswap = true
+raydium = true
+emit_trades = false
+dedup_capacity = 200000
+curve_cache_capacity = 100000
+
+[solana.jupiter]
+base_url = "${APEX_JUPITER_URL:-https://lite-api.jup.ag/swap/v1}"
+
+[solana.fees]
+percentile = 75
+min_micro_lamports = 10000
+max_micro_lamports = 5000000
+refresh_ms = 2000
+
+[solana.compute_units]
+pump_buy = 150000        # measured 100,909 CU for ATA creation + buy (2026-12-06)
+pump_sell = 120000
+jupiter = 600000
+round_trip = 1000000
+
+# Uncomment to route through Jito (regional block engines; add more for redundancy).
+# [solana.jito]
+# block_engines = ["https://mainnet.block-engine.jito.wtf"]
+# auth_uuid = "${APEX_JITO_UUID:-}"
+# requests_per_sec = 1.0

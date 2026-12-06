@@ -100,6 +100,7 @@ pub struct SolanaAdapter {
 
 impl SolanaAdapter {
     pub fn new(cfg: SolanaConfig, wallet: Option<Keypair>) -> Result<Self, AdapterError> {
+        crate::ensure_crypto_provider();
         let wallet_is_ephemeral = wallet.is_none();
         if wallet_is_ephemeral && !cfg.dry_run {
             return Err(AdapterError::Invalid("live mode needs a wallet (APEX_SOLANA_KEYPAIR_B58 or keypair_path)".into()));

@@ -11,6 +11,7 @@ pub mod config;
 pub mod envelope;
 pub mod ids;
 pub mod order;
+pub mod profile;
 pub mod signal;
 pub mod time;
 pub mod trace;
@@ -23,5 +24,6 @@ pub use order::{
     BroadcastReceipt, ExecPolicy, Expiry, Holding, Holdings, OrderIntent, OrderStatus, PathResult, PreparedOrder, Quote,
     QuoteRequest, QuoteRoute, RoundTripSim, Side, SimOutcome,
 };
-pub use signal::{LiquiditySnapshot, SignalKind, TokenMeta, TokenSignal, TradeTick};
+pub use signal::{Heartbeat, LiquiditySnapshot, SignalKind, TokenMeta, TokenSignal, TradeTick};
+pub use profile::Profile;
 pub use trace::TraceContext;

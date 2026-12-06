@@ -153,6 +153,7 @@ fn select_proxy(host: &str, proxy: Option<&str>, no_proxy: &str) -> Option<(Stri
 }
 
 async fn connect(url: &str) -> Result<Ws, String> {
+    crate::ensure_crypto_provider();
     let request = url.into_client_request().map_err(|e| e.to_string())?;
     let host = request.uri().host().ok_or("url without host")?.to_owned();
     let port = request.uri().port_u16().unwrap_or(if request.uri().scheme_str() == Some("ws") { 80 } else { 443 });
