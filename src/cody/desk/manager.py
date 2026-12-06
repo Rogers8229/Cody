@@ -205,10 +205,11 @@ class DeskManager:
         v = st[SECOND_OPINION].get("outputs") or {}
         out.append(f"INDEPENDENT VIEWS ({st[SECOND_OPINION]['source']})")
         for x in v.get("views", []):
-            score = x.get("conviction", x.get("confidence", 0.0))
+            score = (f"{x['conviction']:+.2f}" if "conviction" in x
+                     else f"{x.get('confidence', 0.0):.2f}")
             tag = " (abstained)" if x.get("abstained") else ""
             out.append(f"  {x['investor']:22} {x['signal']:8} "
-                       f"{score:+.2f}  {(x.get('rationale') or '')[:110]}{tag}")
+                       f"{score:>5}  {(x.get('rationale') or '')[:110]}{tag}")
         if v:
             out.append(f"  consensus {v['consensus']}; {v['vs_debate']}")
         bto = st[BACKTEST].get("outputs") or {}
