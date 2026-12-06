@@ -1,7 +1,8 @@
 # grok_desk
 
 The 8-file paper-trading desk from @x_cha1n's article "Grok Bot for Solana Memecoins"
-(full text in `../x_cha1n_grok_bot_article.md`), with three bugs fixed. Paper only: no wallet, no keys.
+(full text in `../x_cha1n_grok_bot_article.md`), with its bugs fixed, looser settings, a bigger
+coin feed and a daily loss limit. Paper only: no wallet, no keys.
 
 ## Run
 
@@ -9,7 +10,7 @@ The 8-file paper-trading desk from @x_cha1n's article "Grok Bot for Solana Memec
 pip install requests openai pydantic
 export XAI_API_KEY="xai-..."
 python desk.py      # leave running
-python ledger.py    # vetoes by agent, court passes, exits by reason
+python ledger.py    # today's realized P&L, vetoes by agent, court passes, exits by reason
 python -m pytest test_fixes.py   # offline tests for the fixes
 ```
 
@@ -29,6 +30,18 @@ variable to a placeholder instead (`XAI_API_KEY=proxy-injected python desk.py`):
    ~100-second Grok call meant no exit checks for ~100 seconds. The guard now runs on its own
    thread every 15 seconds; a lock guards the open positions and the ledger file. It also no
    longer divides by zero when a pool's entry liquidity reads $0.
+5. **A pool with no USD price crashed that coin's scan** (`KeyError 'priceUsd'`, every scan).
+   Pools without a price are now ignored.
+
+## Additions
+
+- **Bigger feed.** DexScreener profiles plus GeckoTerminal's new and trending Solana pools (free,
+  no key). GeckoTerminal pools are pre-filtered on their own numbers ($5k+ reserve, no older than
+  the 7-day max age), so pump.fun bonding curves and old tokens cost no lookups. GeckoTerminal is
+  polled every 2 minutes, since its free API rate-limits. One feed failing doesn't stop the others.
+- **Daily loss limit.** Once realized paper losses for the UTC day reach $20 (`DAILY_LOSS_LIMIT_USD`),
+  nothing new is judged until 00:00 UTC and a `HALT` row goes in the ledger. The guard keeps managing
+  open positions. It reads the ledger, so a restart mid-day still knows.
 
 ## Settings: aggressive
 
@@ -44,7 +57,7 @@ the LP must be locked, and the guard still exits when liquidity is pulled.
 
 ## Known limits (not fixed)
 
-- The feed (`token-profiles/latest`) only covers ~20–30 coins whose teams bought a DexScreener profile.
 - `seen` grows for as long as the process runs.
+- The daily loss limit counts realized losses only, not open positions that are down.
 - The 42-trade, $101 → $7,007 table in the article is not produced by this code: it trades large
   memecoins long and short at 4x, which this desk cannot do.

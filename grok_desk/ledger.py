@@ -17,9 +17,36 @@ def log(mint, symbol, event, agent="", reason="", price="", pnl_pct=""):
             w.writerow([int(time.time()), mint, symbol, event, agent, reason, price, pnl_pct])
 
 
+def realized_usd_today(ticket_usd: float) -> float:
+    """Realized paper P&L for the current UTC day, from HALF and EXIT rows (flat tickets).
+    A HALF books half the ticket; the EXIT after it books the other half."""
+    with _write_lock:
+        if not os.path.exists(FILE):
+            return 0.0
+        with open(FILE, newline="") as f:
+            rows = list(csv.DictReader(f))
+    today = time.strftime("%Y-%m-%d", time.gmtime())
+    halved, total = set(), 0.0
+    for r in rows:                                   # rows are in time order
+        if r.get("event") not in ("HALF", "EXIT") or not r.get("pnl_pct"):
+            continue
+        pnl = float(r["pnl_pct"]) / 100
+        if r["event"] == "HALF":
+            usd = ticket_usd / 2 * pnl
+            halved.add(r["mint"])
+        else:
+            usd = (ticket_usd / 2 if r["mint"] in halved else ticket_usd) * pnl
+            halved.discard(r["mint"])
+        if time.strftime("%Y-%m-%d", time.gmtime(int(r["ts"]))) == today:
+            total += usd
+    return round(total, 2)
+
+
 def report():
     if not os.path.exists(FILE):
         print("ledger is empty"); return
+    from config import TICKET_USD, DAILY_LOSS_LIMIT_USD
+    print(f"realized today (UTC): ${realized_usd_today(TICKET_USD):+.2f} | daily loss limit -${DAILY_LOSS_LIMIT_USD}")
     rows = list(csv.DictReader(open(FILE)))
     vetoes = Counter(r["agent"] for r in rows if r["event"] == "VETO")
     exits = [r for r in rows if r["event"] == "EXIT"]

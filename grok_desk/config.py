@@ -9,6 +9,11 @@ MAX_OPEN = 5                  # open positions at once                          
 SCAN_EVERY_S = 60             # desk loop
 GUARD_EVERY_S = 15            # exit guard loop, faster on purpose
 MIN_SIGHTINGS = 2             # scans a coin must be seen in before it can be judged (article: 3)
+DAILY_LOSS_LIMIT_USD = 20     # realized paper losses in one UTC day; hit it and nothing new is judged
+                              # until 00:00 UTC (20% of a 5 x $20 book). the guard keeps managing exits
+FEED = {"geckoterminal": ("new_pools", "trending_pools"),  # free, no key. DexScreener profiles always on
+        "gecko_every_s": 120,         # GeckoTerminal's free API rate-limits; its new-pools page lasts ~2 min
+        "min_reserve_usd": 5_000}     # skip pools far under LIQ min_usd: pump.fun curves start at $1-4k
 
 RUG    = {"max_risk_score": 60,          # Rugcheck normalised risk score       (article: 40)
           "min_lp_locked_pct": 90,       # LP locked or burned                  (article: 95)

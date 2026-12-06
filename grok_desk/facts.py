@@ -1,14 +1,63 @@
 # facts.py -- fetch and trim. no model, no opinions in this file
-import time, requests
+import time, datetime as dt, requests
+from config import FEED, SNIPER
 
 RC = "https://api.rugcheck.xyz/v1/tokens"
 DS = "https://api.dexscreener.com"
+GT = "https://api.geckoterminal.com/api/v2/networks/solana"
+QUOTES = {"So11111111111111111111111111111111111111112",    # SOL: a quote asset, never a candidate
+          "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",    # USDC
+          "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"}    # USDT
 
 
-def new_solana_tokens() -> list[str]:
+def dexscreener_profiles() -> list[str]:
     r = requests.get(f"{DS}/token-profiles/latest/v1", timeout=15)
     r.raise_for_status()
     return [t["tokenAddress"] for t in r.json() if t.get("chainId") == "solana"]
+
+
+def gecko_pools(kind: str) -> list[str]:
+    """GeckoTerminal new_pools / trending_pools, pre-filtered on the feed's own numbers, so pools
+    that can't pass the rules (tiny bonding curves, tokens older than this desk trades) cost no lookups."""
+    r = requests.get(f"{GT}/{kind}", params={"page": 1}, headers={"Accept": "application/json"}, timeout=15)
+    r.raise_for_status()
+    out = []
+    for p in r.json().get("data") or []:
+        a = p.get("attributes") or {}
+        base = (((p.get("relationships") or {}).get("base_token") or {}).get("data") or {}).get("id") or ""
+        mint = base.removeprefix("solana_")
+        born = a.get("pool_created_at")
+        age_min = (time.time() - dt.datetime.fromisoformat(born.replace("Z", "+00:00")).timestamp()) / 60 \
+            if born else None
+        if (mint and mint not in QUOTES
+                and float(a.get("reserve_in_usd") or 0) >= FEED["min_reserve_usd"]
+                and (age_min is None or age_min <= SNIPER["max_age_min"])):
+            out.append(mint)
+    return out
+
+
+_gecko = {"at": 0.0, "mints": []}     # last GeckoTerminal poll, reused between polls
+
+
+def new_solana_tokens() -> list[str]:
+    """Candidates from DexScreener profiles + GeckoTerminal new and trending pools.
+    One feed failing never stops the others. GeckoTerminal is polled at most every gecko_every_s
+    (a failed poll waits too, so a rate limit gets time to clear)."""
+    out = []
+    try:
+        out += dexscreener_profiles()
+    except Exception as e:
+        print("feed error dexscreener profiles", e)
+    if time.time() - _gecko["at"] >= FEED["gecko_every_s"]:
+        mints = []
+        for kind in FEED["geckoterminal"]:
+            try:
+                mints += gecko_pools(kind)
+            except Exception as e:
+                print("feed error geckoterminal", kind, e)
+        _gecko.update(at=time.time(), mints=mints)
+    out += _gecko["mints"]
+    return list(dict.fromkeys(out))      # dedupe, keep order
 
 
 def lp_locked_pct(markets: list[dict]) -> float | None:
@@ -72,7 +121,8 @@ def parse_report(d: dict) -> dict:
 def market(mint: str) -> dict | None:
     r = requests.get(f"{DS}/latest/dex/tokens/{mint}", timeout=15)
     r.raise_for_status()
-    pairs = [p for p in r.json().get("pairs") or [] if p.get("chainId") == "solana"]
+    pairs = [p for p in r.json().get("pairs") or []
+             if p.get("chainId") == "solana" and p.get("priceUsd")]   # no USD price: can't value it
     if not pairs:
         return None
     p = max(pairs, key=lambda x: (x.get("liquidity") or {}).get("usd") or 0)

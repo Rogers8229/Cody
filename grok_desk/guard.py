@@ -10,7 +10,7 @@ def check(pos: dict) -> str | None:
     """pos = {mint, symbol, entry, entry_liq, peak, opened, half_taken}. returns exit reason or None"""
     m = market(pos["mint"])
     if m is None:
-        return "pair_gone: liquidity removed"
+        return "pair_gone: no priced pool left"
     p = m["price"]
     pos["peak"] = max(pos["peak"], p)
     pnl = (p / pos["entry"] - 1) * 100

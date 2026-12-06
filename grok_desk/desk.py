@@ -2,7 +2,8 @@
 # the EXIT GUARD runs on its own thread: a Grok call can take minutes, an exit can't wait that long
 import threading, time, datetime as dt
 from collections import defaultdict
-from config import TICKET_USD, MAX_OPEN, SCAN_EVERY_S, GUARD_EVERY_S, MIN_SIGHTINGS, SNIPER
+from config import (TICKET_USD, MAX_OPEN, SCAN_EVERY_S, GUARD_EVERY_S, MIN_SIGHTINGS, SNIPER,
+                    DAILY_LOSS_LIMIT_USD)
 from facts import new_solana_tokens, chain, market
 from agents import run_rules
 from prompts import Narrative, Ruling, NARRATIVE_PROMPT, COURT_PROMPT
@@ -13,6 +14,24 @@ seen = defaultdict(list)     # mint -> market snapshots, oldest first
 done = set()                 # judged once, never again
 book = {}                    # open paper positions
 book_lock = threading.Lock() # the scan thread adds positions, the guard thread removes them
+_halt_day = None             # UTC day the daily loss limit was hit (logged once per day)
+
+
+def daily_limit_hit() -> bool:
+    """Daily loss limit: once realized paper losses today reach the limit, judge nothing new until
+    00:00 UTC. Coins stay on watch and open positions stay with the guard. Read from the ledger,
+    so a restart mid-day still knows."""
+    global _halt_day
+    pnl = ledger.realized_usd_today(TICKET_USD)
+    if pnl > -DAILY_LOSS_LIMIT_USD:
+        return False
+    today = time.strftime("%Y-%m-%d", time.gmtime())
+    if _halt_day != today:
+        _halt_day = today
+        why = f"realized ${pnl:.2f} today, limit -${DAILY_LOSS_LIMIT_USD}: nothing new until 00:00 UTC"
+        ledger.log("", "", "HALT", "daily_limit", why)
+        print("HALT", why)
+    return True
 
 
 def judge(mint: str):
@@ -24,6 +43,8 @@ def judge(mint: str):
         return
     if m["age_min"] is not None and m["age_min"] < SNIPER["min_age_min"]:
         return                                   # too young: keep watching, judge it once it's old enough
+    if daily_limit_hit():
+        return                                   # daily loss limit: keep watching, judge it tomorrow
     done.add(mint)
     c = chain(mint)
     sym = c["symbol"] or mint[:6]

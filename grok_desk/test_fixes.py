@@ -2,10 +2,18 @@
 # run: cd grok_desk && python -m pytest test_fixes.py
 import csv, threading, time
 import pytest
-import desk, guard, ledger
+import desk, facts, guard, ledger
 from facts import lp_locked_pct, parse_report
 
 POOL = "PoolOwner111"
+
+
+@pytest.fixture(autouse=True)
+def isolated_ledger(tmp_path, monkeypatch):
+    """every test gets its own empty ledger and a fresh feed cache, so nothing leaks between tests"""
+    monkeypatch.setattr(ledger, "FILE", str(tmp_path / "ledger.csv"))
+    monkeypatch.setattr(desk, "_halt_day", None)
+    monkeypatch.setattr(facts, "_gecko", {"at": 0.0, "mints": []})
 
 
 def report(markets, holders, known=None):
@@ -136,3 +144,102 @@ def test_duplicate_danger_flags_ignored_real_ones_still_veto():
     assert rug_agent({**c, "danger": ["Low Liquidity", "Top 10 holders high ownership"]}, {}, []) is None
     assert rug_agent({**c, "danger": ["Low Liquidity", "Creator history of rugged tokens"]}, {}, []) \
         == "danger: Creator history of rugged tokens"
+
+
+# missing price: a pool without a USD price is ignored instead of crashing the scan
+class FakeResp:
+    def __init__(self, data): self.data = data
+    def raise_for_status(self): pass
+    def json(self): return self.data
+
+
+def pair(price, liq):
+    p = {"chainId": "solana", "liquidity": {"usd": liq}, "fdv": 100_000, "volume": {"h1": 1},
+         "txns": {"h1": {"buys": 1, "sells": 1}}, "priceChange": {"m5": 0}, "pairCreatedAt": None}
+    if price is not None:
+        p["priceUsd"] = price
+    return p
+
+
+def test_market_skips_pools_without_usd_price(monkeypatch):
+    monkeypatch.setattr(facts.requests, "get", lambda url, **k: FakeResp({"pairs": [pair(None, 99_000), pair("0.5", 20_000)]}))
+    assert facts.market("M")["price"] == 0.5               # the bigger pool has no price: skipped
+    monkeypatch.setattr(facts.requests, "get", lambda url, **k: FakeResp({"pairs": [pair(None, 99_000)]}))
+    assert facts.market("M") is None                       # used to raise KeyError 'priceUsd'
+
+
+# bigger feed: DexScreener profiles + GeckoTerminal new and trending pools
+def gt_pool(mint, reserve, age_min):
+    born = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - age_min * 60))
+    return {"attributes": {"reserve_in_usd": str(reserve), "pool_created_at": born},
+            "relationships": {"base_token": {"data": {"id": f"solana_{mint}"}}}}
+
+
+def fake_feeds(gt_fails=False):
+    def get(url, **k):
+        if "token-profiles" in url:
+            return FakeResp([{"chainId": "solana", "tokenAddress": "A"}, {"chainId": "base", "tokenAddress": "X"}])
+        if gt_fails:
+            raise RuntimeError("geckoterminal down")
+        if url.endswith("new_pools"):
+            return FakeResp({"data": [gt_pool("CURVE", 1_200, 1),            # pump.fun-size curve: too small
+                                      gt_pool("B", 24_000, 1),
+                                      gt_pool(next(iter(facts.QUOTES)), 50_000, 1)]})  # SOL itself: never
+        return FakeResp({"data": [gt_pool("OLD", 900_000, 400_000),          # years old: past max age
+                                  gt_pool("C", 30_000, 900), gt_pool("A", 30_000, 900)]})  # A is a duplicate
+    return get
+
+
+def test_feed_merges_three_sources_and_filters(monkeypatch):
+    monkeypatch.setattr(facts.requests, "get", fake_feeds())
+    assert facts.new_solana_tokens() == ["A", "B", "C"]
+
+
+def test_feed_survives_one_source_failing(monkeypatch):
+    monkeypatch.setattr(facts.requests, "get", fake_feeds(gt_fails=True))
+    assert facts.new_solana_tokens() == ["A"]
+
+
+# daily loss limit: realized paper P&L for today, from the ledger
+def write_rows(rows):
+    with open(ledger.FILE, "w", newline="") as f:
+        w = csv.writer(f); w.writerow(ledger.COLS); w.writerows(rows)
+
+
+def test_realized_today_counts_halves_and_skips_yesterday():
+    now, yesterday = int(time.time()), int(time.time()) - 86_400
+    write_rows([[yesterday, "X", "X", "EXIT", "guard", "stop", 1, -50],   # -$10, but yesterday
+                [now, "Y", "Y", "HALF", "", "take_half", 1, 100],          # +$10 on half the ticket
+                [now, "Y", "Y", "EXIT", "guard", "trail", 1, -20],         # -$2 on the other half
+                [now, "Z", "Z", "BUY", "court", "", 1, ""],                # not realized
+                [now, "Z", "Z", "EXIT", "guard", "lp_pull", 1, -90]])      # -$18 on a full ticket
+    assert ledger.realized_usd_today(20) == -10.0
+
+
+def test_daily_limit_stops_new_judging_and_logs_once(monkeypatch):
+    desk.seen.clear(); desk.done.clear()
+    monkeypatch.setattr(ledger, "realized_usd_today", lambda ticket: -25.0)
+    monkeypatch.setattr(desk, "market", lambda mint: {"price": 1.0, "liq": 50_000, "fdv": 200_000, "vol_1h": 1,
+                                                      "buys_1h": 100, "sells_1h": 50, "chg_5m": 0, "age_min": 30})
+    judged, logged = [], []
+    monkeypatch.setattr(desk, "chain", lambda mint: judged.append(mint))
+    monkeypatch.setattr(desk.ledger, "log", lambda *a, **k: logged.append(a))
+    for _ in range(4):
+        desk.judge("MINT")
+    assert judged == [] and "MINT" not in desk.done        # watched, not judged, not burned
+    assert [row[2] for row in logged] == ["HALT"]          # one HALT row for the day
+
+
+def test_daily_limit_not_hit_lets_judging_continue(monkeypatch):
+    monkeypatch.setattr(ledger, "realized_usd_today", lambda ticket: -19.99)
+    assert desk.daily_limit_hit() is False
+
+
+def test_geckoterminal_polled_at_most_every_two_minutes(monkeypatch):
+    calls = []
+    real = fake_feeds()
+    monkeypatch.setattr(facts.requests, "get", lambda url, **k: calls.append(url) or real(url, **k))
+    first = facts.new_solana_tokens()
+    second = facts.new_solana_tokens()                     # right after: reuse the last poll
+    assert first == second == ["A", "B", "C"]
+    assert sum("geckoterminal" in u for u in calls) == 2   # new_pools + trending once, not twice
