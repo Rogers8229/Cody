@@ -89,3 +89,29 @@ def test_walk_forward_uses_training_window(tmp_path):
     assert res["windows"] >= 1 and chosen  # train-window PFs were computed to pick params
     assert all(r["status"] in ("PASS", "REJECT") for r in res["results"])
     assert all("why" in r for r in res["results"])
+
+
+def test_to_hours_aggregates_only_complete_buckets():
+    from engine.evidence import to_hours
+    b = _bars(26)  # starts 00:00 -> 6 complete 4h bars (00..20), the last 2 hours are a partial bucket
+    agg = to_hours(b, 4)
+    assert len(agg) == 6 and agg[0]["t"].endswith("T00:00:00Z") and agg[1]["t"].endswith("T04:00:00Z")
+    assert agg[0]["o"] == b[0]["o"] and agg[0]["c"] == b[3]["c"]
+    assert agg[0]["h"] == max(x["h"] for x in b[:4]) and agg[0]["v"] == sum(x["v"] for x in b[:4])
+
+
+def test_setup_keys_roundtrip():
+    from engine import pipeline
+    assert pipeline.setup_key("breakout_retest", 4) == "breakout_retest_4h"
+    assert pipeline.split_key("breakout_retest_4h") == ("breakout_retest", 4)
+    assert pipeline.split_key("momentum") == ("momentum", 1)
+
+
+def test_maker_entry_fee_is_cheaper_than_taker():
+    bars = [{"t": "t0", "o": 1, "h": 1.06, "l": 0.99, "c": 1.05, "v": 5},
+            {"t": "t1", "o": 1.05, "h": 1.05, "l": 1.0005, "c": 1.01, "v": 2},
+            {"t": "t2", "o": 1.01, "h": 1.02, "l": 1.0, "c": 1.01, "v": 1}]
+    st, r, stop = signals.find_retest(bars, 0, 1.0)
+    taker = signals.simulate_trade(bars, r, 1.0, stop, signals.Costs(0.0025, 0.0016))
+    maker = signals.simulate_trade(bars, r, 1.0, stop, signals.Costs(0.0025, 0.0016, fee_entry=0.0015))
+    assert maker["r"] > taker["r"]

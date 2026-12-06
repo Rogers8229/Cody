@@ -23,7 +23,7 @@ def run(data_dir: str, frm: str, to: str) -> dict:
     try:
         hours = 0
         funnel = {"seen": 0, "gated": 0, "late": 0, "watch": 0, "cases": 0, "triggers": 0}
-        from . import killswitch, ops, pipeline
+        from . import killswitch, ops
         while sim.now_() < t1:
             sim.advance_hour()
             db.del_state("due:laneA")

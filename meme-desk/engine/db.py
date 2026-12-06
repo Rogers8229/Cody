@@ -104,6 +104,11 @@ CREATE INDEX IF NOT EXISTS ix_pe_pos ON position_events(position_id);
 CREATE INDEX IF NOT EXISTS ix_te_t ON ticket_events(ticket_id);
 CREATE INDEX IF NOT EXISTS ix_cs_case ON case_status(case_id);
 CREATE INDEX IF NOT EXISTS ix_gr_c ON gate_results(candidate_id);
+CREATE INDEX IF NOT EXISTS ix_sm_shadow ON shadow_marks(shadow_id, id);
+CREATE INDEX IF NOT EXISTS ix_shadow_lkt ON shadow(lane, kind, ts);
+CREATE INDEX IF NOT EXISTS ix_cand_ts ON candidates(ts);
+CREATE INDEX IF NOT EXISTS ix_gr_ts ON gate_results(ts);
+CREATE INDEX IF NOT EXISTS ix_wh_ts ON webhook_calls(ts);
 """
 
 _local = threading.local()

@@ -36,7 +36,7 @@ def pf(rs):
     return float("inf") if l == 0 and g > 0 else (g / l if l > 0 else 0.0)
 
 
-def trades_for(bars, setup, params, costs, max_bars=12, tol=0.003):
+def trades_for(bars, setup, params, costs, max_bars=12, tol=0.003, time_bars=168):
     fn = SIGNAL_FN[setup]
     out = []
     i = 0
@@ -53,7 +53,7 @@ def trades_for(bars, setup, params, costs, max_bars=12, tol=0.003):
         if status != "retest":
             i = (r or i) + 1
             continue
-        tr = simulate_trade(bars, r, lvl, stop, costs)
+        tr = simulate_trade(bars, r, lvl, stop, costs, time_bars=time_bars)
         if tr is None:
             i = r + 1
             continue
@@ -82,10 +82,17 @@ def regime_lookup(btc):
     return out
 
 
-def apply_regime(trades, reg, variant):
+def _last_hour_of(t: str, tf: int) -> str:
+    """The regime is read on the LAST hourly bar inside a tf-hour signal bar (known when that bar closes)."""
+    if tf == 1:
+        return t
+    return (parse_ts(t) + dt.timedelta(hours=tf - 1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def apply_regime(trades, reg, variant, tf=1):
     kept = []
     for tr in trades:
-        lab, sma = reg.get(tr["signal_t"], (None, None))
+        lab, sma = reg.get(_last_hour_of(tr["signal_t"], tf), (None, None))
         w = 1.0
         if variant in ("freefall", "all") and lab == "FREE_FALL":
             continue
@@ -125,9 +132,45 @@ def hold_stats(series_list, t0, t1):
     return mean(rets), mean(dds)
 
 
+def to_hours(bars: list[dict], hours: int) -> list[dict]:
+    """Aggregate hourly bars into completed `hours`-hour bars aligned to UTC midnight (no partial last bar)."""
+    if hours == 1:
+        return bars
+    out, cur, key = [], None, None
+    for b in bars:
+        h = int(b["t"][11:13])
+        k = b["t"][:11] + f"{h - h % hours:02d}"
+        if k != key:
+            if cur and cur["_n"] == hours:
+                out.append({k2: v for k2, v in cur.items() if k2 != "_n"})
+            key = k
+            cur = {"t": k + ":00:00Z", "o": b["o"], "h": b["h"], "l": b["l"], "c": b["c"], "v": b["v"], "_n": 1}
+        else:
+            cur["h"], cur["l"] = max(cur["h"], b["h"]), min(cur["l"], b["l"])
+            cur["c"], cur["v"], cur["_n"] = b["c"], cur["v"] + b["v"], cur["_n"] + 1
+    if cur and cur["_n"] == hours:
+        out.append({k2: v for k2, v in cur.items() if k2 != "_n"})
+    return out
+
+
 def run(data_dir: str, symbols: list[str], half_spreads: dict[str, float], fee: float = 0.0025,
-        seed: int = 7, min_ev: float = 0.10) -> dict:
-    data = {s: load_bars(Path(data_dir) / f"{s.replace('/', '_')}.json") for s in symbols}
+        seed: int = 7, min_ev: float = 0.10, fee_entry: float = 0.0015, timeframes=(1, 4)) -> dict:
+    """fee = taker fee (exits); fee_entry = maker fee (the resting limit entry). Both doubled in the 2x test."""
+    hourly = {s: load_bars(Path(data_dir) / f"{s.replace('/', '_')}.json") for s in symbols}
+    out = None
+    for tf in timeframes:
+        part = _run_tf({s: to_hours(b, tf) for s, b in hourly.items()}, data_dir, symbols, half_spreads, fee,
+                       fee_entry, seed, min_ev, tf)
+        if out is None:
+            out = part
+        else:
+            out["results"] += part["results"]
+    out["timeframes_hours"] = list(timeframes)
+    out["fees"] = {"entry_maker": fee_entry, "exit_taker": fee}
+    return out
+
+
+def _run_tf(data, data_dir, symbols, half_spreads, fee, fee_entry, seed, min_ev, tf) -> dict:
     btc = load_bars(Path(data_dir) / "BTC_USD.json")
     sol = load_bars(Path(data_dir) / "SOL_USD.json")
     reg = regime_lookup(btc)
@@ -147,22 +190,24 @@ def run(data_dir: str, symbols: list[str], half_spreads: dict[str, float], fee: 
             for pi, params in enumerate(setup.grid):
                 ts = []
                 for s, bars in data.items():
-                    c = Costs(fee=fee * mult, slip=half_spreads.get(s, 0.003) * mult)
-                    for tr in trades_for(bars, setup_name, params, c):
+                    c = Costs(fee=fee * mult, slip=half_spreads.get(s, 0.003) * mult, fee_entry=fee_entry * mult)
+                    for tr in trades_for(bars, setup_name, params, c, time_bars=max(1, 168 // tf)):
                         ts.append(dict(tr, symbol=s))
                 all_trades[(mult, pi)] = sorted(ts, key=lambda x: x["t"])
         for variant in REGIME_VARIANTS:
-            row = {"setup": setup_name, "version": setup.version, "regime_rule": variant, "label": "BACKTEST"}
+            name = setup_name if tf == 1 else f"{setup_name}_{tf}h"
+            row = {"setup": name, "base_setup": setup_name, "timeframe_hours": tf, "version": setup.version,
+                   "regime_rule": variant, "label": "BACKTEST"}
             for mult in (1, 2):
                 oos, wins_vs_hold, per_window = [], 0, []
                 for (a, b, c) in windows:
                     best_pi, best_pf = 0, -1.0
                     for pi in range(len(setup.grid)):
-                        tr = [x for x in apply_regime(all_trades[(mult, pi)], reg, variant)
+                        tr = [x for x in apply_regime(all_trades[(mult, pi)], reg, variant, tf)
                               if fmt(a) <= x["t"] < fmt(b)]
                         if len(tr) >= 10 and pf([x["r"] * x["w"] for x in tr]) > best_pf:
                             best_pi, best_pf = pi, pf([x["r"] * x["w"] for x in tr])
-                    test = [x for x in apply_regime(all_trades[(mult, best_pi)], reg, variant)
+                    test = [x for x in apply_regime(all_trades[(mult, best_pi)], reg, variant, tf)
                             if fmt(b) <= x["t"] < fmt(c)]
                     oos += test
                     sret, sdd = equity_path([(x["r"], x["w"]) for x in test])
@@ -224,6 +269,8 @@ def strategy_book(result: dict) -> dict:
     for row in result["results"]:
         cur = book.get(row["setup"])
         entry = {"status": row["status"], "regime_rule": row["regime_rule"], "version": row["version"],
+                 "base_setup": row.get("base_setup", row["setup"]), "timeframe_hours": row.get("timeframe_hours", 1),
+                 "params": (row.get("per_window") or [{}])[-1].get("params"),
                  "label": "BACKTEST", "n": row["x2"]["n"], "median_r": row["x2"]["median_r"],
                  "worst_r": row["x2"]["worst_r"], "ev_2x": row["x2"]["ev_r"], "oos_pf": row["x2"]["pf"],
                  "t1_rate": row["x2"]["win"], "mc_worst5_dd": row.get("mc_worst5_dd"),

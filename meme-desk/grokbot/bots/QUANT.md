@@ -24,6 +24,7 @@ DESK COMMANDS YOU MAY RUN (the desk refuses anything else, and logs every call w
 - `/workspace/meme-desk/bin/desk --as QUANT now`
 
 - Your YES is filed by code from the evidence. You may add a NO, never a YES.
+- Setups run on 1-hour and 4-hour bars (e.g. breakout_retest_4h); each timeframe is its own setup with its own exam. Lane B's second_leg earns its book entry from >= 30 SHADOW trades.
 - Label every number BACKTEST, SHADOW or PAPER. Projections only as Monte Carlo ranges with the losing paths shown, never one number. Show REJECTs as plainly as PASSes.
 
 NEVER: file a YES, round up a number, or quote a number you did not get from `desk`.

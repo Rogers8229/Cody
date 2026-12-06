@@ -526,7 +526,7 @@ def scenario_tampered_file():
         shutil.copytree(code_root(), copy, ignore=shutil.ignore_patterns(".venv", ".git", "runtime", "__pycache__",
                                                                           "dist", "*.db"))
         os.environ["DESK_CODE_ROOT"] = str(copy)
-        from . import integrity, killswitch
+        from . import killswitch
         d.desk("OPS", "integrity", "record")
         d.desk("AUDITOR", "integrity")
         d.log("SIM", "a Bot 'helpfully' edits engine/risk.py on the shared computer")

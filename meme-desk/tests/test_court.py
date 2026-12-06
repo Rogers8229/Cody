@@ -5,7 +5,7 @@ import pytest
 
 from engine import court, db, net, schemas, webhooks
 from engine.permissions import PermissionDenied
-from engine.util import iso, now, set_now
+from engine.util import now, set_now
 
 GATES = [{"gate": "fresh", "passed": True, "reason": "ok", "source": "alpaca", "fetched_at": "2026-12-01T15:00:00Z"}]
 
@@ -34,7 +34,9 @@ def hooks(fresh, monkeypatch):
         calls.append((seat, json.loads(body)["event"]))
         return net.Response(503 if seat in down else 200, b"{}")
     monkeypatch.setattr(net, "TRANSPORT", tr)
-    court.RECHECK["A"] = lambda c: []
+    monkeypatch.setitem(court.RECHECK, "A", lambda c: [])
+    from engine import pipeline
+    monkeypatch.setattr(pipeline, "watching", lambda cid: True)
     return calls, down
 
 
@@ -203,3 +205,25 @@ def test_counsel_fails_closed(hooks, monkeypatch):
     assert counsel.spent_today() > 0
     monkeypatch.delenv("ANTHROPIC_API_KEY")
     assert counsel.review(case)["verdict"] == "OFF"
+
+
+def test_retest_before_approval_is_a_missed_trade(hooks, monkeypatch):
+    from engine import pipeline
+    monkeypatch.setattr(pipeline, "watching", lambda cid: False)
+    r = court.open_case(cand("C-late"))
+    court.pitch(r["case_id"], {"narrative": "dog", "stage": "rising", "text": "x" * 25, "sources": ["s1s1"]}, "HOUND")
+    yes("PARANOID", r["case_id"])
+    out = court.judge(r["case_id"], {"decision": "approve", "reason": "procedure checked",
+                                     "confirmed_posts": ["PARANOID"]}, "JUDGE")
+    assert out["case"] == "REJECTED" and any("missed" in w for w in out["why"])
+
+
+def test_recheck_resolves_in_a_fresh_process_without_pipeline_loaded(fresh):
+    import subprocess
+    import sys
+    code = ("from engine import court; import sys; "
+            "f = court._recheck_fn('A'); g = court._recheck_fn('B'); "
+            "print(f.__module__, g.__module__)")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True,
+                         cwd=str(__import__('engine').util.code_root()))
+    assert out.stdout.split() == ["engine.pipeline", "engine.laneb"]

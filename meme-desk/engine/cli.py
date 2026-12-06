@@ -208,9 +208,12 @@ def h_backtest(a):
     hs_file = pathlib.Path(a.data) / "halfspreads.json"
     hs = json.loads(hs_file.read_text()) if hs_file.exists() else {}
     res = evidence.run(a.data, syms, hs)
-    book = evidence.strategy_book(res)
+    book = {**(db.get_state("strategy_book", {}) or {}), **evidence.strategy_book(res)}  # keeps Lane B's entry
     db.set_state("strategy_book", book)
-    return {"label": "BACKTEST", "book": book,
+    from .util import now, runtime_dir
+    path = runtime_dir("reports") / f"evidence_laneA_{now().strftime('%Y%m%d_%H%M')}.json"
+    path.write_text(json.dumps(res, indent=1))
+    return {"label": "BACKTEST", "book": book, "full_result": str(path),
             "table": [{"setup": r["setup"], "regime_rule": r["regime_rule"], "n": r["x2"]["n"],
                        "pf_1x": r["x1"]["pf"], "pf_2x": r["x2"]["pf"], "ev_2x": r["x2"]["ev_r"],
                        "status": r["status"]} for r in res["results"]]}

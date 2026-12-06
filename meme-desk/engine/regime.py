@@ -34,6 +34,9 @@ def raw_labels(closes: list[float]) -> list[str | None]:
     out: list[str | None] = [None] * n
     hist: list[float] = []      # sorted rolling window of past vol24 values
     window: list[float] = []
+    absmove = [0.0] * n         # prefix sums of |close[j] - close[j-1]|: O(1) efficiency ratio per bar
+    for j in range(1, n):
+        absmove[j] = absmove[j - 1] + abs(closes[j] - closes[j - 1])
     for i in range(n):
         v = vol24[i]
         if v is None:
@@ -42,7 +45,7 @@ def raw_labels(closes: list[float]) -> list[str | None]:
             pct = bisect.bisect_left(hist, v) / len(hist)
             ret24 = closes[i] / closes[i - 24] - 1.0
             prev = vol24[i - 24] if i >= 48 else None
-            moves = sum(abs(closes[j] - closes[j - 1]) for j in range(i - 47, i + 1))
+            moves = absmove[i] - absmove[i - 48]
             er = abs(closes[i] - closes[i - 48]) / moves if moves > 0 else 0.0
             if ret24 <= -0.05 and pct >= 0.90:
                 out[i] = "FREE_FALL"

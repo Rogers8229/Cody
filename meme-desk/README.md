@@ -17,5 +17,5 @@ bash bootstrap.sh                       # venv, pinned deps, DB, limits, strateg
 bin/desk --as OPS doctor                # feeds, keys (names only), supervisor, integrity
 bin/desk --as OPS up                    # supervisor: Engine loop + kill switch (or: bin/desk --as OPS tick)
 bin/desk --as CHIEF status
-.venv/bin/python -m pytest -q tests     # 105 tests
+.venv/bin/python -m pytest -q tests     # 118 tests
 ```

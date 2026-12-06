@@ -9,7 +9,7 @@ import re
 
 from . import db, halts, limits, paper, risk, webhooks
 from .config import cfg
-from .util import central, iso, now
+from .util import central, iso, now, parse_ts
 
 
 def _since(hours: float) -> str:
@@ -205,7 +205,63 @@ def scorecards(days: int = 7) -> dict:
             "median_webhook_to_vote_min": webhooks.median_webhook_to_vote_minutes(days)}
 
 
+def entry_slippage_pct(hours: float) -> float | None:
+    """Paper fills vs the order's own limit/quote: mean of (fill / limit - 1) for entries (PAPER)."""
+    rows = db.q("SELECT f.price, o.limit_price FROM fills f JOIN orders o ON o.id=f.order_id "
+                "WHERE o.purpose='ENTRY' AND f.label='PAPER' AND f.ts>=? AND o.limit_price>0", (_since(hours),))
+    vals = [(r["price"] / r["limit_price"] - 1) * 100 for r in rows]
+    return round(sum(vals) / len(vals), 3) if vals else None
+
+
+def ladder() -> dict:
+    """This build stops at PAPER. Reports whether the PAPER -> MICRO bar is met (MICRO needs the separate live
+    bridge on the owner's machine)."""
+    first = db.one("SELECT MIN(ts) t FROM positions WHERE label='PAPER'")["t"]
+    days = (now() - parse_ts(first)).days if first else 0
+    res = paper.closed_results(10_000)
+    rs = [r["r"] for r in res]
+    g, l_ = sum(r for r in rs if r > 0), -sum(r for r in rs if r < 0)
+    pf = g / l_ if l_ else None
+    breaches = db.one("SELECT COUNT(*) n FROM incidents WHERE kind='rule_breach'")["n"]
+    slip = entry_slippage_pct(24 * 3650)
+    why = []
+    if days < 30:
+        why.append(f"{days} paper days < 30")
+    if len(rs) < 30:
+        why.append(f"{len(rs)} paper trades < 30")
+    if pf is None or pf <= 1.3:
+        why.append(f"PF {pf if pf is None else round(pf, 2)} <= 1.3")
+    if breaches:
+        why.append(f"{breaches} rule breach(es): rules followed < 100%")
+    if slip is not None and abs(slip) > 1.0:
+        why.append(f"paper fills {slip}% from quotes (> 1%)")
+    return {"step": "PAPER", "decision": "stay" if why else "eligible for MICRO (needs the separate LIVE BRIDGE)",
+            "because": "; ".join(why) or "all PAPER-step conditions met"}
+
+
+def setup_verdicts() -> dict:
+    out = {}
+    for k, v in (db.get_state("strategy_book", {}) or {}).items():
+        rows = [r for r in paper.closed_results(10_000) if r["setup"] == k]
+        if v.get("status") == "PASS":
+            out[k] = "keep" if not rows or sum(r["r"] for r in rows) >= 0 else "test next: paper below backtest"
+        else:
+            out[k] = "kill (exam REJECT)" if v.get("lane") != "B" else f"test next: {v.get('n', 0)}/30 shadow trades"
+    return out
+
+
+def one_decision(funnel_week: dict, verdicts: dict) -> str:
+    owner_halts = [h for h in halts.active() if h["lift_rule"] in ("owner_ok", "owner_resume")]
+    if owner_halts:
+        return f"Lift '{owner_halts[0]['reason'][:60]}'? Reply OK (soft) or RESUME (hard) on Telegram, or keep it."
+    if not any(v.startswith("keep") for v in verdicts.values()):
+        return ("No setup passes its exam. Approve QUANT testing a cheaper venue (Kraken/Coinbase) for Lane A, "
+                "or keep waiting?")
+    return "Nothing to decide this week."
+
+
 def weekly() -> dict:
+    from . import RELEASE
     tr = closed_since(24 * 7)
     rs = [t["r"] for t in tr]
     g = sum(r for r in rs if r > 0)
@@ -222,6 +278,13 @@ def weekly() -> dict:
     holds = [x for x in (_hold_return(s, 7) for s in a_syms) if x is not None]
     vetoed_win = sum(v["vetoed_that_would_have_won"] for v in sc["numbers"].values())
     book = db.get_state("strategy_book", {}) or {}
+    verdicts = setup_verdicts()
+    by_setup: dict[str, list[float]] = {}
+    for t in tr:
+        by_setup.setdefault(t["setup"], []).append(t["r"])
+    ranked = sorted(by_setup.items(), key=lambda kv: sum(kv[1]))
+    lad = ladder()
+    decision = one_decision(f, verdicts)
     start, end = central(now() - dt.timedelta(days=7)).strftime("%Y-%m-%d"), central(now()).strftime("%Y-%m-%d")
     nums = {"week": [start, end], "funnel": f, "pnl_usd": round(sum(t["pnl"] for t in tr), 2),
             "pnl_pct": round(sum(t["pnl"] for t in tr) / (paper.bankroll("A") + paper.bankroll("B")) * 100, 3),
@@ -230,19 +293,36 @@ def weekly() -> dict:
             "avg_r": round(sum(rs) / len(rs), 3) if rs else None, "worst_r": round(min(rs), 3) if rs else None,
             "hold_sol_pct": _hold_return("SOL/USD", 7),
             "hold_laneA_equal_weight_pct": round(sum(holds) / len(holds), 3) if holds else None,
-            "killed_would_have_won": vetoed_win, "bot_runs_week": db.one(
-                "SELECT COUNT(*) n FROM webhook_calls WHERE ok=1 AND ts>=?", (_since(24 * 7),))["n"],
+            "killed_would_have_won": vetoed_win, "entry_slippage_pct": entry_slippage_pct(24 * 7),
+            "bot_runs_week": db.one("SELECT COUNT(*) n FROM webhook_calls WHERE ok=1 AND ts>=?",
+                                    (_since(24 * 7),))["n"],
+            "median_webhook_to_vote_min": sc["median_webhook_to_vote_min"],
             "rules_added": db.one("SELECT COUNT(*) n FROM rules WHERE ts>=?", (_since(24 * 7),))["n"],
-            "setups": {k: {kk: v.get(kk) for kk in ("status", "n", "ev_2x", "oos_pf", "mae_med", "mfe_med")}
-                       for k, v in book.items()}}
-    text = (f"WEEK {start}..{end} | MODE PAPER\n"
+            "rules_removed": 0,
+            "best_setup": ranked[-1][0] if ranked else None, "worst_setup": ranked[0][0] if ranked else None,
+            "setups": {k: {kk: v.get(kk) for kk in ("status", "label", "n", "ev_2x", "oos_pf", "mae_med", "mfe_med")}
+                       for k, v in book.items()},
+            "verdicts": verdicts, "ladder": lad}
+    brier = ", ".join(f"{k} {v['brier']}" for k, v in sc["numbers"].items())
+    maemfe = ", ".join(f"{k} {v.get('mae_med')}/{v.get('mfe_med')}" for k, v in book.items()
+                       if v.get("mae_med") is not None)
+    text = (f"WEEK {start}..{end} | MODE PAPER | release {RELEASE}\n"
             f"Seen {f['seen']} -> gated out {f['gated']} -> late {f['late']} -> vetoed {f['vetoed']} -> traded "
             f"{f['traded']} | shadow {f['shadow']} | practice {f['practice']}\n"
             f"P&L ${nums['pnl_usd']} ({nums['pnl_pct']}%) | max DD {nums['max_dd_pct']}% | PF {nums['pf']} | "
             f"win {nums['win_pct']}% | avg R {nums['avg_r']} | worst trade {nums['worst_r']}R\n"
             f"Baseline, same week: holding SOL {nums['hold_sol_pct']}%, holding Lane A's coins equal-weight "
             f"{nums['hold_laneA_equal_weight_pct']}%\n"
-            f"Killed trades that would have won: {vetoed_win}")
+            f"Killed trades that would have won: {vetoed_win} | paper vs real-quote slippage "
+            f"{nums['entry_slippage_pct']}%\n"
+            f"Seat scorecards (Brier): {brier} | MAE/MFE per setup (R, BACKTEST): {maemfe or 'n/a'} | Bot runs used "
+            f"{nums['bot_runs_week']} | median webhook-to-vote {nums['median_webhook_to_vote_min']} min\n"
+            f"Best setup {nums['best_setup']} / worst setup {nums['worst_setup']} | per setup: "
+            f"{'; '.join(f'{k}: {v}' for k, v in verdicts.items())} | rules added {nums['rules_added']} removed 0\n"
+            f"Ladder: {lad['decision']} because {lad['because']}\n"
+            f"One decision for me: {decision}\n"
+            f"Most weeks the honest answer is \"nothing worth trading\". That means the filters work.")
+    text = text.replace("None", "n/a")
     return {"kind": "weekly", "generated_at": iso(now()), "label": "PAPER", "numbers": nums, "text": text,
             "scorecards": sc["numbers"], "median_webhook_to_vote_min": sc["median_webhook_to_vote_min"]}
 

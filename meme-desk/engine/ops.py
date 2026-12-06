@@ -82,6 +82,8 @@ def iteration() -> dict:
         out["practice"] = pipeline.practice_case_if_due()
     if _daily_at("backup", "02:30"):
         out["backup"] = backup()
+    if _daily_at("laneb_book", "06:20"):
+        out["laneb_book"] = laneb.update_book()
     return out
 
 

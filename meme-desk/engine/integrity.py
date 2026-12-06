@@ -15,7 +15,8 @@ from . import db
 from .util import code_root, home, iso, now, sha256_bytes
 
 WATCHED_GLOBS = ["engine/*.py", "schemas/*.json", "config/desk.yaml", "bootstrap.sh", "bin/desk",
-                 "requirements.txt", "data/SOURCES.md", "scripts/*.sh"]
+                 "requirements.txt", "data/SOURCES.md", "data/evidence_laneA_*.json", "scripts/*.sh",
+                 "scripts/*.py", "CONSTITUTION.md", "grokbot/bots/*.md", "grokbot/rooms/*.md"]
 
 
 def current_hashes(root: Path | None = None) -> dict[str, str]:

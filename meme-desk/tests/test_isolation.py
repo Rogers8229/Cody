@@ -1,7 +1,6 @@
 """Static scans that fail the build: account-wide calls, withdraw/transfer, private-key/seed handling, hardcoded keys,
 requests to hosts missing from data/SOURCES.md."""
 import re
-from pathlib import Path
 
 import pytest
 

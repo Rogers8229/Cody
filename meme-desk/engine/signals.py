@@ -108,8 +108,13 @@ def find_retest(bars, i, level, max_bars=12, tol=0.003):
 
 @dataclass
 class Costs:
-    fee: float          # per side, fraction of notional
-    slip: float         # per side, fraction of price (half-spread + impact)
+    fee: float               # exit fee per side (taker: stops, targets, time exits), fraction of notional
+    slip: float              # per side, fraction of price (half-spread + impact)
+    fee_entry: float = -1.0  # entry fee: the resting limit fills as a maker. -1 = same as `fee`
+
+    @property
+    def entry_fee(self) -> float:
+        return self.fee if self.fee_entry < 0 else self.fee_entry
 
 
 def simulate_trade(bars, r, level, stop, costs: Costs, fill_wait=2, t1_r=2.0, t2_r=3.5, trail_r=1.5,
@@ -131,7 +136,7 @@ def simulate_trade(bars, r, level, stop, costs: Costs, fill_wait=2, t1_r=2.0, t2
     t1, t2 = entry + t1_r * risk, entry + t2_r * risk
     inv = level * 0.99
     qty_left = 1.0
-    pnl = -costs.fee * entry  # entry fee per unit
+    pnl = -costs.entry_fee * entry  # entry fee per unit (maker: the limit order rested)
     cur_stop = stop
     t1_done = False
     hi = entry

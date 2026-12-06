@@ -19,8 +19,18 @@ class LaneAData:
     """Live market data. `desk replay` and the simulations swap in a recorded provider."""
 
     def bars(self, symbol: str) -> list[dict]:
-        start = iso(now() - dt.timedelta(days=45))
-        return feeds.closed_only(feeds.alpaca_bars(symbol, start), lane_cfg("A")["bar_minutes"])
+        """Incremental: after the first 45-day load, fetch only the last few bars (Alpaca's data limits are shared
+        with the owner's trend bot on the same login: stay far under them)."""
+        cached = feeds.cached_bars(symbol)
+        fresh_enough = cached and len(cached) > 200 and parse_ts(cached[-1]["t"]) > now() - dt.timedelta(days=2)
+        if fresh_enough:
+            new = feeds.alpaca_bars(symbol, cached[-3]["t"])  # re-fetch the last bars: one may have been forming
+            merged = {b["t"]: b for b in cached}
+            merged.update({b["t"]: b for b in new})
+            bars = sorted(merged.values(), key=lambda b: b["t"])[-1200:]
+        else:
+            bars = feeds.alpaca_bars(symbol, iso(now() - dt.timedelta(days=45)))
+        return feeds.closed_only(bars, lane_cfg("A")["bar_minutes"])
 
     def quotes(self, symbols):
         return feeds.alpaca_quotes(symbols)
@@ -36,6 +46,30 @@ class LaneAData:
 
 
 DATA = LaneAData()
+
+
+TIMEFRAMES = (1, 4)  # hours. A 4-hour setup is a separate setup with its own exam and its own book entry.
+
+
+def setup_key(name: str, tf: int) -> str:
+    return name if tf == 1 else f"{name}_{tf}h"
+
+
+def split_key(key: str) -> tuple[str, int]:
+    for tf in TIMEFRAMES:
+        if tf > 1 and key.endswith(f"_{tf}h"):
+            return key[: -len(f"_{tf}h")], tf
+    return key, 1
+
+
+def tf_bars(hourly: list[dict], tf: int) -> list[dict]:
+    from .evidence import to_hours
+    return to_hours(hourly, tf)
+
+
+def params_for(name: str, tf: int) -> dict:
+    """Live params = the ones the latest walk-forward window picked (falls back to the setup default)."""
+    return (book().get(setup_key(name, tf)) or {}).get("params") or SETUPS[name].default
 
 
 def book() -> dict:
@@ -61,13 +95,13 @@ def _cand_id(symbol, setup, t):
     return "CAND-A-" + hashlib.sha256(f"{symbol}|{setup}|{t}".encode()).hexdigest()[:14]
 
 
-def snapshot(symbol: str, setup: str, bars: list[dict], reg: dict, quote: dict | None) -> dict:
+def snapshot(symbol: str, setup: str, bars: list[dict], reg: dict, quote: dict | None, tf: int = 1) -> dict:
     mclose, mt = DATA.last_minute_close(symbol)
     mid = (quote["bid"] + quote["ask"]) / 2 if quote else None
     depth, depth_at = DATA.depth(symbol)
     sym_catalysts = [c for c in catalysts() if c.get("symbol") in (None, "", symbol.split("/")[0], symbol)]
     return {"symbol": symbol, "setup": setup, "pattern": f"{setup}:{symbol}", "bars": bars,
-            "bar_minutes": lane_cfg("A")["bar_minutes"], "bars_fetched_at": iso(now()),
+            "bar_minutes": lane_cfg("A")["bar_minutes"] * tf, "bars_fetched_at": iso(now()),
             "prices": {"alpaca_quote_mid": mid, "alpaca_1min_close": mclose}, "prices_at": iso(now()),
             "price": mid, "first_mention_price": first_mention_price(symbol), "regime": reg,
             "catalysts": sym_catalysts, "liquidity_usd": depth, "liquidity_source": "alpaca orderbook +-1%",
@@ -115,24 +149,27 @@ def scan() -> dict:
     reg = regime_now(btc)
     db.set_state("regime:A", reg.get("regime"))
     for s in syms:
-        bars = allbars[s]
-        if len(bars) < 130:
-            continue
-        i = len(bars) - 1
-        for name, setup in SETUPS.items():
-            lvl = SIGNAL_FN[name](bars, i, setup.default)
-            if lvl is None:
+        for tf in TIMEFRAMES:
+            bars = tf_bars(allbars[s], tf)
+            if len(bars) < 130:
                 continue
-            cid = _cand_id(s, name, bars[i]["t"])
-            if db.one("SELECT 1 FROM candidates WHERE id=?", (cid,)):
-                continue  # same symbol + same signal = one candidate, ever
-            funnel["seen"] += 1
-            db.insert("candidates", {"id": cid, "lane": "A", "symbol": s, "setup": name,
-                                     "setup_version": setup.version, "ts": iso(now()),
-                                     "data": {"level": lvl, "signal_t": bars[i]["t"], "regime": reg.get("regime")}})
-            res = _gate_and_score(cid, s, name, setup.version, lvl, bars, reg, quotes.get(s), i)
-            for k in ("gated", "late", "watch", "cases"):
-                funnel[k] += res.get(k, 0)
+            i = len(bars) - 1
+            for name, setup in SETUPS.items():
+                key = setup_key(name, tf)
+                lvl = SIGNAL_FN[name](bars, i, params_for(name, tf))
+                if lvl is None:
+                    continue
+                cid = _cand_id(s, key, bars[i]["t"])
+                if db.one("SELECT 1 FROM candidates WHERE id=?", (cid,)):
+                    continue  # same symbol + same signal = one candidate, ever
+                funnel["seen"] += 1
+                db.insert("candidates", {"id": cid, "lane": "A", "symbol": s, "setup": key,
+                                         "setup_version": setup.version, "ts": iso(now()),
+                                         "data": {"level": lvl, "signal_t": bars[i]["t"], "timeframe_hours": tf,
+                                                  "params": params_for(name, tf), "regime": reg.get("regime")}})
+                res = _gate_and_score(cid, s, key, setup.version, lvl, bars, reg, quotes.get(s), i, tf)
+                for k in ("gated", "late", "watch", "cases"):
+                    funnel[k] += res.get(k, 0)
     funnel["triggers"] = check_watch(allbars, reg, quotes)
     return funnel
 
@@ -152,9 +189,9 @@ def _plan(bars, i, lvl):
             "t2": entry + cfg()["desk"]["t2_r"] * r, "invalidation": lvl * 0.99, "entry": entry}
 
 
-def _gate_and_score(cid, s, name, version, lvl, bars, reg, quote, i) -> dict:
+def _gate_and_score(cid, s, name, version, lvl, bars, reg, quote, i, tf=1) -> dict:
     out = {}
-    snap = snapshot(s, name, bars, reg, quote)
+    snap = snapshot(s, name, bars, reg, quote, tf)
     res = gates.lane_a_gates(snap) + [evidence_gate(name)]
     plan = _plan(bars, i, lvl)
     qty, notes = risk.size("A", plan["entry"], plan["stop"], snap["liquidity_usd"], reg.get("regime") or "")
@@ -162,7 +199,7 @@ def _gate_and_score(cid, s, name, version, lvl, bars, reg, quote, i) -> dict:
     exp = [f for f in risk.exposure_failures("A", "__pending__", qty * (plan["entry"] - plan["stop"]))
            if "narrative" not in f]  # the narrative is tagged by HOUND's pitch; re-checked at approval
     res.append(gates.gate_exposure(exp))
-    passed = gates.record(cid, "gates", res)
+    gates.record(cid, "gates", res)
     sc = scoring.score("A", res, snap, plan["entry"], plan["stop"], qty > 0)
     gates.record(cid, "score", [gates.g("score", sc["total"] >= limits.get("desk.min_score"),
                                         f"{sc['total']}/10 {sc}", "scoring", None)])
@@ -181,7 +218,7 @@ def _gate_and_score(cid, s, name, version, lvl, bars, reg, quote, i) -> dict:
         journal.append_md("watchlist.md", f"- {iso(now())} | {s} {name} | score {sc['total']}/10 | watchlist only")
         return out
     w = db.get_state("watch:A", {}) or {}
-    w[cid] = {"symbol": s, "setup": name, "level": lvl, "signal_t": bars[i]["t"], "plan": plan}
+    w[cid] = {"symbol": s, "setup": name, "level": lvl, "signal_t": bars[i]["t"], "plan": plan, "tf": tf}
     db.set_state("watch:A", w)
     out["watch"] = 1
     cand = {"candidate_id": cid, "lane": "A", "symbol": s, "mint": None,
@@ -196,31 +233,47 @@ def _gate_and_score(cid, s, name, version, lvl, bars, reg, quote, i) -> dict:
 
 
 def check_watch(allbars: dict, reg: dict, quotes: dict) -> int:
-    """Retest rule on each watched candidate. A ticket fires only on a retest bar while it is ARMED."""
+    """Retest rule on each watched candidate, identical to the backtest: only the FIRST pullback-that-holds counts,
+    and only if it closes while the ticket is ARMED. A retest before approval is a missed trade: never chase."""
     from .signals import find_retest
     w = db.get_state("watch:A", {}) or {}
     fired = 0
     for cid, e in list(w.items()):
-        bars = allbars.get(e["symbol"]) or []
+        bars = tf_bars(allbars.get(e["symbol"]) or [], e.get("tf", 1))
         idx = next((k for k, b in enumerate(bars) if b["t"] == e["signal_t"]), None)
-        if idx is None:
+        tk = _ticket_for(cid)
+        if idx is None or _case_dead(cid):
+            w.pop(cid, None)
             continue
         st, r, stop = find_retest(bars, idx, e["level"], int(limits.get("desk.retest_max_bars")),
                                   cfg()["desk"]["retest_tolerance"])
-        tk = _ticket_for(cid)
+        if st == "waiting":
+            continue
+        w.pop(cid, None)
         if st == "failed":
             gates.record(cid, "watch", [gates.g("retest", False, "pullback failed or never came: dropped", "bars",
                                                 None)])
             if tk:
                 court.ticket_event(tk["id"], "CANCELLED", "retest failed")
-            w.pop(cid)
-            continue
-        if st == "retest" and r == len(bars) - 1 and tk:  # the retest bar just closed, ticket armed
+        elif r == len(bars) - 1 and tk:
             if trigger(tk, e, bars, reg, quotes.get(e["symbol"]), stop):
                 fired += 1
-            w.pop(cid, None)
+        else:
+            gates.record(cid, "watch", [gates.g("retest", False, "first retest came before the ticket was armed: "
+                                                "missed (never chase)", "bars", None)])
+            if tk:
+                court.ticket_event(tk["id"], "CANCELLED", "retest already passed: missed")
     db.set_state("watch:A", w)
     return fired
+
+
+def watching(cid: str) -> bool:
+    return cid in (db.get_state("watch:A", {}) or {})
+
+
+def _case_dead(cid: str) -> bool:
+    r = db.one("SELECT id FROM cases WHERE candidate_id=? ORDER BY opened_at DESC LIMIT 1", (cid,))
+    return bool(r) and court.status(r["id"]) in ("REJECTED", "PRACTICE_DONE")
 
 
 def _ticket_for(cid):
@@ -235,18 +288,17 @@ def _ticket_for(cid):
 def recheck(case: dict) -> list[str]:
     """Re-run every Lane A gate on fresh data (used at approval and at the trigger)."""
     s = case["token"]["symbol"]
+    _, tf = split_key(case["setup"])
     try:
-        bars = DATA.bars(s)
+        bars = tf_bars(DATA.bars(s), tf)
         reg = regime_now(DATA.bars(lane_cfg("A")["regime_symbol"]))
         quote = DATA.quotes([s]).get(s)
     except Exception as e:
         return [f"fresh data unavailable: {type(e).__name__}"]
-    snap = snapshot(s, case["setup"], bars, reg, quote)
+    snap = snapshot(s, case["setup"], bars, reg, quote, tf)
     res = gates.lane_a_gates(snap) + [evidence_gate(case["setup"])]
     return [f"{r['gate']}: {r['reason']}" for r in res if not r["passed"]]
 
-
-court.RECHECK["A"] = recheck
 
 
 def trigger(tk: dict, e: dict, bars, reg, quote, retest_stop) -> bool:
@@ -265,9 +317,30 @@ def trigger(tk: dict, e: dict, bars, reg, quote, retest_stop) -> bool:
     if fails:
         court.ticket_event(tk["id"], "CANCELLED", "trigger re-check failed: " + "; ".join(fails)[:300])
         return False
-    res = execution.enter(tk, qty, limit_px)
+    res = execution.enter(tk, qty, limit_px, bar_minutes=lane_cfg("A")["bar_minutes"] * e.get("tf", 1))
     court.ticket_event(tk["id"], "FIRED", f"retest held; order {res.get('order_id')}; {'; '.join(notes)}"[:300], qty)
     return bool(res.get("ok"))
+
+
+def _practice_from_shadow(cid: str, p: dict) -> dict | None:
+    sh = db.one("SELECT * FROM shadow WHERE id=?", (p["shadow_id"],))
+    if not sh or sh["entry"] is None:
+        return None
+    gs = [{"gate": r["gate"], "passed": bool(r["passed"]), "reason": r["reason"], "source": r["source"],
+           "fetched_at": r["fetched_at"]} for r in db.q("SELECT * FROM gate_results WHERE candidate_id=? AND "
+                                                         "stage='gates' ORDER BY id DESC LIMIT 20", (cid,))]
+    if not gs:
+        return None
+    book_entry = (db.get_state("strategy_book", {}) or {}).get(sh["setup"], {"status": "REJECT", "n": 0,
+                                                                             "median_r": 0, "worst_r": 0,
+                                                                             "ev_2x": 0, "oos_pf": 0})
+    return {"candidate_id": cid, "lane": "B", "symbol": sh["symbol"], "mint": sh["symbol"],
+            "links": [f"https://solscan.io/token/{sh['symbol']}"], "setup": sh["setup"], "setup_version": "2",
+            "signals": [sh["setup"]], "entry_zone": [sh["entry"], sh["entry"]], "breakout": sh["entry"],
+            "stop": sh["stop"], "t1": sh["t1"], "t2": sh["t2"], "invalidation": sh["stop"], "gates": gs,
+            "score": {"total": 8, "source": 2, "contract": 3, "timing": 1, "trade": 2, "note": "practice"},
+            "evidence": {**book_entry, "label": "SHADOW"}, "proposed_qty": sh["qty"] or 1.0,
+            "untrusted_text": {}, "finder": "ENGINE-SCAN"}
 
 
 def practice_case_if_due() -> dict | None:
@@ -280,7 +353,12 @@ def practice_case_if_due() -> dict | None:
         p = json.loads(r["value"])
         cid = r["key"].split(":", 1)[1]
         db.del_state(r["key"])
-        if p["lane"] != "A" or p["qty"] <= 0:
+        if p["lane"] == "B":
+            cand = _practice_from_shadow(cid, p)
+            if cand:
+                return court.open_case(cand, "PRACTICE")
+            continue
+        if p["qty"] <= 0:
             continue
         cand = {"candidate_id": cid, "lane": "A", "symbol": p["symbol"], "mint": None, "links": [],
                 "setup": p["setup"], "setup_version": p["version"], "signals": [p["setup"]],

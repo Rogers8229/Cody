@@ -90,13 +90,17 @@ def open_orders(lane=None):
     return [dict(r) for r in rows if order_open(r["id"])]
 
 
-def fee_rate(lane):
-    return cfg()["lanes"]["A"]["fee_taker"] if lane == "A" else 0.0
+def fee_rate(lane, purpose="EXIT"):
+    """Lane A: a resting limit entry fills as a maker; stops, targets and market exits pay taker. Lane B pays the
+    route fees inside the Jupiter quote, plus the network fee and sandwich haircut added in _record_fill."""
+    if lane != "A":
+        return 0.0
+    return cfg()["lanes"]["A"]["fee_maker"] if purpose == "ENTRY" else cfg()["lanes"]["A"]["fee_taker"]
 
 
 # ------------------------------------------------------------------ entry
 
-def enter(ticket: dict, qty: float, limit_price: float, decimals: int | None = None) -> dict:
+def enter(ticket: dict, qty: float, limit_price: float, decimals: int | None = None, bar_minutes: int = 60) -> dict:
     """Place the entry for an ARMED ticket. Idempotent: a ticket can produce one entry order, ever."""
     oid = f"MEME-{ticket['id']}-E"
     if not _new_order(oid, ticket_id=ticket["id"], position_id=None, lane=ticket["lane"], symbol=ticket["symbol"],
@@ -111,9 +115,9 @@ def enter(ticket: dict, qty: float, limit_price: float, decimals: int | None = N
             except brk.BrokerError as e:
                 _event(oid, "REJECTED", None, error=str(e))
                 return {"ok": False, "order_id": oid, "error": str(e)}
-            _event(oid, "PLACED", vid, qty=qty, limit=limit_price, mode=b.mode)
+            _event(oid, "PLACED", vid, qty=qty, limit=limit_price, mode=b.mode, bar_minutes=bar_minutes)
         else:
-            _event(oid, "PLACED", "virtual", qty=qty, limit=limit_price, mode="virtual")
+            _event(oid, "PLACED", "virtual", qty=qty, limit=limit_price, mode="virtual", bar_minutes=bar_minutes)
     else:
         _event(oid, "PLACED", "virtual-jupiter", qty=qty, limit=limit_price, mode="virtual",
                decimals=decimals)
@@ -151,7 +155,7 @@ def _record_fill(oid, qty, price, receipt_kind, receipt_ref, reason):
         pid = _ensure_position(oid, price)
     else:
         pid = o["position_id"]
-    fee = qty * price * fee_rate(o["lane"])
+    fee = qty * price * fee_rate(o["lane"], o["purpose"])
     if o["lane"] == "B":
         fee += float(limits.get("B.network_fee_usd")) + qty * price * limits.get("B.sandwich_haircut")
     paper.record_fill(position_id=pid, lane=o["lane"], symbol=o["symbol"], side=o["side"], qty=qty, price=price,
@@ -211,7 +215,8 @@ def poll_entry(oid) -> None:
     # unfilled too long -> cancel, log missed, never chase
     bars = limits.get("A.fill_wait_bars")
     age_min = (now() - parse_ts(o["ts"])).total_seconds() / 60
-    if age_min >= bars * cfg()["lanes"]["A"]["bar_minutes"]:
+    bar_min = json.loads(order_events(oid)[0]["detail"]).get("bar_minutes") or cfg()["lanes"]["A"]["bar_minutes"]
+    if age_min >= bars * bar_min:
         vid = venue_id(oid)
         if vid and vid != "virtual":
             brk.lane_a_broker().cancel(vid)
@@ -222,6 +227,16 @@ def poll_entry(oid) -> None:
 
 # ------------------------------------------------------------------ stops
 
+def pending_sell_qty(pid) -> float:
+    """Qty already promised to open (not yet filled) exit orders. Stops and new exits may only use the rest."""
+    tot = 0.0
+    for r in db.q("SELECT id, qty FROM orders WHERE position_id=? AND side='sell' AND purpose IN ('EXIT','T1','T2')",
+                  (pid,)):
+        if order_open(r["id"]):
+            tot += max(0.0, r["qty"] - filled_qty(r["id"]))
+    return tot
+
+
 def active_stop_order(pid):
     for r in db.q("SELECT id FROM orders WHERE position_id=? AND purpose='STOP' ORDER BY ts DESC", (pid,)):
         if order_open(r["id"]):
@@ -231,7 +246,7 @@ def active_stop_order(pid):
 
 def ensure_stop(pid) -> None:
     p = db.one("SELECT * FROM positions WHERE id=?", (pid,))
-    qty = paper.position_qty(pid)
+    qty = paper.position_qty(pid) - pending_sell_qty(pid)
     if qty <= 1e-12:
         return
     stop = paper.current_stop(pid)
@@ -301,10 +316,10 @@ def _sell_virtual(p, qty):
 def exit_position(pid: str, qty: float, reason: str, actor: str, source: str, purpose: str = "EXIT") -> dict:
     """Sell `qty` (capped at what is held) at market. Risk-reducing only; callers check permissions."""
     p = dict(db.one("SELECT * FROM positions WHERE id=?", (pid,)))
-    held = paper.position_qty(pid)
+    held = paper.position_qty(pid) - pending_sell_qty(pid)
     qty = min(qty, held)
     if qty <= 1e-12:
-        return {"ok": False, "error": "nothing held"}
+        return {"ok": False, "error": "nothing free to sell (held qty is zero or already in pending exits)"}
     n = len(db.q("SELECT id FROM orders WHERE position_id=? AND purpose IN ('EXIT','T1','T2')", (pid,))) + 1
     oid = f"MEME-{pid}-X{n}"
     _new_order(oid, ticket_id=p["ticket_id"], position_id=pid, lane=p["lane"], symbol=p["symbol"], side="sell",
@@ -329,6 +344,9 @@ def exit_position(pid: str, qty: float, reason: str, actor: str, source: str, pu
             return {"ok": False, "error": str(e)}
         _event(oid, "PLACED", vid, qty=qty)
         _poll_sell(oid, b)
+        if order_open(oid):  # not filled yet: poll_stops records the fills and finishes the exit
+            paper.position_event(pid, purpose, qty, reason + " (pending at venue)", source, actor)
+            return {"ok": True, "order_id": oid, "pending": True, "qty": qty}
     else:
         got = _sell_virtual(p, qty)
         if got is None:
@@ -365,6 +383,8 @@ def poll_stops() -> None:
                 after_exit(o["position_id"], "venue stop filled")
         elif o["purpose"] in ("EXIT", "T1", "T2") and venue_id(o["id"]):
             _poll_sell(o["id"], b)
+            if not order_open(o["id"]):
+                after_exit(o["position_id"], f"{o['purpose']} filled at the venue")
 
 
 def after_exit(pid: str, reason: str) -> None:

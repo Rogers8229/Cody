@@ -24,6 +24,7 @@ class BarSource:
 
 
 BARS = BarSource()
+REAL_DOWNTIME_SECONDS = 900  # in tick mode, gaps shorter than this are the normal tick interval, not an outage
 
 
 def _fill_virtual(pid, qty, price, bar_t, reason, purpose="EXIT"):
@@ -109,10 +110,13 @@ def after_downtime() -> dict | None:
                 effects[pid] = [f"no bars to settle: {type(e).__name__}"]
                 continue
             effects[pid] = replay(pid, sorted(bars, key=lambda b: b["t"])) or ["no stop/target touched"]
-    db.insert("downtime", {"start_ts": last, "end_ts": iso(now()), "seconds": gap, "effect": effects,
-                           "ts": iso(now())})
-    journal.append_md("halts.md", f"- {iso(now())} | DOWNTIME {gap / 60:.0f} min since {last} | settled: {effects}")
-    from . import alerts
-    alerts.alert("restart", f"Engine restarted after {dt.timedelta(seconds=int(gap))} down. Settled: "
-                            f"{sum(1 for v in effects.values() if v)} position(s).")
-    return {"seconds": gap, "effects": effects}
+    real_downtime = gap >= REAL_DOWNTIME_SECONDS or db.get_state("run_mode") != "tick"
+    if real_downtime:
+        db.insert("downtime", {"start_ts": last, "end_ts": iso(now()), "seconds": gap, "effect": effects,
+                               "ts": iso(now())})
+        journal.append_md("halts.md", f"- {iso(now())} | DOWNTIME {gap / 60:.0f} min since {last} | "
+                                      f"settled: {effects}")
+        from . import alerts
+        alerts.alert("restart", f"Engine restarted after {dt.timedelta(seconds=int(gap))} down. Settled: "
+                                f"{sum(1 for v in effects.values() if v)} position(s).")
+    return {"seconds": gap, "effects": effects, "logged_as_downtime": real_downtime}

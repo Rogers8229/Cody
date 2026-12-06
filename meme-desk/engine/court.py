@@ -17,7 +17,19 @@ from .permissions import BOT_VOTERS, CODE_VOTERS, PermissionDenied, require_not_
 from .util import dumps, iso, new_id, now, parse_ts, runtime_dir
 
 REQUIRED = {"A": ["PARANOID", "QUANT", "RISK"], "B": ["INSPECTOR", "PARANOID", "QUANT", "RISK"]}
-RECHECK = {}  # lane -> fn(case_dict) -> list[str] failures (set by the pipelines: re-run gates on fresh data)
+RECHECK = {}  # lane -> fn(case_dict) -> list[str] failures. Tests may inject; production resolves via _recheck_fn.
+
+
+def _recheck_fn(lane: str):
+    """Resolve the lane's gate re-check. Imported lazily so a fresh `desk judge` process (no pipeline loaded yet)
+    still re-runs every gate on fresh data instead of rejecting for lack of a checker."""
+    if lane in RECHECK:
+        return RECHECK[lane]
+    if lane == "A":
+        from . import pipeline
+        return pipeline.recheck
+    from . import laneb
+    return laneb.recheck
 
 
 class CourtError(ValueError):
@@ -296,12 +308,12 @@ def engine_recheck_and_arm(case_id: str) -> dict:
     ev = effective_votes(case_id)
     if any(ev.get(s) != "YES" for s in c["required_voters"]):
         fails.append("not unanimous")
-    fn = RECHECK.get(c["lane"])
-    if fn is None:
-        fails.append("no gate re-check available for this lane")
-    else:
-        fails += fn(c)
+    fails += _recheck_fn(c["lane"])(c)
     narrative = c["pitch"]["narrative"] if c["pitch"] else None
+    from . import laneb, pipeline
+    watched = pipeline.watching(c["candidate_id"]) if c["lane"] == "A" else laneb.watching(c["candidate_id"])
+    if not watched:
+        fails.append("the retest already happened or failed before approval: missed, never chase")
     fails += risk.exposure_failures(c["lane"], narrative, c["proposed_qty"] * (c["entry_zone"][1] - c["stop"]))
     if fails:
         _end(case_id, "Engine re-check failed: " + "; ".join(fails)[:300])

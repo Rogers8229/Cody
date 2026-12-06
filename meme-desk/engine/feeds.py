@@ -189,17 +189,34 @@ def parse_rug(rep: dict | None) -> dict:
 
 
 def dexscreener_pair(mint: str) -> dict | None:
-    d = _get(f"{DEXSCREENER}/tokens/v1/solana/{urllib.parse.quote(mint)}")
-    if not isinstance(d, list) or not d:
-        return None
-    best = max(d, key=lambda p: float(((p.get("liquidity") or {}).get("usd")) or 0))
-    created = best.get("pairCreatedAt")
+    return dexscreener_pairs([mint]).get(mint)
+
+
+def _pair_view(best: dict) -> dict:
     import datetime as dt
+    created = best.get("pairCreatedAt")
     return {"pair": best.get("pairAddress"), "dex": best.get("dexId"),
             "price_usd": float(best["priceUsd"]) if best.get("priceUsd") else None,
             "liquidity_usd": float((best.get("liquidity") or {}).get("usd") or 0) or None,
             "created_at": iso(dt.datetime.fromtimestamp(created / 1000, tz=dt.timezone.utc)) if created else None,
             "boosted": bool(best.get("boosts")), "fetched_at": iso(now())}
+
+
+def dexscreener_pairs(mints: list[str]) -> dict[str, dict]:
+    """Batch lookup: up to 30 token addresses per call (DexScreener docs, verified 2026-12-06). Deepest pool wins."""
+    out: dict[str, dict] = {}
+    for k in range(0, len(mints), 30):
+        chunk = mints[k:k + 30]
+        d = _get(f"{DEXSCREENER}/tokens/v1/solana/" + ",".join(urllib.parse.quote(m) for m in chunk))
+        best: dict[str, dict] = {}
+        for p in d if isinstance(d, list) else []:
+            m = (p.get("baseToken") or {}).get("address")
+            if m in chunk and float(((p.get("liquidity") or {}).get("usd")) or 0) >= \
+                    float(((best.get(m, {}).get("liquidity") or {}).get("usd")) or -1):
+                best[m] = p
+        for m, p in best.items():
+            out[m] = _pair_view(p)
+    return out
 
 
 def dexscreener_paid_orders(mint: str) -> list:

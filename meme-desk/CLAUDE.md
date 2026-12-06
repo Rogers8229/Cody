@@ -20,7 +20,7 @@ GROKBOT_FACTS.md, data/SOURCES.md.
 
 ## Workflow
 - `bash bootstrap.sh` → venv, pinned packages, migrations, first-start limits, strategy book, selftest.
-- `.venv/bin/python -m pytest -q tests` before every commit (105 tests incl. 8 Bot-double simulations, kit lint).
+- `.venv/bin/python -m pytest -q tests` before every commit (118 tests incl. 8 Bot-double simulations, kit lint).
 - Kit changes: edit `scripts/build_kit.py`, run it, keep `tests/test_kit_lint.py` green.
 - Simulations: `.venv/bin/python scripts/run_sims.py` → docs/sims/*.md.
 - Lane A evidence: `bin/desk --as QUANT backtest --data <dir of Alpaca bar JSON + halfspreads.json>`.
