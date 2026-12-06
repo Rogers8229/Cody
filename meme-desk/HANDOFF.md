@@ -1,4 +1,4 @@
-# HANDOFF: 2026-12-06 (release v0.1.0)
+# HANDOFF: 2026-12-06 (release v0.1.1)
 
 ## Built
 - **Engine** (`engine/`, 44 modules, ~7.5k lines, stdlib + PyYAML + jsonschema + anthropic, pinned):
@@ -27,9 +27,11 @@
 - **Evidence**: `data/evidence_laneA_2026-12-06.json` and `docs/evidence_laneA.md`: 0 of 30 PASS.
 - **Simulations**: `docs/sims/*.md`, 8 transcripts of Bot doubles calling the real CLI.
 - **Live runs**: `docs/laneB_live_2026-12-06.md`.
+- **v0.1.1**: Lane A venue cost test (`docs/venue_test_2026-12-06.md`, receipts in `data/research/`) and
+  `desk backtest --research` (custom fees/spreads, never writes the strategy book; refused without --research).
 
 ## Tested (in the build sandbox)
-- 118 tests pass, run fresh from the unpacked release zip:
+- 119 tests pass, run fresh from the unpacked release zip:
   - Risk, the kill switch (daily reset at UTC midnight), gates, permissions and risk direction.
   - Limits in the database (editing the file changes nothing), MAX_PER_NARRATIVE, LOSS_STREAK, warm-up, integrity.
   - Isolation and secret scans, settle-after-downtime, idempotency, partial fills, pending exits, schema validation.
@@ -61,4 +63,6 @@
 ## Next step
 1. Follow `HANDOFF_CHECKLIST.md`, paste `GROKBOT_START.md` into CHIEF with the zip, and run the six drills.
 2. Let the shadow log collect 30+ Lane B trades per setup; QUANT reports weekly.
-3. One decision for you (below in the report): approve testing a cheaper venue for Lane A, or keep waiting.
+3. Venue test (approved, done in v0.1.1, `docs/venue_test_2026-12-06.md`): Kraken costs ~2x Alpaca all-in; no venue
+   fixes Lane A (even at zero cost the best setup beats holding in only 8/15 windows). Lane A stays on Alpaca. Next
+   lever: new Lane A setups through the same exam. Coinbase: fees not verifiable from the sandbox, NOT TESTED.

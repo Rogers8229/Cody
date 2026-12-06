@@ -20,10 +20,11 @@ GROKBOT_FACTS.md, data/SOURCES.md.
 
 ## Workflow
 - `bash bootstrap.sh` → venv, pinned packages, migrations, first-start limits, strategy book, selftest.
-- `.venv/bin/python -m pytest -q tests` before every commit (118 tests incl. 8 Bot-double simulations, kit lint).
+- `.venv/bin/python -m pytest -q tests` before every commit (119 tests incl. 8 Bot-double simulations, kit lint).
 - Kit changes: edit `scripts/build_kit.py`, run it, keep `tests/test_kit_lint.py` green.
 - Simulations: `.venv/bin/python scripts/run_sims.py` → docs/sims/*.md.
-- Lane A evidence: `bin/desk --as QUANT backtest --data <dir of Alpaca bar JSON + halfspreads.json>`.
+- Lane A evidence: `bin/desk --as QUANT backtest --data <dir of Alpaca bar JSON + halfspreads.json>`. Venue/cost
+  experiments: add `--research --spreads --fee-entry --fee-exit` (never changes the strategy book).
 - COACH's CHANGE REQUEST → implement approved rules as code + a named test → bump `engine/__init__.py` VERSION →
   `bash scripts/release.sh` → tag `vX.Y.Z` → OPS deploys only if `desk selftest` passes, then `integrity record`.
 - End every session by updating HANDOFF.md: built, tested, UNTESTED, broken, next step.

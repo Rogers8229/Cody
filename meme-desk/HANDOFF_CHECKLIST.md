@@ -4,7 +4,7 @@
 - [ ] Grok Bot app, signed in
 - [ ] Telegram app
 - [ ] Alpaca login (you'll make a NEW paper account, not your trend bot's)
-- [ ] The release zip `meme-desk-v0.1.0.zip` saved on your phone
+- [ ] The release zip `meme-desk-v0.1.1.zip` saved on your phone
 - [ ] Optional: Anthropic API key (turns on COUNSEL, capped at $3/day)
 
 ## First 10 minutes

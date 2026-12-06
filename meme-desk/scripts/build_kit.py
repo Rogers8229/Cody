@@ -148,6 +148,7 @@ SEATS = {
         reads="`desk evidence`, `desk report scorecards`, data/evidence_laneA_*.json, `desk replay` output.",
         cmds=[("evidence", "evidence"), ("evidence --setup <setup>", "evidence"),
               ("backtest --data <dir with bars json>", "backtest"),
+              ("backtest --data <dir> --research --spreads <json> --fee-entry <x> --fee-exit <x>", "backtest"),
               ("replay --data <dir> --from <UTC ISO> --to <UTC ISO>", "replay"),
               ("vote <case_id> --vote NO --confidence <0-1> --reason \"<numbers>\" --post \"<COURT text>\"", "vote"),
               ("case show <case_id>", "case show"), ("report scorecards", "report scorecards"),
@@ -155,6 +156,8 @@ SEATS = {
         extra=["Your YES is filed by code from the evidence. You may add a NO, never a YES.",
                "Setups run on 1-hour and 4-hour bars (e.g. breakout_retest_4h); each timeframe is its own setup with "
                "its own exam. Lane B's second_leg earns its book entry from >= 30 SHADOW trades.",
+               "Venue or cost questions: run `backtest --research` with the venue's verified fees and measured "
+               "spreads. Research never changes the strategy book; custom costs without --research are refused.",
                "Label every number BACKTEST, SHADOW or PAPER. Projections only as Monte Carlo ranges with the losing "
                "paths shown, never one number. Show REJECTs as plainly as PASSes."],
         never="file a YES, round up a number, or quote a number you did not get from `desk`.",

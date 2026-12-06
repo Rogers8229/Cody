@@ -10,12 +10,12 @@ Start here:
 - **What was built, tested and not tested:** `HANDOFF.md`.
 - **The Grok Bot kit:** `grokbot/` (15 founding messages, 5 rooms, routines, skills, webhooks, SETUP and drills).
 - **Simulation transcripts:** `docs/sims/` (Bot doubles calling the real CLI).
-- **Lane A evidence:** `data/evidence_laneA_2026-12-06.json` (BACKTEST: every setup REJECTs).
+- **Lane A evidence:** `data/evidence_laneA_2026-12-06.json` (BACKTEST: every setup REJECTs); venue cost test: `docs/venue_test_2026-12-06.md`.
 
 ```
 bash bootstrap.sh                       # venv, pinned deps, DB, limits, strategy book, selftest
 bin/desk --as OPS doctor                # feeds, keys (names only), supervisor, integrity
 bin/desk --as OPS up                    # supervisor: Engine loop + kill switch (or: bin/desk --as OPS tick)
 bin/desk --as CHIEF status
-.venv/bin/python -m pytest -q tests     # 118 tests
+.venv/bin/python -m pytest -q tests     # 119 tests
 ```
