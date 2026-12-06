@@ -1,0 +1,9 @@
+# Bitcoin range strategy — edit these numbers, then run:  python btc_range/backtest.py
+budget_usd: 10000          # starting cash
+lookback_candles: 60       # recent range = high/low of the last 60 four-hour candles (10 days)
+buy_zone_pct: 20           # buy when price is in the bottom 20% of the range
+sell_zone_pct: 80          # sell when price reaches the top 20% of the range (80% of the way up)
+min_range_pct: 5           # skip ranges narrower than 5% (too tight to be worth the fees)
+stop_below_range_pct: 3    # stop loss: sell if price falls 3% below the range low seen at entry
+fee_pct: 0.1               # trading fee per buy or sell
+position_pct: 100          # share of cash used on each buy
