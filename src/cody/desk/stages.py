@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import statistics
 import subprocess
 import zipfile
@@ -289,6 +290,25 @@ def views_stand_in(md: MarketData, debate_out: dict) -> dict:
     }
 
 
+def summarise_views(views: list[dict], debate_lean: str | None) -> dict:
+    """Consensus over the investors that formed a view; abstentions listed apart."""
+    voting = [v for v in views if not v.get("abstained")]
+    counts = {k: sum(v["signal"] == k for v in voting)
+              for k in ("bullish", "neutral", "bearish")}
+    consensus = max(counts, key=counts.get) if voting else "no view"
+    lean = {"bull": "bullish", "bear": "bearish"}.get(debate_lean or "", "neutral")
+    return {
+        "counts": counts, "consensus": consensus,
+        "disagreement": len({v["signal"] for v in voting}) > 1,
+        "disagreements": [f"{v['investor']} is {v['signal']}: "
+                          f"{(v.get('rationale') or '')[:200]}"
+                          for v in voting if v["signal"] != consensus],
+        "abstained": [v["investor"] for v in views if v.get("abstained")],
+        "vs_debate": ("agrees with" if consensus == lean else "differs from")
+                     + f" the debate lean ({debate_lean})",
+    }
+
+
 def second_opinion(idea: TradeIdea, md: MarketData, debate_res: StageResult,
                    st: SetupStatus, cfg: DeskConfig) -> StageResult:
     inputs = {"symbol": idea.symbol, "thesis": idea.thesis,
@@ -298,6 +318,40 @@ def second_opinion(idea: TradeIdea, md: MarketData, debate_res: StageResult,
         return StageResult(SECOND_OPINION, st.repo.name, "waiting", st.repo.name,
                            inputs=inputs,
                            missing=["debate stage has no usable result"])
+    if st.can_run:
+        a = cfg.ai_hedge_fund
+        ticker = a.ticker_map.get(idea.symbol, idea.symbol.split("/")[0])
+        date = md.end.date().isoformat()
+        cmd = [a.python, a.runner, "--ticker", ticker, "--date", date,
+               "--agents", ",".join(a.agents)]
+        if a.model:
+            cmd += ["--model", a.model]
+        inputs.update(ticker=ticker, date=date, command=" ".join(cmd))
+        env = dict(os.environ)
+        for k in a.proxy_injected_keys:
+            env.setdefault(k, "injected-by-proxy")
+        try:
+            p = subprocess.run(cmd, capture_output=True, text=True,
+                               timeout=a.timeout_s, env=env,
+                               stdin=subprocess.DEVNULL)
+            data = json.loads(p.stdout or "{}")
+            views = data.get("views", [])
+            if not views or all(v.get("abstained") for v in views):
+                raise RuntimeError("no investor formed a view: "
+                                   + "; ".join(data.get("errors", [])
+                                               + [f"{v['investor']} abstained: "
+                                                  f"{v['rationale'][:160]}"
+                                                  for v in views])[:900])
+            out = {"views": views, "errors": data.get("errors", []),
+                   **summarise_views(views, debate_res.outputs.get("lean"))}
+            return StageResult(SECOND_OPINION, st.repo.name, "done",
+                               st.repo.name, inputs=inputs, outputs=out)
+        except (OSError, subprocess.TimeoutExpired, RuntimeError,
+                ValueError) as exc:
+            note = f"ai-hedge-fund call failed: {type(exc).__name__}: {exc}"
+            return _stand_in_or_wait(SECOND_OPINION, st, cfg, inputs,
+                                     lambda: views_stand_in(md, debate_res.outputs),
+                                     note)
     return _stand_in_or_wait(SECOND_OPINION, st, cfg, inputs,
                              lambda: views_stand_in(md, debate_res.outputs))
 

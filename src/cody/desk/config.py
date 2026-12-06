@@ -43,6 +43,20 @@ class TradingAgentsConfig:
 
 
 @dataclass
+class AiHedgeFundConfig:
+    python: str = ".venv-aihf/bin/python"
+    runner: str = "tools/aihf_views.py"
+    agents: list = field(default_factory=lambda: [
+        "buffett", "munger", "graham", "lynch", "druckenmiller"])
+    model: str = ""                # blank: HEDGE_FUND_LLM_MODEL, else aihf's default
+    ticker_map: dict = field(default_factory=dict)
+    # keys a network secret injects at the proxy: the desk sets a placeholder
+    # so the client sends the header, and counts the key as present
+    proxy_injected_keys: list = field(default_factory=list)
+    timeout_s: int = 900
+
+
+@dataclass
 class FreqtradeConfig:
     bin: str = "freqtrade"         # command name or path (e.g. .venv/bin/freqtrade)
     config: str = ""
@@ -87,6 +101,7 @@ class DeskConfig:
     data: DataConfig = field(default_factory=DataConfig)
     strategy: StrategyConfig = field(default_factory=StrategyConfig)
     tradingagents: TradingAgentsConfig = field(default_factory=TradingAgentsConfig)
+    ai_hedge_fund: AiHedgeFundConfig = field(default_factory=AiHedgeFundConfig)
     freqtrade: FreqtradeConfig = field(default_factory=FreqtradeConfig)
     replay: ReplayConfig = field(default_factory=ReplayConfig)
     review: ReviewConfig = field(default_factory=ReviewConfig)

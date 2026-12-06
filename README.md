@@ -202,7 +202,7 @@ record, and collapses the activity into one P&L line every morning.
 | stage | repo | job | wired here? |
 |-------|------|-----|-------------|
 | debate | [TradingAgents](https://github.com/TauricResearch/TradingAgents) | bull conditions, bear failure points, assumptions, strongest objection | yes: v1 CLI, `tradingagents -p ... --json` (needs a model key) |
-| second opinion | [ai-hedge-fund](https://github.com/virattt/ai-hedge-fund) | independent investor views, disagreements kept | detect only (its CLI is interactive) |
+| second opinion | [ai-hedge-fund](https://github.com/virattt/ai-hedge-fund) | independent investor views, disagreements kept | yes: v2 `aihf` agents' `predict()` via `tools/aihf_views.py`, in its own `.venv-aihf` (needs a model key + Financial Datasets key) |
 | backtest | [freqtrade](https://github.com/freqtrade/freqtrade) | historical test with dates, market, settings recorded | yes: downloads candles, runs `backtesting` with `DeskSmaCross`, reads the export |
 | connect | [ccxt](https://github.com/ccxt/ccxt) | market info + OHLCV, stamped with exchange and time | yes (public data, no keys; paged from `data.since`) |
 | replay | [nautilus_trader](https://github.com/nautechsystems/nautilus_trader) | events in order, compared with the backtest | detect only |

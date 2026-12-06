@@ -30,8 +30,13 @@ class DeskManager:
 
     # ------------------------------------------------------------ setup
     def setup(self) -> list[SetupStatus]:
-        statuses = probe_all(self.env, {"freqtrade": self.cfg.freqtrade_missing()},
-                             {"freqtrade": self.cfg.freqtrade.bin})
+        env = dict(self.env)
+        for k in self.cfg.ai_hedge_fund.proxy_injected_keys:
+            env.setdefault(k, "injected-by-proxy")
+        statuses = probe_all(env, {"freqtrade": self.cfg.freqtrade_missing()},
+                             {"freqtrade": self.cfg.freqtrade.bin,
+                              "ai_hedge_fund": self.cfg.ai_hedge_fund.python,
+                              "tradingagents": self.cfg.tradingagents.bin})
         self.record.set_repos([s.to_dict() for s in statuses])
         return statuses
 
@@ -200,8 +205,10 @@ class DeskManager:
         v = st[SECOND_OPINION].get("outputs") or {}
         out.append(f"INDEPENDENT VIEWS ({st[SECOND_OPINION]['source']})")
         for x in v.get("views", []):
+            score = x.get("conviction", x.get("confidence", 0.0))
+            tag = " (abstained)" if x.get("abstained") else ""
             out.append(f"  {x['investor']:22} {x['signal']:8} "
-                       f"{x['confidence']:.2f}  {x['rationale']}")
+                       f"{score:+.2f}  {(x.get('rationale') or '')[:110]}{tag}")
         if v:
             out.append(f"  consensus {v['consensus']}; {v['vs_debate']}")
         bto = st[BACKTEST].get("outputs") or {}

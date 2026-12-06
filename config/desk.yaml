@@ -30,6 +30,15 @@ tradingagents:                 # DEBATE — `tradingagents -p ... --json`
     BTC/USDT: BTC-USD
     ETH/USDT: ETH-USD
 
+ai_hedge_fund:                 # SECOND OPINION — investor agents via tools/aihf_views.py
+  python: .venv-aihf/bin/python
+  runner: tools/aihf_views.py
+  agents: [buffett, munger, graham, lynch, druckenmiller]
+  model: ""                    # blank: HEDGE_FUND_LLM_MODEL, else aihf's default (Anthropic)
+  ticker_map: {}               # e.g. {"AAPL/USD": "AAPL"}; default: the base asset
+  proxy_injected_keys: []      # e.g. [FINANCIAL_DATASETS_API_KEY] when saved as a network secret
+  timeout_s: 900
+
 freqtrade:                     # BACKTEST — dry-run backtests only
   bin: .venv/bin/freqtrade     # or just "freqtrade" if it is on PATH
   config: freqtrade/config.json

@@ -177,3 +177,22 @@ def test_parses_tradingagents_json_events():
     assert out["sources"] == [{"id": "s1"}]
     with pytest.raises(ValueError):
         stages.parse_tradingagents_jsonl("{}")
+
+
+def test_view_summary_leaves_abstentions_out_of_consensus():
+    views = [
+        {"investor": "buffett", "signal": "neutral", "abstained": True,
+         "rationale": "insufficient data"},
+        {"investor": "druckenmiller", "signal": "bearish", "abstained": False,
+         "rationale": "momentum broke"},
+        {"investor": "lynch", "signal": "bullish", "abstained": False,
+         "rationale": "growth at a fair price"},
+        {"investor": "munger", "signal": "bearish", "abstained": False,
+         "rationale": "no moat"},
+    ]
+    s = stages.summarise_views(views, "bull")
+    assert s["consensus"] == "bearish"
+    assert s["abstained"] == ["buffett"]
+    assert s["disagreement"] and s["disagreements"][0].startswith("lynch")
+    assert s["vs_debate"].startswith("differs")
+    assert stages.summarise_views([views[0]], None)["consensus"] == "no view"

@@ -69,14 +69,16 @@ REPOS: tuple[Repo, ...] = (
         stage=SECOND_OPINION,
         role="Independent AI investors review the same idea in their own "
              "style; disagreements are kept.",
-        install="git clone https://github.com/virattt/ai-hedge-fund && "
-                "cd ai-hedge-fund && poetry install; then set AI_HEDGE_FUND_DIR",
-        clone_env="AI_HEDGE_FUND_DIR", clone_marker="src/main.py",
-        env_one_of=(LLM_KEYS, ("FINANCIAL_DATASETS_API_KEY",)),
-        wired=False,
-        notes="Its CLI asks interactive questions (analysts, model), so the "
-              "desk does not drive it unattended yet. Equities only; the free "
-              "data tier covers a handful of large-cap tickers.",
+        install="python3 -m venv .venv-aihf && .venv-aihf/bin/pip install aihf "
+                "(own venv: it pins numpy<2, freqtrade needs numpy 2)",
+        cli=".venv-aihf/bin/python",
+        env_one_of=(("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "DEEPSEEK_API_KEY",
+                     "GOOGLE_API_KEY", "XAI_API_KEY", "MOONSHOT_API_KEY"),
+                    ("FINANCIAL_DATASETS_API_KEY", "X402_WALLET_PRIVATE_KEY")),
+        wired=True,
+        notes="v2 (`aihf`): the desk calls each investor agent's predict() "
+              "through tools/aihf_views.py. Its default model is Anthropic's. "
+              "Fundamentals-driven, so it mostly abstains on crypto tickers.",
     ),
     Repo(
         key="freqtrade", name="freqtrade",
