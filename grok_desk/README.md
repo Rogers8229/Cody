@@ -30,6 +30,18 @@ variable to a placeholder instead (`XAI_API_KEY=proxy-injected python desk.py`):
    thread every 15 seconds; a lock guards the open positions and the ledger file. It also no
    longer divides by zero when a pool's entry liquidity reads $0.
 
+## Settings: aggressive
+
+`config.py` and the Court prompt are looser than the article: smaller pools ($10k, was $40k),
+younger coins (10 min, was 20), more holder concentration (top 10 up to 40%, dev up to 5%),
+up to 5 open positions, wider stop (-25%) and a later first take-profit (+100%). Court now
+also buys "unclear" narratives while buyers lead, and KOL clusters (never paid or bot shilling).
+The article's numbers are kept in the `article:` comments in `config.py`.
+
+Not loosened: mint and freeze authority must be revoked, Rugcheck danger flags still veto
+(except "Low Liquidity" and "Top 10 holders high ownership", which only repeat our own checks),
+the LP must be locked, and the guard still exits when liquidity is pulled.
+
 ## Known limits (not fixed)
 
 - The feed (`token-profiles/latest`) only covers ~20–30 coins whose teams bought a DexScreener profile.

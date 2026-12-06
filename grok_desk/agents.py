@@ -8,7 +8,8 @@ def rug_agent(c, m, hist):
     if c["risk_score"] is None:                   return "no_safety_report"
     if c["mint_open"]:                            return "mint_open: dev can print supply"
     if c["freeze_open"]:                          return "freeze_open: dev can freeze your tokens"
-    if c["danger"]:                               return "danger: " + c["danger"][0]
+    danger = [d for d in c["danger"] if d not in RUG.get("ignore_danger", ())]
+    if danger:                                    return "danger: " + danger[0]
     if c["risk_score"] > RUG["max_risk_score"]:   return f"risk_score {c['risk_score']}"
     if (c["lp_locked_pct"] or 0) < RUG["min_lp_locked_pct"]:
         return f"lp only {c['lp_locked_pct']}% locked/burned: pull risk"
@@ -40,7 +41,7 @@ def liquidity_agent(c, m, hist):
     trades = m["buys_1h"] + m["sells_1h"]
     if trades < LIQ["min_trades_1h"]:             return f"{trades} trades/1h: nobody is here"
     if m["vol_1h"] / m["liq"] > LIQ["max_vol_to_liq_1h"]:
-        return "volume 3x+ liquidity in 1h: churn bots"
+        return f"volume {m['vol_1h'] / m['liq']:.1f}x liquidity in 1h: churn bots"
 
 
 RULE_AGENTS = [rug_agent, sniper_agent, liquidity_agent]

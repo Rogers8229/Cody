@@ -126,3 +126,13 @@ def test_ledger_writes_from_many_threads_stay_whole(tmp_path, monkeypatch):
     rows = list(csv.reader(open(ledger.FILE)))
     assert rows[0] == ledger.COLS and sum(r == ledger.COLS for r in rows) == 1
     assert len(rows) == 1 + 8 * 200 and all(len(r) == len(ledger.COLS) for r in rows)
+
+
+# aggressive settings: Rugcheck flags that repeat our own checks no longer veto; the rest still do
+def test_duplicate_danger_flags_ignored_real_ones_still_veto():
+    from agents import rug_agent
+    c = {"risk_score": 5, "mint_open": False, "freeze_open": False, "lp_locked_pct": 100,
+         "insider_nets": 0, "top10_pct": 20, "creator_pct": 0}
+    assert rug_agent({**c, "danger": ["Low Liquidity", "Top 10 holders high ownership"]}, {}, []) is None
+    assert rug_agent({**c, "danger": ["Low Liquidity", "Creator history of rugged tokens"]}, {}, []) \
+        == "danger: Creator history of rugged tokens"
