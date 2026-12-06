@@ -1,0 +1,58 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "ticket",
+ "type": "object",
+ "required": [
+  "id",
+  "case_id",
+  "lane",
+  "symbol",
+  "approved_qty",
+  "breakout",
+  "stop",
+  "t1",
+  "t2",
+  "invalidation",
+  "expires_at"
+ ],
+ "properties": {
+  "id": {
+   "type": "string"
+  },
+  "case_id": {
+   "type": "string"
+  },
+  "lane": {
+   "enum": [
+    "A",
+    "B"
+   ]
+  },
+  "symbol": {
+   "type": "string"
+  },
+  "approved_qty": {
+   "type": "number",
+   "exclusiveMinimum": 0
+  },
+  "breakout": {
+   "type": "number"
+  },
+  "stop": {
+   "type": "number",
+   "exclusiveMinimum": 0
+  },
+  "t1": {
+   "type": "number"
+  },
+  "t2": {
+   "type": "number"
+  },
+  "invalidation": {
+   "type": "number"
+  },
+  "expires_at": {
+   "type": "string"
+  }
+ }
+}

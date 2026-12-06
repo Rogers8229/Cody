@@ -1,0 +1,42 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "report",
+ "type": "object",
+ "required": [
+  "kind",
+  "generated_at",
+  "label",
+  "numbers",
+  "text"
+ ],
+ "properties": {
+  "kind": {
+   "enum": [
+    "morning",
+    "close",
+    "weekly",
+    "case",
+    "scorecards",
+    "risk_sheet"
+   ]
+  },
+  "generated_at": {
+   "type": "string"
+  },
+  "label": {
+   "enum": [
+    "PAPER",
+    "SHADOW",
+    "BACKTEST",
+    "ESTIMATE",
+    "MIXED-NO-LIVE"
+   ]
+  },
+  "numbers": {
+   "type": "object"
+  },
+  "text": {
+   "type": "string"
+  }
+ }
+}

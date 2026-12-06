@@ -1,0 +1,188 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "intel",
+ "type": "object",
+ "required": [
+  "kind"
+ ],
+ "properties": {
+  "kind": {
+   "enum": [
+    "wallet",
+    "call",
+    "catalyst",
+    "note"
+   ]
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "wallet"
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "address",
+     "label",
+     "months_history",
+     "closed_positions",
+     "realized_pnl_usd",
+     "max_trade_share",
+     "beat_sol",
+     "category",
+     "source"
+    ],
+    "properties": {
+     "address": {
+      "type": "string",
+      "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+     },
+     "months_history": {
+      "type": "number"
+     },
+     "closed_positions": {
+      "type": "integer"
+     },
+     "realized_pnl_usd": {
+      "type": "number"
+     },
+     "max_trade_share": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "beat_sol": {
+      "type": "boolean"
+     },
+     "category": {
+      "enum": [
+       "trader",
+       "exchange",
+       "market_maker",
+       "bridge",
+       "treasury",
+       "insider",
+       "wash_cluster",
+       "unknown"
+      ]
+     },
+     "source": {
+      "type": "string",
+      "minLength": 4
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "call"
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "caller",
+     "token",
+     "call_ts",
+     "source"
+    ],
+    "properties": {
+     "caller": {
+      "type": "string"
+     },
+     "token": {
+      "type": "string"
+     },
+     "call_ts": {
+      "type": "string"
+     },
+     "onchain_price": {
+      "type": "number"
+     },
+     "paid_promo": {
+      "type": "boolean"
+     },
+     "source": {
+      "type": "string",
+      "minLength": 4
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "catalyst"
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "event",
+     "at",
+     "source"
+    ],
+    "properties": {
+     "event": {
+      "enum": [
+       "CPI",
+       "FOMC",
+       "NFP",
+       "UNLOCK",
+       "LISTING",
+       "DELISTING",
+       "SOLANA_INCIDENT",
+       "OTHER"
+      ]
+     },
+     "at": {
+      "type": "string"
+     },
+     "symbol": {
+      "type": "string"
+     },
+     "venue": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string",
+      "minLength": 4
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "note"
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "text",
+     "source"
+    ],
+    "properties": {
+     "text": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 2000
+     },
+     "source": {
+      "type": "string",
+      "minLength": 4
+     }
+    }
+   }
+  }
+ ]
+}

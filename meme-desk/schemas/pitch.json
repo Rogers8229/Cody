@@ -1,0 +1,51 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "pitch",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "case_id",
+  "narrative",
+  "stage",
+  "text",
+  "sources"
+ ],
+ "properties": {
+  "case_id": {
+   "type": "string"
+  },
+  "narrative": {
+   "enum": [
+    "dog",
+    "cat",
+    "frog",
+    "ai_agent",
+    "political",
+    "celebrity",
+    "other"
+   ]
+  },
+  "stage": {
+   "enum": [
+    "early",
+    "rising",
+    "peak",
+    "fading",
+    "dead"
+   ]
+  },
+  "text": {
+   "type": "string",
+   "minLength": 20,
+   "maxLength": 3000
+  },
+  "sources": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "string",
+    "minLength": 4
+   }
+  }
+ }
+}

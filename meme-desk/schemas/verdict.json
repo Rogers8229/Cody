@@ -1,0 +1,40 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "verdict",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "case_id",
+  "decision",
+  "reason",
+  "confirmed_posts"
+ ],
+ "properties": {
+  "case_id": {
+   "type": "string"
+  },
+  "decision": {
+   "enum": [
+    "approve",
+    "reject"
+   ]
+  },
+  "reason": {
+   "type": "string",
+   "minLength": 5,
+   "maxLength": 2000
+  },
+  "confirmed_posts": {
+   "type": "array",
+   "items": {
+    "enum": [
+     "INSPECTOR",
+     "PARANOID",
+     "QUANT",
+     "RISK"
+    ]
+   },
+   "uniqueItems": true
+  }
+ }
+}

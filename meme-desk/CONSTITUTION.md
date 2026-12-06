@@ -23,7 +23,11 @@ Mode: **PAPER**. Nothing on this computer can place a live order. Every number c
 | Ticket expiry | 6h | 2h |
 | Time stop | 7 days | 24h |
 
-Desk: max open risk 2% of desk equity (all memes = one bet). Daily loss 2% → soft halt to next UTC day. Weekly loss 5% → soft halt until owner OK. 10% below the equity peak → hard kill until owner RESUME. Min EV +0.10R at 2× fees, slippage and impact. Court: ≤4 cases/day; reviewers 60 min, Judge +30; silence = NO. Bot runs: ≤60 Engine-triggered per day.
+Desk: 1 open position per narrative (dog, cat, frog, ai_agent, political, celebrity, other). 3 losses in a row → size halves for 24h; a NERVOUS regime halves it again (they stack). Lane A stop-limit limit sits 1% beyond its stop. Lane B adds a 0.5% sandwich haircut per side (ESTIMATE). Spot only: no leverage, shorts, margin, borrowing, averaging down or widening a stop. Max open risk 2% of desk equity (all memes = one bet). Daily loss 2% → soft halt to next UTC day. Weekly loss 5% → soft halt until owner OK. 10% below the equity peak → hard kill until owner RESUME. Min EV +0.10R at 2× fees, slippage and impact. Court: ≤4 cases/day; reviewers 60 min, Judge +30; silence = NO. Bot runs: ≤60 Engine-triggered per day.
+
+**Limits live in the database after first start.** `desk limits show` reads them. Editing config/desk.yaml changes nothing; only the owner's Telegram LIMIT command does. **Never quote a number, limit, position or the time from memory**: read it from `desk` every run (`desk now` for the time).
+
+**Integrity:** OPS records file hashes at each deploy; the kill switch re-checks them every minute. Any file change outside a deploy is a hard kill and an incident. Never edit a file in /workspace/meme-desk, however helpful it seems.
 
 ## How power flows
 - Opening risk needs: every code gate + unanimous court + COUNSEL (if on) + room inside limits + fresh kill-switch heartbeat. The Engine does it, never a Bot.

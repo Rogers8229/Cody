@@ -1,0 +1,3461 @@
+{
+ "label": "BACKTEST",
+ "symbols": [
+  "DOGE/USD",
+  "SHIB/USD",
+  "PEPE/USD",
+  "TRUMP/USD",
+  "BONK/USD",
+  "WIF/USD"
+ ],
+ "half_spreads": {
+  "DOGE/USD": 0.00162,
+  "SHIB/USD": 0.00166,
+  "PEPE/USD": 0.00161,
+  "TRUMP/USD": 0.00145,
+  "BONK/USD": 0.00287,
+  "WIF/USD": 0.00166
+ },
+ "fee_per_side": 0.0025,
+ "windows": 15,
+ "train_days": 180,
+ "test_days": 60,
+ "missing": "delisted meme coins (Alpaca serves listed coins only); BONK/WIF history starts 2026-02, PEPE/TRUMP 2025-01 on Alpaca",
+ "results": [
+  {
+   "setup": "breakout_retest",
+   "version": "1",
+   "regime_rule": "none",
+   "label": "BACKTEST",
+   "x1": {
+    "n": 235,
+    "win": 0.319,
+    "pf": 0.689,
+    "ev_r": -0.272,
+    "median_r": -1.187,
+    "worst_r": -1.974,
+    "mae_med": -1.054,
+    "mfe_med": 0.722,
+    "windows": 15,
+    "beat_hold_windows": 7
+   },
+   "x2": {
+    "n": 223,
+    "win": 0.314,
+    "pf": 0.473,
+    "ev_r": -0.563,
+    "median_r": -1.398,
+    "worst_r": -2.598,
+    "mae_med": -1.049,
+    "mfe_med": 0.65,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "per_window": [
+    {
+     "test_from": "2024-05-29",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 4,
+     "ret": -0.0242,
+     "dd": 0.0242,
+     "hold_coins_ret": -0.2952,
+     "hold_sol_ret": null,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-07-28",
+     "params": {
+      "lookback": 20,
+      "vol_mult": 2.5
+     },
+     "n": 8,
+     "ret": -0.0543,
+     "dd": 0.0543,
+     "hold_coins_ret": -0.138,
+     "hold_sol_ret": -0.0626,
+     "beat_both": true
+    },
+    {
+     "test_from": "2024-09-26",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 8,
+     "ret": 0.0143,
+     "dd": 0.0089,
+     "hold_coins_ret": 1.8608,
+     "hold_sol_ret": 0.719,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-11-25",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 11,
+     "ret": -0.013,
+     "dd": 0.0282,
+     "hold_coins_ret": -0.1816,
+     "hold_sol_ret": 0.0065,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-01-24",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 9,
+     "ret": -0.03,
+     "dd": 0.045,
+     "hold_coins_ret": -0.448,
+     "hold_sol_ret": -0.4422,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-03-25",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 6,
+     "ret": -0.018,
+     "dd": 0.0216,
+     "hold_coins_ret": 0.2547,
+     "hold_sol_ret": 0.225,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-05-24",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 19,
+     "ret": -0.0546,
+     "dd": 0.0596,
+     "hold_coins_ret": 0.0506,
+     "hold_sol_ret": 0.1905,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-07-23",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 16,
+     "ret": -0.028,
+     "dd": 0.036,
+     "hold_coins_ret": -0.1526,
+     "hold_sol_ret": 0.1715,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-09-21",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 14,
+     "ret": -0.0679,
+     "dd": 0.0679,
+     "hold_coins_ret": -0.3777,
+     "hold_sol_ret": -0.4312,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-11-20",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 15,
+     "ret": -0.0704,
+     "dd": 0.0772,
+     "hold_coins_ret": -0.0784,
+     "hold_sol_ret": 0.0016,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-01-19",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 12,
+     "ret": -0.0195,
+     "dd": 0.0334,
+     "hold_coins_ret": -0.2483,
+     "hold_sol_ret": -0.3351,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-03-20",
+     "params": {
+      "lookback": 20,
+      "vol_mult": 2.5
+     },
+     "n": 29,
+     "ret": -0.1349,
+     "dd": 0.1349,
+     "hold_coins_ret": -0.0153,
+     "hold_sol_ret": -0.0461,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-05-19",
+     "params": {
+      "lookback": 20,
+      "vol_mult": 2.5
+     },
+     "n": 22,
+     "ret": -0.0331,
+     "dd": 0.0622,
+     "hold_coins_ret": -0.2999,
+     "hold_sol_ret": -0.1251,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-07-18",
+     "params": {
+      "lookback": 20,
+      "vol_mult": 2.5
+     },
+     "n": 31,
+     "ret": -0.0129,
+     "dd": 0.0567,
+     "hold_coins_ret": 0.1153,
+     "hold_sol_ret": 0.2906,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-09-16",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 19,
+     "ret": -0.0664,
+     "dd": 0.0752,
+     "hold_coins_ret": -0.2042,
+     "hold_sol_ret": -0.2762,
+     "beat_both": true
+    }
+   ],
+   "mc_worst5_dd": 0.4934,
+   "random_start_pf": {
+    "min": 0.0,
+    "median": 0.5345,
+    "max": 0.716
+   },
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.473 <= 1.3",
+    "EV -0.563R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ]
+  },
+  {
+   "setup": "breakout_retest",
+   "version": "1",
+   "regime_rule": "freefall",
+   "label": "BACKTEST",
+   "x1": {
+    "n": 239,
+    "win": 0.318,
+    "pf": 0.683,
+    "ev_r": -0.277,
+    "median_r": -1.202,
+    "worst_r": -1.974,
+    "mae_med": -1.054,
+    "mfe_med": 0.767,
+    "windows": 15,
+    "beat_hold_windows": 7
+   },
+   "x2": {
+    "n": 227,
+    "win": 0.313,
+    "pf": 0.468,
+    "ev_r": -0.568,
+    "median_r": -1.399,
+    "worst_r": -2.598,
+    "mae_med": -1.048,
+    "mfe_med": 0.653,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "per_window": [
+    {
+     "test_from": "2024-05-29",
+     "params": {
+      "lookback": 20,
+      "vol_mult": 2.5
+     },
+     "n": 8,
+     "ret": -0.0406,
+     "dd": 0.0406,
+     "hold_coins_ret": -0.2952,
+     "hold_sol_ret": null,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-07-28",
+     "params": {
+      "lookback": 20,
+      "vol_mult": 2.5
+     },
+     "n": 8,
+     "ret": -0.0543,
+     "dd": 0.0543,
+     "hold_coins_ret": -0.138,
+     "hold_sol_ret": -0.0626,
+     "beat_both": true
+    },
+    {
+     "test_from": "2024-09-26",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 8,
+     "ret": 0.0143,
+     "dd": 0.0089,
+     "hold_coins_ret": 1.8608,
+     "hold_sol_ret": 0.719,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-11-25",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 11,
+     "ret": -0.013,
+     "dd": 0.0282,
+     "hold_coins_ret": -0.1816,
+     "hold_sol_ret": 0.0065,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-01-24",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 9,
+     "ret": -0.03,
+     "dd": 0.045,
+     "hold_coins_ret": -0.448,
+     "hold_sol_ret": -0.4422,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-03-25",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 6,
+     "ret": -0.018,
+     "dd": 0.0216,
+     "hold_coins_ret": 0.2547,
+     "hold_sol_ret": 0.225,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-05-24",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 19,
+     "ret": -0.0546,
+     "dd": 0.0596,
+     "hold_coins_ret": 0.0506,
+     "hold_sol_ret": 0.1905,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-07-23",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 16,
+     "ret": -0.028,
+     "dd": 0.036,
+     "hold_coins_ret": -0.1526,
+     "hold_sol_ret": 0.1715,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-09-21",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 14,
+     "ret": -0.0679,
+     "dd": 0.0679,
+     "hold_coins_ret": -0.3777,
+     "hold_sol_ret": -0.4312,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-11-20",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 15,
+     "ret": -0.0704,
+     "dd": 0.0772,
+     "hold_coins_ret": -0.0784,
+     "hold_sol_ret": 0.0016,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-01-19",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 12,
+     "ret": -0.0195,
+     "dd": 0.0334,
+     "hold_coins_ret": -0.2483,
+     "hold_sol_ret": -0.3351,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-03-20",
+     "params": {
+      "lookback": 20,
+      "vol_mult": 2.5
+     },
+     "n": 29,
+     "ret": -0.1349,
+     "dd": 0.1349,
+     "hold_coins_ret": -0.0153,
+     "hold_sol_ret": -0.0461,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-05-19",
+     "params": {
+      "lookback": 20,
+      "vol_mult": 2.5
+     },
+     "n": 22,
+     "ret": -0.0331,
+     "dd": 0.0622,
+     "hold_coins_ret": -0.2999,
+     "hold_sol_ret": -0.1251,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-07-18",
+     "params": {
+      "lookback": 20,
+      "vol_mult": 2.5
+     },
+     "n": 31,
+     "ret": -0.0129,
+     "dd": 0.0567,
+     "hold_coins_ret": 0.1153,
+     "hold_sol_ret": 0.2906,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-09-16",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 19,
+     "ret": -0.0664,
+     "dd": 0.0752,
+     "hold_coins_ret": -0.2042,
+     "hold_sol_ret": -0.2762,
+     "beat_both": true
+    }
+   ],
+   "mc_worst5_dd": 0.5024,
+   "random_start_pf": {
+    "min": 0.236,
+    "median": 0.479,
+    "max": 0.689
+   },
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.468 <= 1.3",
+    "EV -0.568R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ]
+  },
+  {
+   "setup": "breakout_retest",
+   "version": "1",
+   "regime_rule": "nervous_half",
+   "label": "BACKTEST",
+   "x1": {
+    "n": 233,
+    "win": 0.313,
+    "pf": 0.61,
+    "ev_r": -0.301,
+    "median_r": -0.772,
+    "worst_r": -1.974,
+    "mae_med": -1.055,
+    "mfe_med": 0.818,
+    "windows": 15,
+    "beat_hold_windows": 7
+   },
+   "x2": {
+    "n": 221,
+    "win": 0.308,
+    "pf": 0.415,
+    "ev_r": -0.549,
+    "median_r": -0.907,
+    "worst_r": -2.598,
+    "mae_med": -1.061,
+    "mfe_med": 0.714,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "per_window": [
+    {
+     "test_from": "2024-05-29",
+     "params": {
+      "lookback": 20,
+      "vol_mult": 2.5
+     },
+     "n": 8,
+     "ret": -0.0313,
+     "dd": 0.0313,
+     "hold_coins_ret": -0.2952,
+     "hold_sol_ret": null,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-07-28",
+     "params": {
+      "lookback": 20,
+      "vol_mult": 2.5
+     },
+     "n": 8,
+     "ret": -0.0507,
+     "dd": 0.0507,
+     "hold_coins_ret": -0.138,
+     "hold_sol_ret": -0.0626,
+     "beat_both": true
+    },
+    {
+     "test_from": "2024-09-26",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 8,
+     "ret": 0.0033,
+     "dd": 0.0065,
+     "hold_coins_ret": 1.8608,
+     "hold_sol_ret": 0.719,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-11-25",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 11,
+     "ret": -0.0102,
+     "dd": 0.0266,
+     "hold_coins_ret": -0.1816,
+     "hold_sol_ret": 0.0065,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-01-24",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 9,
+     "ret": -0.0302,
+     "dd": 0.0378,
+     "hold_coins_ret": -0.448,
+     "hold_sol_ret": -0.4422,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-03-25",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 6,
+     "ret": -0.015,
+     "dd": 0.021,
+     "hold_coins_ret": 0.2547,
+     "hold_sol_ret": 0.225,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-05-24",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 19,
+     "ret": -0.0491,
+     "dd": 0.0521,
+     "hold_coins_ret": 0.0506,
+     "hold_sol_ret": 0.1905,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-07-23",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 16,
+     "ret": -0.0191,
+     "dd": 0.0272,
+     "hold_coins_ret": -0.1526,
+     "hold_sol_ret": 0.1715,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-09-21",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 14,
+     "ret": -0.0617,
+     "dd": 0.0646,
+     "hold_coins_ret": -0.3777,
+     "hold_sol_ret": -0.4312,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-11-20",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 15,
+     "ret": -0.0663,
+     "dd": 0.0731,
+     "hold_coins_ret": -0.0784,
+     "hold_sol_ret": 0.0016,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-01-19",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 12,
+     "ret": -0.0088,
+     "dd": 0.027,
+     "hold_coins_ret": -0.2483,
+     "hold_sol_ret": -0.3351,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-03-20",
+     "params": {
+      "lookback": 20,
+      "vol_mult": 2.5
+     },
+     "n": 29,
+     "ret": -0.1188,
+     "dd": 0.1188,
+     "hold_coins_ret": -0.0153,
+     "hold_sol_ret": -0.0461,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-05-19",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 16,
+     "ret": -0.0426,
+     "dd": 0.0426,
+     "hold_coins_ret": -0.2999,
+     "hold_sol_ret": -0.1251,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-07-18",
+     "params": {
+      "lookback": 20,
+      "vol_mult": 2.5
+     },
+     "n": 31,
+     "ret": -0.0405,
+     "dd": 0.0555,
+     "hold_coins_ret": 0.1153,
+     "hold_sol_ret": 0.2906,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-09-16",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 19,
+     "ret": -0.0523,
+     "dd": 0.0612,
+     "hold_coins_ret": -0.2042,
+     "hold_sol_ret": -0.2762,
+     "beat_both": true
+    }
+   ],
+   "mc_worst5_dd": 0.4757,
+   "random_start_pf": {
+    "min": 0.346,
+    "median": 0.433,
+    "max": 0.609
+   },
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.415 <= 1.3",
+    "EV -0.549R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ]
+  },
+  {
+   "setup": "breakout_retest",
+   "version": "1",
+   "regime_rule": "sma30",
+   "label": "BACKTEST",
+   "x1": {
+    "n": 144,
+    "win": 0.375,
+    "pf": 0.903,
+    "ev_r": -0.076,
+    "median_r": -1.104,
+    "worst_r": -1.936,
+    "mae_med": -1.007,
+    "mfe_med": 1.178,
+    "windows": 15,
+    "beat_hold_windows": 7
+   },
+   "x2": {
+    "n": 138,
+    "win": 0.355,
+    "pf": 0.58,
+    "ev_r": -0.414,
+    "median_r": -1.246,
+    "worst_r": -2.522,
+    "mae_med": -1.011,
+    "mfe_med": 1.06,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "per_window": [
+    {
+     "test_from": "2024-05-29",
+     "params": {
+      "lookback": 20,
+      "vol_mult": 2.5
+     },
+     "n": 6,
+     "ret": -0.0259,
+     "dd": 0.0259,
+     "hold_coins_ret": -0.2952,
+     "hold_sol_ret": null,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-07-28",
+     "params": {
+      "lookback": 20,
+      "vol_mult": 2.5
+     },
+     "n": 2,
+     "ret": -0.0036,
+     "dd": 0.0084,
+     "hold_coins_ret": -0.138,
+     "hold_sol_ret": -0.0626,
+     "beat_both": true
+    },
+    {
+     "test_from": "2024-09-26",
+     "params": {
+      "lookback": 20,
+      "vol_mult": 2.0
+     },
+     "n": 9,
+     "ret": 0.0244,
+     "dd": 0.0089,
+     "hold_coins_ret": 1.8608,
+     "hold_sol_ret": 0.719,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-11-25",
+     "params": {
+      "lookback": 20,
+      "vol_mult": 2.0
+     },
+     "n": 10,
+     "ret": -0.001,
+     "dd": 0.0241,
+     "hold_coins_ret": -0.1816,
+     "hold_sol_ret": 0.0065,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-01-24",
+     "params": {
+      "lookback": 20,
+      "vol_mult": 2.5
+     },
+     "n": 2,
+     "ret": 0.0157,
+     "dd": 0.0,
+     "hold_coins_ret": -0.448,
+     "hold_sol_ret": -0.4422,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-03-25",
+     "params": {
+      "lookback": 20,
+      "vol_mult": 2.5
+     },
+     "n": 8,
+     "ret": -0.0165,
+     "dd": 0.0274,
+     "hold_coins_ret": 0.2547,
+     "hold_sol_ret": 0.225,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-05-24",
+     "params": {
+      "lookback": 20,
+      "vol_mult": 2.0
+     },
+     "n": 21,
+     "ret": -0.073,
+     "dd": 0.073,
+     "hold_coins_ret": 0.0506,
+     "hold_sol_ret": 0.1905,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-07-23",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 6,
+     "ret": -0.0285,
+     "dd": 0.0309,
+     "hold_coins_ret": -0.1526,
+     "hold_sol_ret": 0.1715,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-09-21",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 3,
+     "ret": -0.0092,
+     "dd": 0.0168,
+     "hold_coins_ret": -0.3777,
+     "hold_sol_ret": -0.4312,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-11-20",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 5,
+     "ret": -0.013,
+     "dd": 0.0202,
+     "hold_coins_ret": -0.0784,
+     "hold_sol_ret": 0.0016,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-01-19",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 8,
+     "ret": -0.0213,
+     "dd": 0.0334,
+     "hold_coins_ret": -0.2483,
+     "hold_sol_ret": -0.3351,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-03-20",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 22,
+     "ret": -0.0898,
+     "dd": 0.0898,
+     "hold_coins_ret": -0.0153,
+     "hold_sol_ret": -0.0461,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-05-19",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 3,
+     "ret": -0.0074,
+     "dd": 0.0074,
+     "hold_coins_ret": -0.2999,
+     "hold_sol_ret": -0.1251,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-07-18",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 23,
+     "ret": 0.0158,
+     "dd": 0.0542,
+     "hold_coins_ret": 0.1153,
+     "hold_sol_ret": 0.2906,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-09-16",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 10,
+     "ret": -0.0472,
+     "dd": 0.0578,
+     "hold_coins_ret": -0.2042,
+     "hold_sol_ret": -0.2762,
+     "beat_both": true
+    }
+   ],
+   "mc_worst5_dd": 0.2928,
+   "random_start_pf": {
+    "min": 0.205,
+    "median": 0.5465,
+    "max": 0.689
+   },
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.58 <= 1.3",
+    "EV -0.414R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ]
+  },
+  {
+   "setup": "breakout_retest",
+   "version": "1",
+   "regime_rule": "all",
+   "label": "BACKTEST",
+   "x1": {
+    "n": 144,
+    "win": 0.375,
+    "pf": 0.816,
+    "ev_r": -0.129,
+    "median_r": -0.712,
+    "worst_r": -1.936,
+    "mae_med": -1.007,
+    "mfe_med": 1.178,
+    "windows": 15,
+    "beat_hold_windows": 7
+   },
+   "x2": {
+    "n": 138,
+    "win": 0.348,
+    "pf": 0.503,
+    "ev_r": -0.438,
+    "median_r": -0.9,
+    "worst_r": -2.522,
+    "mae_med": -1.017,
+    "mfe_med": 1.047,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "per_window": [
+    {
+     "test_from": "2024-05-29",
+     "params": {
+      "lookback": 20,
+      "vol_mult": 2.5
+     },
+     "n": 6,
+     "ret": -0.0203,
+     "dd": 0.0203,
+     "hold_coins_ret": -0.2952,
+     "hold_sol_ret": null,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-07-28",
+     "params": {
+      "lookback": 20,
+      "vol_mult": 2.5
+     },
+     "n": 2,
+     "ret": -0.0036,
+     "dd": 0.0084,
+     "hold_coins_ret": -0.138,
+     "hold_sol_ret": -0.0626,
+     "beat_both": true
+    },
+    {
+     "test_from": "2024-09-26",
+     "params": {
+      "lookback": 20,
+      "vol_mult": 2.0
+     },
+     "n": 9,
+     "ret": 0.0072,
+     "dd": 0.0112,
+     "hold_coins_ret": 1.8608,
+     "hold_sol_ret": 0.719,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-11-25",
+     "params": {
+      "lookback": 20,
+      "vol_mult": 2.0
+     },
+     "n": 10,
+     "ret": 0.0021,
+     "dd": 0.0177,
+     "hold_coins_ret": -0.1816,
+     "hold_sol_ret": 0.0065,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-01-24",
+     "params": {
+      "lookback": 20,
+      "vol_mult": 2.0
+     },
+     "n": 2,
+     "ret": 0.0078,
+     "dd": 0.0,
+     "hold_coins_ret": -0.448,
+     "hold_sol_ret": -0.4422,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-03-25",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 6,
+     "ret": -0.015,
+     "dd": 0.021,
+     "hold_coins_ret": 0.2547,
+     "hold_sol_ret": 0.225,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-05-24",
+     "params": {
+      "lookback": 20,
+      "vol_mult": 2.0
+     },
+     "n": 21,
+     "ret": -0.0709,
+     "dd": 0.0709,
+     "hold_coins_ret": 0.0506,
+     "hold_sol_ret": 0.1905,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-07-23",
+     "params": {
+      "lookback": 20,
+      "vol_mult": 2.0
+     },
+     "n": 8,
+     "ret": -0.0371,
+     "dd": 0.0395,
+     "hold_coins_ret": -0.1526,
+     "hold_sol_ret": 0.1715,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-09-21",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 3,
+     "ret": -0.0048,
+     "dd": 0.0123,
+     "hold_coins_ret": -0.3777,
+     "hold_sol_ret": -0.4312,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-11-20",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 5,
+     "ret": -0.013,
+     "dd": 0.0202,
+     "hold_coins_ret": -0.0784,
+     "hold_sol_ret": 0.0016,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-01-19",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 8,
+     "ret": -0.0149,
+     "dd": 0.027,
+     "hold_coins_ret": -0.2483,
+     "hold_sol_ret": -0.3351,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-03-20",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 22,
+     "ret": -0.0777,
+     "dd": 0.0777,
+     "hold_coins_ret": -0.0153,
+     "hold_sol_ret": -0.0461,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-05-19",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 3,
+     "ret": -0.0074,
+     "dd": 0.0074,
+     "hold_coins_ret": -0.2999,
+     "hold_sol_ret": -0.1251,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-07-18",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 23,
+     "ret": -0.0075,
+     "dd": 0.0485,
+     "hold_coins_ret": 0.1153,
+     "hold_sol_ret": 0.2906,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-09-16",
+     "params": {
+      "lookback": 30,
+      "vol_mult": 2.5
+     },
+     "n": 10,
+     "ret": -0.0424,
+     "dd": 0.0531,
+     "hold_coins_ret": -0.2042,
+     "hold_sol_ret": -0.2762,
+     "beat_both": true
+    }
+   ],
+   "mc_worst5_dd": 0.2927,
+   "random_start_pf": {
+    "min": 0.178,
+    "median": 0.481,
+    "max": 0.624
+   },
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.503 <= 1.3",
+    "EV -0.438R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ]
+  },
+  {
+   "setup": "squeeze_expansion",
+   "version": "1",
+   "regime_rule": "none",
+   "label": "BACKTEST",
+   "x1": {
+    "n": 151,
+    "win": 0.298,
+    "pf": 0.559,
+    "ev_r": -0.421,
+    "median_r": -1.292,
+    "worst_r": -1.881,
+    "mae_med": -1.131,
+    "mfe_med": 0.766,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "x2": {
+    "n": 150,
+    "win": 0.293,
+    "pf": 0.355,
+    "ev_r": -0.762,
+    "median_r": -1.548,
+    "worst_r": -2.449,
+    "mae_med": -1.122,
+    "mfe_med": 0.619,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "per_window": [
+    {
+     "test_from": "2024-05-29",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 5,
+     "ret": -0.0441,
+     "dd": 0.0441,
+     "hold_coins_ret": -0.2952,
+     "hold_sol_ret": null,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-07-28",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 9,
+     "ret": -0.0493,
+     "dd": 0.0528,
+     "hold_coins_ret": -0.138,
+     "hold_sol_ret": -0.0626,
+     "beat_both": true
+    },
+    {
+     "test_from": "2024-09-26",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 7,
+     "ret": 0.0224,
+     "dd": 0.0167,
+     "hold_coins_ret": 1.8608,
+     "hold_sol_ret": 0.719,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-11-25",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 3,
+     "ret": -0.0235,
+     "dd": 0.0235,
+     "hold_coins_ret": -0.1816,
+     "hold_sol_ret": 0.0065,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-01-24",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 3,
+     "ret": -0.0303,
+     "dd": 0.0303,
+     "hold_coins_ret": -0.448,
+     "hold_sol_ret": -0.4422,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-03-25",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 12,
+     "ret": 0.0249,
+     "dd": 0.0285,
+     "hold_coins_ret": 0.2547,
+     "hold_sol_ret": 0.225,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-05-24",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 23,
+     "ret": -0.0651,
+     "dd": 0.0819,
+     "hold_coins_ret": 0.0506,
+     "hold_sol_ret": 0.1905,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-07-23",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 4,
+     "ret": -0.0186,
+     "dd": 0.0273,
+     "hold_coins_ret": -0.1526,
+     "hold_sol_ret": 0.1715,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-09-21",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 8,
+     "ret": -0.0585,
+     "dd": 0.0585,
+     "hold_coins_ret": -0.3777,
+     "hold_sol_ret": -0.4312,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-11-20",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 5,
+     "ret": -0.0317,
+     "dd": 0.0317,
+     "hold_coins_ret": -0.0784,
+     "hold_sol_ret": 0.0016,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-01-19",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 5,
+     "ret": -0.0261,
+     "dd": 0.0261,
+     "hold_coins_ret": -0.2483,
+     "hold_sol_ret": -0.3351,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-03-20",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 26,
+     "ret": -0.1151,
+     "dd": 0.1183,
+     "hold_coins_ret": -0.0153,
+     "hold_sol_ret": -0.0461,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-05-19",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 9,
+     "ret": -0.0692,
+     "dd": 0.0692,
+     "hold_coins_ret": -0.2999,
+     "hold_sol_ret": -0.1251,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-07-18",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 13,
+     "ret": -0.0819,
+     "dd": 0.087,
+     "hold_coins_ret": 0.1153,
+     "hold_sol_ret": 0.2906,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-09-16",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 18,
+     "ret": 0.011,
+     "dd": 0.033,
+     "hold_coins_ret": -0.2042,
+     "hold_sol_ret": -0.2762,
+     "beat_both": true
+    }
+   ],
+   "mc_worst5_dd": 0.4557,
+   "random_start_pf": {
+    "min": 0.254,
+    "median": 0.3665,
+    "max": 3.257
+   },
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.355 <= 1.3",
+    "EV -0.762R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ]
+  },
+  {
+   "setup": "squeeze_expansion",
+   "version": "1",
+   "regime_rule": "freefall",
+   "label": "BACKTEST",
+   "x1": {
+    "n": 151,
+    "win": 0.298,
+    "pf": 0.559,
+    "ev_r": -0.421,
+    "median_r": -1.292,
+    "worst_r": -1.881,
+    "mae_med": -1.131,
+    "mfe_med": 0.766,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "x2": {
+    "n": 150,
+    "win": 0.293,
+    "pf": 0.355,
+    "ev_r": -0.762,
+    "median_r": -1.548,
+    "worst_r": -2.449,
+    "mae_med": -1.122,
+    "mfe_med": 0.619,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "per_window": [
+    {
+     "test_from": "2024-05-29",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 5,
+     "ret": -0.0441,
+     "dd": 0.0441,
+     "hold_coins_ret": -0.2952,
+     "hold_sol_ret": null,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-07-28",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 9,
+     "ret": -0.0493,
+     "dd": 0.0528,
+     "hold_coins_ret": -0.138,
+     "hold_sol_ret": -0.0626,
+     "beat_both": true
+    },
+    {
+     "test_from": "2024-09-26",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 7,
+     "ret": 0.0224,
+     "dd": 0.0167,
+     "hold_coins_ret": 1.8608,
+     "hold_sol_ret": 0.719,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-11-25",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 3,
+     "ret": -0.0235,
+     "dd": 0.0235,
+     "hold_coins_ret": -0.1816,
+     "hold_sol_ret": 0.0065,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-01-24",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 3,
+     "ret": -0.0303,
+     "dd": 0.0303,
+     "hold_coins_ret": -0.448,
+     "hold_sol_ret": -0.4422,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-03-25",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 12,
+     "ret": 0.0249,
+     "dd": 0.0285,
+     "hold_coins_ret": 0.2547,
+     "hold_sol_ret": 0.225,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-05-24",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 23,
+     "ret": -0.0651,
+     "dd": 0.0819,
+     "hold_coins_ret": 0.0506,
+     "hold_sol_ret": 0.1905,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-07-23",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 4,
+     "ret": -0.0186,
+     "dd": 0.0273,
+     "hold_coins_ret": -0.1526,
+     "hold_sol_ret": 0.1715,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-09-21",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 8,
+     "ret": -0.0585,
+     "dd": 0.0585,
+     "hold_coins_ret": -0.3777,
+     "hold_sol_ret": -0.4312,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-11-20",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 5,
+     "ret": -0.0317,
+     "dd": 0.0317,
+     "hold_coins_ret": -0.0784,
+     "hold_sol_ret": 0.0016,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-01-19",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 5,
+     "ret": -0.0261,
+     "dd": 0.0261,
+     "hold_coins_ret": -0.2483,
+     "hold_sol_ret": -0.3351,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-03-20",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 26,
+     "ret": -0.1151,
+     "dd": 0.1183,
+     "hold_coins_ret": -0.0153,
+     "hold_sol_ret": -0.0461,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-05-19",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 9,
+     "ret": -0.0692,
+     "dd": 0.0692,
+     "hold_coins_ret": -0.2999,
+     "hold_sol_ret": -0.1251,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-07-18",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 13,
+     "ret": -0.0819,
+     "dd": 0.087,
+     "hold_coins_ret": 0.1153,
+     "hold_sol_ret": 0.2906,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-09-16",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 18,
+     "ret": 0.011,
+     "dd": 0.033,
+     "hold_coins_ret": -0.2042,
+     "hold_sol_ret": -0.2762,
+     "beat_both": true
+    }
+   ],
+   "mc_worst5_dd": 0.4548,
+   "random_start_pf": {
+    "min": 0.25,
+    "median": 0.3665,
+    "max": 2.496
+   },
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.355 <= 1.3",
+    "EV -0.762R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ]
+  },
+  {
+   "setup": "squeeze_expansion",
+   "version": "1",
+   "regime_rule": "nervous_half",
+   "label": "BACKTEST",
+   "x1": {
+    "n": 160,
+    "win": 0.287,
+    "pf": 0.49,
+    "ev_r": -0.46,
+    "median_r": -1.211,
+    "worst_r": -1.881,
+    "mae_med": -1.139,
+    "mfe_med": 0.751,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "x2": {
+    "n": 154,
+    "win": 0.286,
+    "pf": 0.306,
+    "ev_r": -0.767,
+    "median_r": -1.411,
+    "worst_r": -2.449,
+    "mae_med": -1.12,
+    "mfe_med": 0.606,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "per_window": [
+    {
+     "test_from": "2024-05-29",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 5,
+     "ret": -0.0441,
+     "dd": 0.0441,
+     "hold_coins_ret": -0.2952,
+     "hold_sol_ret": null,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-07-28",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 9,
+     "ret": -0.0459,
+     "dd": 0.0459,
+     "hold_coins_ret": -0.138,
+     "hold_sol_ret": -0.0626,
+     "beat_both": true
+    },
+    {
+     "test_from": "2024-09-26",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 7,
+     "ret": 0.0129,
+     "dd": 0.0167,
+     "hold_coins_ret": 1.8608,
+     "hold_sol_ret": 0.719,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-11-25",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 3,
+     "ret": -0.0235,
+     "dd": 0.0235,
+     "hold_coins_ret": -0.1816,
+     "hold_sol_ret": 0.0065,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-01-24",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 3,
+     "ret": -0.0303,
+     "dd": 0.0303,
+     "hold_coins_ret": -0.448,
+     "hold_sol_ret": -0.4422,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-03-25",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 16,
+     "ret": -0.0156,
+     "dd": 0.0545,
+     "hold_coins_ret": 0.2547,
+     "hold_sol_ret": 0.225,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-05-24",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 23,
+     "ret": -0.0718,
+     "dd": 0.0828,
+     "hold_coins_ret": 0.0506,
+     "hold_sol_ret": 0.1905,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-07-23",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 4,
+     "ret": -0.0186,
+     "dd": 0.0273,
+     "hold_coins_ret": -0.1526,
+     "hold_sol_ret": 0.1715,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-09-21",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 8,
+     "ret": -0.0488,
+     "dd": 0.0488,
+     "hold_coins_ret": -0.3777,
+     "hold_sol_ret": -0.4312,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-11-20",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 5,
+     "ret": -0.0317,
+     "dd": 0.0317,
+     "hold_coins_ret": -0.0784,
+     "hold_sol_ret": 0.0016,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-01-19",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 5,
+     "ret": -0.0203,
+     "dd": 0.0203,
+     "hold_coins_ret": -0.2483,
+     "hold_sol_ret": -0.3351,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-03-20",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 26,
+     "ret": -0.0998,
+     "dd": 0.1031,
+     "hold_coins_ret": -0.0153,
+     "hold_sol_ret": -0.0461,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-05-19",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 9,
+     "ret": -0.0692,
+     "dd": 0.0692,
+     "hold_coins_ret": -0.2999,
+     "hold_sol_ret": -0.1251,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-07-18",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 13,
+     "ret": -0.0751,
+     "dd": 0.0803,
+     "hold_coins_ret": 0.1153,
+     "hold_sol_ret": 0.2906,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-09-16",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 18,
+     "ret": 0.0054,
+     "dd": 0.03,
+     "hold_coins_ret": -0.2042,
+     "hold_sol_ret": -0.2762,
+     "beat_both": true
+    }
+   ],
+   "mc_worst5_dd": 0.4619,
+   "random_start_pf": {
+    "min": 0.257,
+    "median": 0.321,
+    "max": 2.496
+   },
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.306 <= 1.3",
+    "EV -0.767R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ]
+  },
+  {
+   "setup": "squeeze_expansion",
+   "version": "1",
+   "regime_rule": "sma30",
+   "label": "BACKTEST",
+   "x1": {
+    "n": 97,
+    "win": 0.34,
+    "pf": 0.69,
+    "ev_r": -0.274,
+    "median_r": -1.239,
+    "worst_r": -1.85,
+    "mae_med": -1.08,
+    "mfe_med": 1.046,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "x2": {
+    "n": 106,
+    "win": 0.311,
+    "pf": 0.39,
+    "ev_r": -0.685,
+    "median_r": -1.476,
+    "worst_r": -2.401,
+    "mae_med": -1.087,
+    "mfe_med": 0.65,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "per_window": [
+    {
+     "test_from": "2024-05-29",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 3,
+     "ret": -0.0276,
+     "dd": 0.0276,
+     "hold_coins_ret": -0.2952,
+     "hold_sol_ret": null,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-07-28",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 2,
+     "ret": -0.0086,
+     "dd": 0.0086,
+     "hold_coins_ret": -0.138,
+     "hold_sol_ret": -0.0626,
+     "beat_both": true
+    },
+    {
+     "test_from": "2024-09-26",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 6,
+     "ret": 0.0166,
+     "dd": 0.0167,
+     "hold_coins_ret": 1.8608,
+     "hold_sol_ret": 0.719,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-11-25",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 4,
+     "ret": -0.0313,
+     "dd": 0.0313,
+     "hold_coins_ret": -0.1816,
+     "hold_sol_ret": 0.0065,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-01-24",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 0,
+     "ret": 0.0,
+     "dd": 0.0,
+     "hold_coins_ret": -0.448,
+     "hold_sol_ret": -0.4422,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-03-25",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 16,
+     "ret": -0.0088,
+     "dd": 0.0583,
+     "hold_coins_ret": 0.2547,
+     "hold_sol_ret": 0.225,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-05-24",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 20,
+     "ret": -0.0445,
+     "dd": 0.0617,
+     "hold_coins_ret": 0.0506,
+     "hold_sol_ret": 0.1905,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-07-23",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 2,
+     "ret": -0.0173,
+     "dd": 0.0173,
+     "hold_coins_ret": -0.1526,
+     "hold_sol_ret": 0.1715,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-09-21",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 0,
+     "ret": 0.0,
+     "dd": 0.0,
+     "hold_coins_ret": -0.3777,
+     "hold_sol_ret": -0.4312,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-11-20",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 2,
+     "ret": -0.0204,
+     "dd": 0.0204,
+     "hold_coins_ret": -0.0784,
+     "hold_sol_ret": 0.0016,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-01-19",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 3,
+     "ret": -0.0098,
+     "dd": 0.0149,
+     "hold_coins_ret": -0.2483,
+     "hold_sol_ret": -0.3351,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-03-20",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 24,
+     "ret": -0.1014,
+     "dd": 0.1046,
+     "hold_coins_ret": -0.0153,
+     "hold_sol_ret": -0.0461,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-05-19",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 2,
+     "ret": -0.018,
+     "dd": 0.018,
+     "hold_coins_ret": -0.2999,
+     "hold_sol_ret": -0.1251,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-07-18",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 11,
+     "ret": -0.067,
+     "dd": 0.0722,
+     "hold_coins_ret": 0.1153,
+     "hold_sol_ret": 0.2906,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-09-16",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 11,
+     "ret": -0.0181,
+     "dd": 0.033,
+     "hold_coins_ret": -0.2042,
+     "hold_sol_ret": -0.2762,
+     "beat_both": true
+    }
+   ],
+   "mc_worst5_dd": 0.3295,
+   "random_start_pf": {
+    "min": 0.231,
+    "median": 0.3225,
+    "max": 0.633
+   },
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.39 <= 1.3",
+    "EV -0.685R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ]
+  },
+  {
+   "setup": "squeeze_expansion",
+   "version": "1",
+   "regime_rule": "all",
+   "label": "BACKTEST",
+   "x1": {
+    "n": 94,
+    "win": 0.351,
+    "pf": 0.652,
+    "ev_r": -0.287,
+    "median_r": -1.179,
+    "worst_r": -1.85,
+    "mae_med": -1.073,
+    "mfe_med": 1.053,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "x2": {
+    "n": 106,
+    "win": 0.311,
+    "pf": 0.345,
+    "ev_r": -0.69,
+    "median_r": -1.363,
+    "worst_r": -2.401,
+    "mae_med": -1.087,
+    "mfe_med": 0.65,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "per_window": [
+    {
+     "test_from": "2024-05-29",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 3,
+     "ret": -0.0276,
+     "dd": 0.0276,
+     "hold_coins_ret": -0.2952,
+     "hold_sol_ret": null,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-07-28",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 2,
+     "ret": -0.008,
+     "dd": 0.008,
+     "hold_coins_ret": -0.138,
+     "hold_sol_ret": -0.0626,
+     "beat_both": true
+    },
+    {
+     "test_from": "2024-09-26",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 6,
+     "ret": 0.0072,
+     "dd": 0.0167,
+     "hold_coins_ret": 1.8608,
+     "hold_sol_ret": 0.719,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-11-25",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 4,
+     "ret": -0.0313,
+     "dd": 0.0313,
+     "hold_coins_ret": -0.1816,
+     "hold_sol_ret": 0.0065,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-01-24",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 0,
+     "ret": 0.0,
+     "dd": 0.0,
+     "hold_coins_ret": -0.448,
+     "hold_sol_ret": -0.4422,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-03-25",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 16,
+     "ret": -0.0156,
+     "dd": 0.0545,
+     "hold_coins_ret": 0.2547,
+     "hold_sol_ret": 0.225,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-05-24",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 20,
+     "ret": -0.0555,
+     "dd": 0.0666,
+     "hold_coins_ret": 0.0506,
+     "hold_sol_ret": 0.1905,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-07-23",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 2,
+     "ret": -0.0173,
+     "dd": 0.0173,
+     "hold_coins_ret": -0.1526,
+     "hold_sol_ret": 0.1715,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-09-21",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 0,
+     "ret": 0.0,
+     "dd": 0.0,
+     "hold_coins_ret": -0.3777,
+     "hold_sol_ret": -0.4312,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-11-20",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 2,
+     "ret": -0.0204,
+     "dd": 0.0204,
+     "hold_coins_ret": -0.0784,
+     "hold_sol_ret": 0.0016,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-01-19",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 3,
+     "ret": -0.0083,
+     "dd": 0.0109,
+     "hold_coins_ret": -0.2483,
+     "hold_sol_ret": -0.3351,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-03-20",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 24,
+     "ret": -0.0894,
+     "dd": 0.0926,
+     "hold_coins_ret": -0.0153,
+     "hold_sol_ret": -0.0461,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-05-19",
+     "params": {
+      "ratio": 0.3
+     },
+     "n": 2,
+     "ret": -0.018,
+     "dd": 0.018,
+     "hold_coins_ret": -0.2999,
+     "hold_sol_ret": -0.1251,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-07-18",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 11,
+     "ret": -0.0601,
+     "dd": 0.0654,
+     "hold_coins_ret": 0.1153,
+     "hold_sol_ret": 0.2906,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-09-16",
+     "params": {
+      "ratio": 0.4
+     },
+     "n": 11,
+     "ret": -0.015,
+     "dd": 0.03,
+     "hold_coins_ret": -0.2042,
+     "hold_sol_ret": -0.2762,
+     "beat_both": true
+    }
+   ],
+   "mc_worst5_dd": 0.3263,
+   "random_start_pf": {
+    "min": 0.201,
+    "median": 0.28700000000000003,
+    "max": 2.314
+   },
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.345 <= 1.3",
+    "EV -0.69R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ]
+  },
+  {
+   "setup": "momentum",
+   "version": "1",
+   "regime_rule": "none",
+   "label": "BACKTEST",
+   "x1": {
+    "n": 391,
+    "win": 0.332,
+    "pf": 0.64,
+    "ev_r": -0.323,
+    "median_r": -1.259,
+    "worst_r": -2.05,
+    "mae_med": -1.053,
+    "mfe_med": 0.807,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "x2": {
+    "n": 388,
+    "win": 0.327,
+    "pf": 0.429,
+    "ev_r": -0.629,
+    "median_r": -1.5,
+    "worst_r": -2.344,
+    "mae_med": -1.048,
+    "mfe_med": 0.662,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "per_window": [
+    {
+     "test_from": "2024-05-29",
+     "params": {
+      "z": 2.5
+     },
+     "n": 9,
+     "ret": 0.0032,
+     "dd": 0.0127,
+     "hold_coins_ret": -0.2952,
+     "hold_sol_ret": null,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-07-28",
+     "params": {
+      "z": 2.5
+     },
+     "n": 8,
+     "ret": -0.0227,
+     "dd": 0.027,
+     "hold_coins_ret": -0.138,
+     "hold_sol_ret": -0.0626,
+     "beat_both": true
+    },
+    {
+     "test_from": "2024-09-26",
+     "params": {
+      "z": 2.5
+     },
+     "n": 14,
+     "ret": 0.033,
+     "dd": 0.0142,
+     "hold_coins_ret": 1.8608,
+     "hold_sol_ret": 0.719,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-11-25",
+     "params": {
+      "z": 2.5
+     },
+     "n": 7,
+     "ret": -0.0548,
+     "dd": 0.0548,
+     "hold_coins_ret": -0.1816,
+     "hold_sol_ret": 0.0065,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-01-24",
+     "params": {
+      "z": 2.5
+     },
+     "n": 14,
+     "ret": -0.0636,
+     "dd": 0.074,
+     "hold_coins_ret": -0.448,
+     "hold_sol_ret": -0.4422,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-03-25",
+     "params": {
+      "z": 2.0
+     },
+     "n": 35,
+     "ret": -0.0583,
+     "dd": 0.0807,
+     "hold_coins_ret": 0.2547,
+     "hold_sol_ret": 0.225,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-05-24",
+     "params": {
+      "z": 2.0
+     },
+     "n": 56,
+     "ret": -0.1469,
+     "dd": 0.1513,
+     "hold_coins_ret": 0.0506,
+     "hold_sol_ret": 0.1905,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-07-23",
+     "params": {
+      "z": 2.0
+     },
+     "n": 37,
+     "ret": -0.108,
+     "dd": 0.1258,
+     "hold_coins_ret": -0.1526,
+     "hold_sol_ret": 0.1715,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-09-21",
+     "params": {
+      "z": 2.5
+     },
+     "n": 14,
+     "ret": -0.067,
+     "dd": 0.0731,
+     "hold_coins_ret": -0.3777,
+     "hold_sol_ret": -0.4312,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-11-20",
+     "params": {
+      "z": 2.5
+     },
+     "n": 17,
+     "ret": -0.0898,
+     "dd": 0.0898,
+     "hold_coins_ret": -0.0784,
+     "hold_sol_ret": 0.0016,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-01-19",
+     "params": {
+      "z": 2.5
+     },
+     "n": 29,
+     "ret": -0.0743,
+     "dd": 0.0838,
+     "hold_coins_ret": -0.2483,
+     "hold_sol_ret": -0.3351,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-03-20",
+     "params": {
+      "z": 2.5
+     },
+     "n": 48,
+     "ret": -0.1554,
+     "dd": 0.1757,
+     "hold_coins_ret": -0.0153,
+     "hold_sol_ret": -0.0461,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-05-19",
+     "params": {
+      "z": 2.5
+     },
+     "n": 32,
+     "ret": -0.1105,
+     "dd": 0.1198,
+     "hold_coins_ret": -0.2999,
+     "hold_sol_ret": -0.1251,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-07-18",
+     "params": {
+      "z": 2.5
+     },
+     "n": 37,
+     "ret": -0.1464,
+     "dd": 0.1505,
+     "hold_coins_ret": 0.1153,
+     "hold_sol_ret": 0.2906,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-09-16",
+     "params": {
+      "z": 2.5
+     },
+     "n": 31,
+     "ret": -0.1002,
+     "dd": 0.1335,
+     "hold_coins_ret": -0.2042,
+     "hold_sol_ret": -0.2762,
+     "beat_both": true
+    }
+   ],
+   "mc_worst5_dd": 0.7199,
+   "random_start_pf": {
+    "min": 0.143,
+    "median": 0.378,
+    "max": 0.438
+   },
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.429 <= 1.3",
+    "EV -0.629R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ]
+  },
+  {
+   "setup": "momentum",
+   "version": "1",
+   "regime_rule": "freefall",
+   "label": "BACKTEST",
+   "x1": {
+    "n": 401,
+    "win": 0.327,
+    "pf": 0.63,
+    "ev_r": -0.336,
+    "median_r": -1.268,
+    "worst_r": -2.05,
+    "mae_med": -1.06,
+    "mfe_med": 0.823,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "x2": {
+    "n": 397,
+    "win": 0.322,
+    "pf": 0.424,
+    "ev_r": -0.642,
+    "median_r": -1.505,
+    "worst_r": -2.548,
+    "mae_med": -1.056,
+    "mfe_med": 0.662,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "per_window": [
+    {
+     "test_from": "2024-05-29",
+     "params": {
+      "z": 2.0
+     },
+     "n": 19,
+     "ret": -0.0555,
+     "dd": 0.0652,
+     "hold_coins_ret": -0.2952,
+     "hold_sol_ret": null,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-07-28",
+     "params": {
+      "z": 2.5
+     },
+     "n": 8,
+     "ret": -0.0227,
+     "dd": 0.027,
+     "hold_coins_ret": -0.138,
+     "hold_sol_ret": -0.0626,
+     "beat_both": true
+    },
+    {
+     "test_from": "2024-09-26",
+     "params": {
+      "z": 2.5
+     },
+     "n": 14,
+     "ret": 0.033,
+     "dd": 0.0142,
+     "hold_coins_ret": 1.8608,
+     "hold_sol_ret": 0.719,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-11-25",
+     "params": {
+      "z": 2.5
+     },
+     "n": 7,
+     "ret": -0.0548,
+     "dd": 0.0548,
+     "hold_coins_ret": -0.1816,
+     "hold_sol_ret": 0.0065,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-01-24",
+     "params": {
+      "z": 2.5
+     },
+     "n": 14,
+     "ret": -0.0636,
+     "dd": 0.074,
+     "hold_coins_ret": -0.448,
+     "hold_sol_ret": -0.4422,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-03-25",
+     "params": {
+      "z": 2.0
+     },
+     "n": 34,
+     "ret": -0.0536,
+     "dd": 0.0762,
+     "hold_coins_ret": 0.2547,
+     "hold_sol_ret": 0.225,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-05-24",
+     "params": {
+      "z": 2.0
+     },
+     "n": 56,
+     "ret": -0.1469,
+     "dd": 0.1513,
+     "hold_coins_ret": 0.0506,
+     "hold_sol_ret": 0.1905,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-07-23",
+     "params": {
+      "z": 2.0
+     },
+     "n": 37,
+     "ret": -0.108,
+     "dd": 0.1258,
+     "hold_coins_ret": -0.1526,
+     "hold_sol_ret": 0.1715,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-09-21",
+     "params": {
+      "z": 2.5
+     },
+     "n": 14,
+     "ret": -0.067,
+     "dd": 0.0731,
+     "hold_coins_ret": -0.3777,
+     "hold_sol_ret": -0.4312,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-11-20",
+     "params": {
+      "z": 2.5
+     },
+     "n": 17,
+     "ret": -0.0898,
+     "dd": 0.0898,
+     "hold_coins_ret": -0.0784,
+     "hold_sol_ret": 0.0016,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-01-19",
+     "params": {
+      "z": 2.5
+     },
+     "n": 29,
+     "ret": -0.0743,
+     "dd": 0.0838,
+     "hold_coins_ret": -0.2483,
+     "hold_sol_ret": -0.3351,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-03-20",
+     "params": {
+      "z": 2.5
+     },
+     "n": 48,
+     "ret": -0.1554,
+     "dd": 0.1757,
+     "hold_coins_ret": -0.0153,
+     "hold_sol_ret": -0.0461,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-05-19",
+     "params": {
+      "z": 2.5
+     },
+     "n": 32,
+     "ret": -0.1105,
+     "dd": 0.1198,
+     "hold_coins_ret": -0.2999,
+     "hold_sol_ret": -0.1251,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-07-18",
+     "params": {
+      "z": 2.5
+     },
+     "n": 37,
+     "ret": -0.1464,
+     "dd": 0.1505,
+     "hold_coins_ret": 0.1153,
+     "hold_sol_ret": 0.2906,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-09-16",
+     "params": {
+      "z": 2.5
+     },
+     "n": 31,
+     "ret": -0.1002,
+     "dd": 0.1335,
+     "hold_coins_ret": -0.2042,
+     "hold_sol_ret": -0.2762,
+     "beat_both": true
+    }
+   ],
+   "mc_worst5_dd": 0.7351,
+   "random_start_pf": {
+    "min": 0.264,
+    "median": 0.387,
+    "max": 0.415
+   },
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.424 <= 1.3",
+    "EV -0.642R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ]
+  },
+  {
+   "setup": "momentum",
+   "version": "1",
+   "regime_rule": "nervous_half",
+   "label": "BACKTEST",
+   "x1": {
+    "n": 404,
+    "win": 0.329,
+    "pf": 0.638,
+    "ev_r": -0.263,
+    "median_r": -0.703,
+    "worst_r": -2.05,
+    "mae_med": -1.056,
+    "mfe_med": 0.832,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "x2": {
+    "n": 410,
+    "win": 0.322,
+    "pf": 0.427,
+    "ev_r": -0.509,
+    "median_r": -0.863,
+    "worst_r": -2.548,
+    "mae_med": -1.055,
+    "mfe_med": 0.671,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "per_window": [
+    {
+     "test_from": "2024-05-29",
+     "params": {
+      "z": 2.0
+     },
+     "n": 21,
+     "ret": -0.0381,
+     "dd": 0.048,
+     "hold_coins_ret": -0.2952,
+     "hold_sol_ret": null,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-07-28",
+     "params": {
+      "z": 2.5
+     },
+     "n": 8,
+     "ret": -0.0186,
+     "dd": 0.0229,
+     "hold_coins_ret": -0.138,
+     "hold_sol_ret": -0.0626,
+     "beat_both": true
+    },
+    {
+     "test_from": "2024-09-26",
+     "params": {
+      "z": 2.5
+     },
+     "n": 14,
+     "ret": 0.0241,
+     "dd": 0.008,
+     "hold_coins_ret": 1.8608,
+     "hold_sol_ret": 0.719,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-11-25",
+     "params": {
+      "z": 2.5
+     },
+     "n": 7,
+     "ret": -0.037,
+     "dd": 0.037,
+     "hold_coins_ret": -0.1816,
+     "hold_sol_ret": 0.0065,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-01-24",
+     "params": {
+      "z": 2.0
+     },
+     "n": 24,
+     "ret": -0.081,
+     "dd": 0.0856,
+     "hold_coins_ret": -0.448,
+     "hold_sol_ret": -0.4422,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-03-25",
+     "params": {
+      "z": 2.0
+     },
+     "n": 35,
+     "ret": -0.0393,
+     "dd": 0.059,
+     "hold_coins_ret": 0.2547,
+     "hold_sol_ret": 0.225,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-05-24",
+     "params": {
+      "z": 2.0
+     },
+     "n": 56,
+     "ret": -0.1581,
+     "dd": 0.1624,
+     "hold_coins_ret": 0.0506,
+     "hold_sol_ret": 0.1905,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-07-23",
+     "params": {
+      "z": 2.0
+     },
+     "n": 37,
+     "ret": -0.0911,
+     "dd": 0.1093,
+     "hold_coins_ret": -0.1526,
+     "hold_sol_ret": 0.1715,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-09-21",
+     "params": {
+      "z": 2.5
+     },
+     "n": 14,
+     "ret": -0.048,
+     "dd": 0.058,
+     "hold_coins_ret": -0.3777,
+     "hold_sol_ret": -0.4312,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-11-20",
+     "params": {
+      "z": 2.5
+     },
+     "n": 17,
+     "ret": -0.0689,
+     "dd": 0.0689,
+     "hold_coins_ret": -0.0784,
+     "hold_sol_ret": 0.0016,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-01-19",
+     "params": {
+      "z": 2.5
+     },
+     "n": 29,
+     "ret": -0.0449,
+     "dd": 0.0498,
+     "hold_coins_ret": -0.2483,
+     "hold_sol_ret": -0.3351,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-03-20",
+     "params": {
+      "z": 2.5
+     },
+     "n": 48,
+     "ret": -0.1385,
+     "dd": 0.157,
+     "hold_coins_ret": -0.0153,
+     "hold_sol_ret": -0.0461,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-05-19",
+     "params": {
+      "z": 2.5
+     },
+     "n": 32,
+     "ret": -0.0661,
+     "dd": 0.084,
+     "hold_coins_ret": -0.2999,
+     "hold_sol_ret": -0.1251,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-07-18",
+     "params": {
+      "z": 2.5
+     },
+     "n": 37,
+     "ret": -0.1325,
+     "dd": 0.1367,
+     "hold_coins_ret": 0.1153,
+     "hold_sol_ret": 0.2906,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-09-16",
+     "params": {
+      "z": 2.5
+     },
+     "n": 31,
+     "ret": -0.0618,
+     "dd": 0.0833,
+     "hold_coins_ret": -0.2042,
+     "hold_sol_ret": -0.2762,
+     "beat_both": true
+    }
+   ],
+   "mc_worst5_dd": 0.6628,
+   "random_start_pf": {
+    "min": 0.371,
+    "median": 0.395,
+    "max": 0.432
+   },
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.427 <= 1.3",
+    "EV -0.509R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ]
+  },
+  {
+   "setup": "momentum",
+   "version": "1",
+   "regime_rule": "sma30",
+   "label": "BACKTEST",
+   "x1": {
+    "n": 234,
+    "win": 0.333,
+    "pf": 0.69,
+    "ev_r": -0.279,
+    "median_r": -1.267,
+    "worst_r": -2.131,
+    "mae_med": -1.061,
+    "mfe_med": 0.824,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "x2": {
+    "n": 238,
+    "win": 0.349,
+    "pf": 0.513,
+    "ev_r": -0.513,
+    "median_r": -1.453,
+    "worst_r": -2.344,
+    "mae_med": -1.042,
+    "mfe_med": 0.727,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "per_window": [
+    {
+     "test_from": "2024-05-29",
+     "params": {
+      "z": 2.5
+     },
+     "n": 2,
+     "ret": -0.0222,
+     "dd": 0.0222,
+     "hold_coins_ret": -0.2952,
+     "hold_sol_ret": null,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-07-28",
+     "params": {
+      "z": 2.5
+     },
+     "n": 4,
+     "ret": -0.004,
+     "dd": 0.0088,
+     "hold_coins_ret": -0.138,
+     "hold_sol_ret": -0.0626,
+     "beat_both": true
+    },
+    {
+     "test_from": "2024-09-26",
+     "params": {
+      "z": 2.0
+     },
+     "n": 22,
+     "ret": 0.0515,
+     "dd": 0.0225,
+     "hold_coins_ret": 1.8608,
+     "hold_sol_ret": 0.719,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-11-25",
+     "params": {
+      "z": 2.5
+     },
+     "n": 5,
+     "ret": -0.0388,
+     "dd": 0.0388,
+     "hold_coins_ret": -0.1816,
+     "hold_sol_ret": 0.0065,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-01-24",
+     "params": {
+      "z": 2.5
+     },
+     "n": 4,
+     "ret": -0.0034,
+     "dd": 0.0145,
+     "hold_coins_ret": -0.448,
+     "hold_sol_ret": -0.4422,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-03-25",
+     "params": {
+      "z": 2.0
+     },
+     "n": 26,
+     "ret": -0.0603,
+     "dd": 0.0796,
+     "hold_coins_ret": 0.2547,
+     "hold_sol_ret": 0.225,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-05-24",
+     "params": {
+      "z": 2.0
+     },
+     "n": 43,
+     "ret": -0.114,
+     "dd": 0.1185,
+     "hold_coins_ret": 0.0506,
+     "hold_sol_ret": 0.1905,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-07-23",
+     "params": {
+      "z": 2.5
+     },
+     "n": 9,
+     "ret": -0.0329,
+     "dd": 0.0384,
+     "hold_coins_ret": -0.1526,
+     "hold_sol_ret": 0.1715,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-09-21",
+     "params": {
+      "z": 2.5
+     },
+     "n": 6,
+     "ret": -0.0238,
+     "dd": 0.0302,
+     "hold_coins_ret": -0.3777,
+     "hold_sol_ret": -0.4312,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-11-20",
+     "params": {
+      "z": 2.5
+     },
+     "n": 11,
+     "ret": -0.0541,
+     "dd": 0.0541,
+     "hold_coins_ret": -0.0784,
+     "hold_sol_ret": 0.0016,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-01-19",
+     "params": {
+      "z": 2.5
+     },
+     "n": 10,
+     "ret": -0.0085,
+     "dd": 0.0293,
+     "hold_coins_ret": -0.2483,
+     "hold_sol_ret": -0.3351,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-03-20",
+     "params": {
+      "z": 2.5
+     },
+     "n": 40,
+     "ret": -0.1117,
+     "dd": 0.1331,
+     "hold_coins_ret": -0.0153,
+     "hold_sol_ret": -0.0461,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-05-19",
+     "params": {
+      "z": 2.5
+     },
+     "n": 6,
+     "ret": -0.0023,
+     "dd": 0.0175,
+     "hold_coins_ret": -0.2999,
+     "hold_sol_ret": -0.1251,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-07-18",
+     "params": {
+      "z": 2.5
+     },
+     "n": 29,
+     "ret": -0.0976,
+     "dd": 0.102,
+     "hold_coins_ret": 0.1153,
+     "hold_sol_ret": 0.2906,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-09-16",
+     "params": {
+      "z": 2.0
+     },
+     "n": 21,
+     "ret": -0.0684,
+     "dd": 0.0767,
+     "hold_coins_ret": -0.2042,
+     "hold_sol_ret": -0.2762,
+     "beat_both": true
+    }
+   ],
+   "mc_worst5_dd": 0.4879,
+   "random_start_pf": {
+    "min": 0.23,
+    "median": 0.452,
+    "max": 0.832
+   },
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.513 <= 1.3",
+    "EV -0.513R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ]
+  },
+  {
+   "setup": "momentum",
+   "version": "1",
+   "regime_rule": "all",
+   "label": "BACKTEST",
+   "x1": {
+    "n": 242,
+    "win": 0.326,
+    "pf": 0.662,
+    "ev_r": -0.26,
+    "median_r": -0.73,
+    "worst_r": -2.131,
+    "mae_med": -1.061,
+    "mfe_med": 0.815,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "x2": {
+    "n": 248,
+    "win": 0.339,
+    "pf": 0.489,
+    "ev_r": -0.459,
+    "median_r": -0.877,
+    "worst_r": -2.379,
+    "mae_med": -1.045,
+    "mfe_med": 0.727,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "per_window": [
+    {
+     "test_from": "2024-05-29",
+     "params": {
+      "z": 2.0
+     },
+     "n": 9,
+     "ret": -0.0483,
+     "dd": 0.0483,
+     "hold_coins_ret": -0.2952,
+     "hold_sol_ret": null,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-07-28",
+     "params": {
+      "z": 2.0
+     },
+     "n": 7,
+     "ret": -0.026,
+     "dd": 0.0294,
+     "hold_coins_ret": -0.138,
+     "hold_sol_ret": -0.0626,
+     "beat_both": true
+    },
+    {
+     "test_from": "2024-09-26",
+     "params": {
+      "z": 2.0
+     },
+     "n": 22,
+     "ret": 0.0403,
+     "dd": 0.0156,
+     "hold_coins_ret": 1.8608,
+     "hold_sol_ret": 0.719,
+     "beat_both": false
+    },
+    {
+     "test_from": "2024-11-25",
+     "params": {
+      "z": 2.5
+     },
+     "n": 5,
+     "ret": -0.0245,
+     "dd": 0.0245,
+     "hold_coins_ret": -0.1816,
+     "hold_sol_ret": 0.0065,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-01-24",
+     "params": {
+      "z": 2.5
+     },
+     "n": 4,
+     "ret": -0.0017,
+     "dd": 0.0073,
+     "hold_coins_ret": -0.448,
+     "hold_sol_ret": -0.4422,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-03-25",
+     "params": {
+      "z": 2.0
+     },
+     "n": 26,
+     "ret": -0.0381,
+     "dd": 0.0578,
+     "hold_coins_ret": 0.2547,
+     "hold_sol_ret": 0.225,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-05-24",
+     "params": {
+      "z": 2.0
+     },
+     "n": 43,
+     "ret": -0.1264,
+     "dd": 0.1309,
+     "hold_coins_ret": 0.0506,
+     "hold_sol_ret": 0.1905,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-07-23",
+     "params": {
+      "z": 2.5
+     },
+     "n": 9,
+     "ret": -0.0287,
+     "dd": 0.0342,
+     "hold_coins_ret": -0.1526,
+     "hold_sol_ret": 0.1715,
+     "beat_both": false
+    },
+    {
+     "test_from": "2025-09-21",
+     "params": {
+      "z": 2.5
+     },
+     "n": 6,
+     "ret": -0.016,
+     "dd": 0.0262,
+     "hold_coins_ret": -0.3777,
+     "hold_sol_ret": -0.4312,
+     "beat_both": true
+    },
+    {
+     "test_from": "2025-11-20",
+     "params": {
+      "z": 2.5
+     },
+     "n": 11,
+     "ret": -0.0447,
+     "dd": 0.0447,
+     "hold_coins_ret": -0.0784,
+     "hold_sol_ret": 0.0016,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-01-19",
+     "params": {
+      "z": 2.5
+     },
+     "n": 10,
+     "ret": -0.0062,
+     "dd": 0.0195,
+     "hold_coins_ret": -0.2483,
+     "hold_sol_ret": -0.3351,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-03-20",
+     "params": {
+      "z": 2.5
+     },
+     "n": 40,
+     "ret": -0.1014,
+     "dd": 0.1207,
+     "hold_coins_ret": -0.0153,
+     "hold_sol_ret": -0.0461,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-05-19",
+     "params": {
+      "z": 2.5
+     },
+     "n": 6,
+     "ret": 0.0027,
+     "dd": 0.0125,
+     "hold_coins_ret": -0.2999,
+     "hold_sol_ret": -0.1251,
+     "beat_both": true
+    },
+    {
+     "test_from": "2026-07-18",
+     "params": {
+      "z": 2.5
+     },
+     "n": 29,
+     "ret": -0.0881,
+     "dd": 0.0925,
+     "hold_coins_ret": 0.1153,
+     "hold_sol_ret": 0.2906,
+     "beat_both": false
+    },
+    {
+     "test_from": "2026-09-16",
+     "params": {
+      "z": 2.0
+     },
+     "n": 21,
+     "ret": -0.0438,
+     "dd": 0.0606,
+     "hold_coins_ret": -0.2042,
+     "hold_sol_ret": -0.2762,
+     "beat_both": true
+    }
+   ],
+   "mc_worst5_dd": 0.4621,
+   "random_start_pf": {
+    "min": 0.0,
+    "median": 0.4985,
+    "max": 1.025
+   },
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.489 <= 1.3",
+    "EV -0.459R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ]
+  }
+ ]
+}

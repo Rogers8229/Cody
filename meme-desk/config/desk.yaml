@@ -1,3 +1,4 @@
+# First-start defaults. After first start, limits live in runtime/desk.db; editing this file changes nothing.
 # meme-desk configuration. Bots never edit this file. Raising any limit needs the owner on Telegram (LIMIT + one-time code).
 desk_name: meme-desk                 # name shown in reports and Telegram
 mode: paper                          # paper only; this build has no live trading path
@@ -20,6 +21,7 @@ lanes:
     fee_maker: 0.0015                # Alpaca crypto tier 1 maker fee (docs, 2026-12-06)
     fee_taker: 0.0025                # Alpaca crypto tier 1 taker fee (docs, 2026-12-06)
     venue_stop_seconds: 60           # the venue stop must be live within this many seconds of the fill or the trade is closed
+    stop_limit_offset: 0.01          # the venue stop-limit's limit price sits this far beyond its stop price
   B:
     bankroll: 1000.0                 # starting paper equity for Lane B in USD
     risk_per_trade: 0.0025           # fraction of lane equity lost if the stop is hit
@@ -37,11 +39,18 @@ lanes:
     max_dev_pct: 0.10                # dev plus linked wallets may hold at most this
     max_roundtrip_impact: 0.03       # buy + sell price impact for our size must be at most this
     shadow_track_hours: 24           # keep the price path of every candidate this long
-    swap_fee: 0.0025                 # fee assumed per swap leg when the quote shows none (ESTIMATE; Jupiter shows route fees in the quote)
+    network_fee_usd: 0.01            # ESTIMATE of Solana network + priority fee per swap, in USD
+    sandwich_haircut: 0.005          # ESTIMATE of extra cost per side from front-running; replaced by real fills later
 
 desk:
   max_open_total: 5                  # most open positions across both lanes
   max_open_risk: 0.02                # total open risk as a fraction of desk equity (memes count as one bet)
+  max_per_narrative: 1               # most open positions per narrative tag
+  narratives: [dog, cat, frog, ai_agent, political, celebrity, other]  # the fixed narrative list HOUND must tag from
+  loss_streak: 3                     # this many losses in a row halves size
+  loss_streak_hours: 24              # for this many hours
+  limit_breach_pause_hours: 24       # a lane pauses this long if an executed action broke a limit
+  setup_dd_graveyard_mult: 1.5       # a setup whose paper drawdown reaches this multiple of its backtest worst goes to the graveyard
   daily_loss: 0.02                   # loss from the stored UTC day-start equity that triggers a soft halt until next UTC day
   weekly_loss: 0.05                  # loss from the stored week-start equity that triggers a soft halt until owner OK
   drawdown_kill: 0.10                # drop from the stored equity peak that triggers a hard kill until owner RESUME
@@ -71,6 +80,8 @@ bots:
 
 killswitch:
   check_seconds: 15                  # how often the kill switch checks
+  integrity_seconds: 60              # how often the kill switch re-checks deploy file hashes
+  backups_keep: 7                    # nightly desk.db backups kept in backups/
   heartbeat_max_seconds: 120         # an Engine or kill-switch heartbeat older than this is lost
   stale_data_minutes: 150            # no fresh Lane A bar for this long → soft halt (2 bars + slack)
 
