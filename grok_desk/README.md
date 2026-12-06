@@ -13,6 +13,9 @@ python ledger.py    # vetoes by agent, court passes, exits by reason
 python -m pytest test_fixes.py   # offline tests for the fixes
 ```
 
+In a Claude cloud session with the key saved as a network secret for `api.x.ai`, set the
+variable to a placeholder instead (`XAI_API_KEY=proxy-injected python desk.py`): the proxy adds the real key.
+
 ## Fixes vs the article
 
 1. **LP lock was always empty, so every coin was vetoed.** Rugcheck has no top-level
@@ -22,6 +25,10 @@ python -m pytest test_fixes.py   # offline tests for the fixes
    labels `AMM`) are now excluded from top-10 and insider counts.
 3. **Coins under 20 minutes old were vetoed forever.** They were marked "judged" before the age
    check. Now they keep being watched and are judged once they pass the minimum age.
+4. **The exit guard waited for Grok.** Scan, Grok calls and exits all ran in one loop, so a
+   ~100-second Grok call meant no exit checks for ~100 seconds. The guard now runs on its own
+   thread every 15 seconds; a lock guards the open positions and the ledger file. It also no
+   longer divides by zero when a pool's entry liquidity reads $0.
 
 ## Known limits (not fixed)
 

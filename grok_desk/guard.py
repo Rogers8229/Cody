@@ -1,5 +1,6 @@
 # guard.py -- EXIT GUARD. watches open paper positions. it never asks Grok, it just leaves
-import time
+# desk.py runs sweep() on its own thread, so it shares the book with the scan thread through a lock
+import contextlib, time
 from config import EXIT
 from facts import market
 import ledger
@@ -14,7 +15,7 @@ def check(pos: dict) -> str | None:
     pos["peak"] = max(pos["peak"], p)
     pnl = (p / pos["entry"] - 1) * 100
     pos["last"] = p
-    if (1 - m["liq"] / pos["entry_liq"]) * 100 > EXIT["lp_drop_pct"]:
+    if pos["entry_liq"] and (1 - m["liq"] / pos["entry_liq"]) * 100 > EXIT["lp_drop_pct"]:
         return f"lp_pull: liquidity -{(1 - m['liq'] / pos['entry_liq']) * 100:.0f}%"
     if m["chg_5m"] <= EXIT["flash_5m_pct"]:
         return f"flash_dump: {m['chg_5m']}% in 5m"
@@ -30,8 +31,12 @@ def check(pos: dict) -> str | None:
     return None
 
 
-def sweep(book: dict):
-    for mint, pos in list(book.items()):
+def sweep(book: dict, lock=None):
+    if lock is None:
+        lock = contextlib.nullcontext()
+    with lock:
+        positions = list(book.items())          # snapshot; the price checks run outside the lock
+    for mint, pos in positions:
         try:
             why = check(pos)
         except Exception as e:
@@ -40,4 +45,5 @@ def sweep(book: dict):
             pnl = (pos.get("last", pos["entry"]) / pos["entry"] - 1) * 100
             ledger.log(mint, pos["symbol"], "EXIT", "guard", why, pos.get("last", ""), round(pnl, 1))
             print(f"EXIT {pos['symbol']} {why} {pnl:+.1f}%")
-            del book[mint]
+            with lock:
+                book.pop(mint, None)

@@ -1,6 +1,8 @@
-# test_fixes.py -- offline tests for the three fixes to the article's code.
+# test_fixes.py -- offline tests for the fixes to the article's code.
 # run: cd grok_desk && python -m pytest test_fixes.py
-import desk
+import csv, threading, time
+import pytest
+import desk, guard, ledger
 from facts import lp_locked_pct, parse_report
 
 POOL = "PoolOwner111"
@@ -64,3 +66,63 @@ def test_young_coin_is_rejudged_later(monkeypatch):
     age["v"] = 25
     desk.judge("MINT")
     assert judged == ["MINT"] and "MINT" in desk.done        # old enough: judged once
+
+
+# fix 4: the exit guard runs on its own thread, so a slow scan or Grok call can't delay an exit
+class StopDesk(Exception):
+    pass
+
+
+def position(mint="M", entry_liq=50_000):
+    return {"mint": mint, "symbol": "T", "entry": 1.0, "entry_liq": entry_liq, "peak": 1.0,
+            "opened": time.time(), "half_taken": False, "usd": 20}
+
+
+def test_guard_keeps_sweeping_while_scan_waits_on_grok(monkeypatch):
+    desk.book.clear()
+    desk.book["M"] = position()
+    sweeps = []
+    monkeypatch.setattr(desk.guard, "sweep", lambda book, lock=None: sweeps.append(time.time()))
+    monkeypatch.setattr(desk, "GUARD_EVERY_S", 0.02)
+
+    def stuck_scan():                       # one scan stuck on a slow Grok call, then shut down
+        time.sleep(0.5)
+        raise StopDesk
+
+    monkeypatch.setattr(desk, "scan_once", stuck_scan)
+    with pytest.raises(StopDesk):
+        desk.main()
+    assert len(sweeps) >= 10                # the old loop swept 0 times until the scan finished
+    desk.book.clear()
+
+
+def test_guard_exit_removes_position_and_logs_once(monkeypatch):
+    book = {"M": position()}
+    logged = []
+    monkeypatch.setattr(guard, "check", lambda pos: "stop: -20%")
+    monkeypatch.setattr(guard.ledger, "log", lambda *a, **k: logged.append(a))
+    guard.sweep(book, threading.Lock())
+    assert book == {}
+    assert [row[2] for row in logged] == ["EXIT"]
+
+
+def test_guard_survives_zero_entry_liquidity(monkeypatch):
+    m = {"price": 1.0, "liq": 0, "fdv": 0, "vol_1h": 0, "buys_1h": 0, "sells_1h": 0,
+         "chg_5m": 0, "age_min": 30}
+    monkeypatch.setattr(guard, "market", lambda mint: m)
+    assert guard.check(position(entry_liq=0)) is None      # used to raise ZeroDivisionError
+
+
+def test_ledger_writes_from_many_threads_stay_whole(tmp_path, monkeypatch):
+    monkeypatch.setattr(ledger, "FILE", str(tmp_path / "ledger.csv"))
+
+    def writer(tag):
+        for i in range(200):
+            ledger.log(f"{tag}{i}", "T", "VETO", "rug_agent", "reason, with a comma", 1.0)
+
+    threads = [threading.Thread(target=writer, args=(t,)) for t in "ABCDEFGH"]
+    for t in threads: t.start()
+    for t in threads: t.join()
+    rows = list(csv.reader(open(ledger.FILE)))
+    assert rows[0] == ledger.COLS and sum(r == ledger.COLS for r in rows) == 1
+    assert len(rows) == 1 + 8 * 200 and all(len(r) == len(ledger.COLS) for r in rows)

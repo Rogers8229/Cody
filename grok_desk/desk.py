@@ -1,5 +1,6 @@
 # desk.py -- the loop. scan -> watch -> RUG, SNIPER, LIQUIDITY -> NARRATIVE -> COURT -> paper buy
-import time, datetime as dt
+# the EXIT GUARD runs on its own thread: a Grok call can take minutes, an exit can't wait that long
+import threading, time, datetime as dt
 from collections import defaultdict
 from config import TICKET_USD, MAX_OPEN, SCAN_EVERY_S, GUARD_EVERY_S, MIN_SIGHTINGS, SNIPER
 from facts import new_solana_tokens, chain, market
@@ -11,6 +12,7 @@ import guard, ledger
 seen = defaultdict(list)     # mint -> market snapshots, oldest first
 done = set()                 # judged once, never again
 book = {}                    # open paper positions
+book_lock = threading.Lock() # the scan thread adds positions, the guard thread removes them
 
 
 def judge(mint: str):
@@ -35,31 +37,50 @@ def judge(mint: str):
     since = (dt.date.today() - dt.timedelta(days=3)).isoformat()
     story = ask(NARRATIVE_PROMPT, {"mint": mint, "symbol": sym}, Narrative, x_from=since)
     ruling = ask(COURT_PROMPT, {"chain": c, "market": m, "narrative": story.model_dump()}, Ruling)
-    if ruling.verdict != "BUY" or len(book) >= MAX_OPEN:
+    with book_lock:
+        full = len(book) >= MAX_OPEN
+    if ruling.verdict != "BUY" or full:
         ledger.log(mint, sym, "PASS", "court", f"{ruling.likely_death} | {ruling.why}", m["price"])
         return
-    book[mint] = {"mint": mint, "symbol": sym, "entry": m["price"], "entry_liq": m["liq"],
-                  "peak": m["price"], "opened": time.time(), "half_taken": False, "usd": size}
+    with book_lock:
+        book[mint] = {"mint": mint, "symbol": sym, "entry": m["price"], "entry_liq": m["liq"],
+                      "peak": m["price"], "opened": time.time(), "half_taken": False, "usd": size}
     ledger.log(mint, sym, "BUY", "court", ruling.likely_death, m["price"])
     print(f"PAPER BUY {sym} ${size:.0f} | watch for: {ruling.likely_death}")
 
 
+def guard_loop(stop: threading.Event, every_s: float | None = None):
+    """EXIT GUARD on its own clock, so a slow scan or Grok call never delays an exit."""
+    while not stop.is_set():
+        try:
+            guard.sweep(book, book_lock)
+        except Exception as e:                   # the guard must never die quietly
+            print("guard loop error", e)
+        stop.wait(GUARD_EVERY_S if every_s is None else every_s)
+
+
+def scan_once():
+    try:
+        fresh = new_solana_tokens()
+    except Exception as e:
+        print("feed error", e); fresh = []
+    for mint in set(fresh) | {k for k in seen if k not in done}:
+        try:
+            judge(mint)
+        except Exception as e:
+            print("skip", mint[:6], e)
+
+
 def main():
-    last_scan = 0
-    while True:
-        if time.time() - last_scan > SCAN_EVERY_S:
-            last_scan = time.time()
-            try:
-                fresh = new_solana_tokens()
-            except Exception as e:
-                print("feed error", e); fresh = []
-            for mint in set(fresh) | {k for k in seen if k not in done}:
-                try:
-                    judge(mint)
-                except Exception as e:
-                    print("skip", mint[:6], e)
-        guard.sweep(book)
-        time.sleep(GUARD_EVERY_S)
+    stop = threading.Event()
+    threading.Thread(target=guard_loop, args=(stop,), name="exit-guard", daemon=True).start()
+    try:
+        while True:
+            started = time.time()
+            scan_once()
+            time.sleep(max(0.0, SCAN_EVERY_S - (time.time() - started)))
+    finally:
+        stop.set()
 
 
 if __name__ == "__main__":

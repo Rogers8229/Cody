@@ -1,18 +1,20 @@
 # ledger.py -- every decision, every veto, every exit. the desk learns from this file only
-import csv, os, time
+import csv, os, threading, time
 from collections import Counter
 
 FILE = "ledger.csv"
 COLS = ["ts", "mint", "symbol", "event", "agent", "reason", "price", "pnl_pct"]
+_write_lock = threading.Lock()   # the scan thread and the guard thread both write here
 
 
 def log(mint, symbol, event, agent="", reason="", price="", pnl_pct=""):
-    new = not os.path.exists(FILE)
-    with open(FILE, "a", newline="") as f:
-        w = csv.writer(f)
-        if new:
-            w.writerow(COLS)
-        w.writerow([int(time.time()), mint, symbol, event, agent, reason, price, pnl_pct])
+    with _write_lock:
+        new = not os.path.exists(FILE)
+        with open(FILE, "a", newline="") as f:
+            w = csv.writer(f)
+            if new:
+                w.writerow(COLS)
+            w.writerow([int(time.time()), mint, symbol, event, agent, reason, price, pnl_pct])
 
 
 def report():
