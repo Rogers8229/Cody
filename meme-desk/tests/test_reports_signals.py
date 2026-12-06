@@ -115,3 +115,41 @@ def test_maker_entry_fee_is_cheaper_than_taker():
     taker = signals.simulate_trade(bars, r, 1.0, stop, signals.Costs(0.0025, 0.0016))
     maker = signals.simulate_trade(bars, r, 1.0, stop, signals.Costs(0.0025, 0.0016, fee_entry=0.0015))
     assert maker["r"] > taker["r"]
+
+
+def test_backtest_custom_costs_are_research_only_and_never_touch_the_book(fresh, monkeypatch, tmp_path):
+    """A seat can't pass a setup by assuming cheaper costs: custom fees/spreads need --research, which leaves the
+    strategy book alone. The desk's own venue costs are the default and rebuild the book."""
+    import json
+    from engine import cli, db, evidence
+    seen = []
+
+    def fake_run(data_dir, symbols, hs, fee=0.0025, fee_entry=0.0015, timeframes=(1, 4), **kw):
+        seen.append({"fee": fee, "fee_entry": fee_entry, "hs": hs, "tfs": tuple(timeframes)})
+        x = {"n": 50, "pf": 2.0, "ev_r": 0.4}
+        return {"results": [{"setup": "breakout_retest_4h", "regime_rule": "none", "status": "PASS", "why": "fake",
+                             "x1": x, "x2": x}]}
+
+    monkeypatch.setattr(evidence, "run", fake_run)
+    monkeypatch.setattr(evidence, "strategy_book", lambda res: {"breakout_retest_4h": {"status": "PASS"}})
+    db.set_state("strategy_book", {"second_leg": {"status": "SHADOW"}})
+    spreads = tmp_path / "venue.json"
+    spreads.write_text(json.dumps({"DOGE/USD": 0.0003}))
+    q = ["--as", "QUANT", "backtest", "--data", str(tmp_path)]
+    # 1) cheaper costs without --research: refused before anything runs
+    assert cli.main([*q, "--fee-entry", "0", "--fee-exit", "0"]) == 1 and not seen
+    assert cli.main([*q, "--spreads", str(spreads)]) == 1 and not seen
+    # 2) bad values are refused
+    assert cli.main([*q, "--research", "--fee-exit", "0.5"]) == 1
+    assert cli.main([*q, "--research", "--timeframes", "24"]) == 1
+    assert cli.main([*q, "--research", "--spreads", str(tmp_path / "missing.json")]) == 1 and not seen
+    # 3) research run: the costs reach the exam, the book is unchanged
+    assert cli.main([*q, "--research", "--fee-entry", "0.004", "--fee-exit", "0.008", "--spreads", str(spreads),
+                     "--timeframes", "4"]) == 0
+    assert seen[-1] == {"fee": 0.008, "fee_entry": 0.004, "hs": {"DOGE/USD": 0.0003}, "tfs": (4,)}
+    assert db.get_state("strategy_book") == {"second_leg": {"status": "SHADOW"}}
+    # 4) the desk's own costs (from config) rebuild the book and keep Lane B's entry
+    assert cli.main(q) == 0
+    assert seen[-1]["fee"] == 0.0025 and seen[-1]["fee_entry"] == 0.0015
+    assert db.get_state("strategy_book") == {"second_leg": {"status": "SHADOW"},
+                                             "breakout_retest_4h": {"status": "PASS"}}

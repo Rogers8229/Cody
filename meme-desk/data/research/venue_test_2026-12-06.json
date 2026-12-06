@@ -1,0 +1,2313 @@
+{
+ "generated": "2026-12-06",
+ "label": "BACKTEST",
+ "note": "price history = Alpaca hourly bars (same coins, same market); costs = each venue's verified fees + measured $100 order-book costs",
+ "kraken_tier1": [
+  {
+   "setup": "breakout_retest",
+   "regime_rule": "none",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.212 <= 1.3",
+    "EV -1.205R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ],
+   "x1": {
+    "n": 233,
+    "win": 0.339,
+    "pf": 0.482,
+    "ev_r": -0.555,
+    "median_r": -1.367,
+    "worst_r": -3.146,
+    "mae_med": -1.027,
+    "mfe_med": 0.841,
+    "windows": 15,
+    "beat_hold_windows": 7
+   },
+   "x2": {
+    "n": 232,
+    "win": 0.28,
+    "pf": 0.212,
+    "ev_r": -1.205,
+    "median_r": -1.788,
+    "worst_r": -5.097,
+    "mae_med": -1.038,
+    "mfe_med": 0.783,
+    "windows": 15,
+    "beat_hold_windows": 6
+   }
+  },
+  {
+   "setup": "breakout_retest",
+   "regime_rule": "freefall",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.212 <= 1.3",
+    "EV -1.205R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ],
+   "x1": {
+    "n": 233,
+    "win": 0.339,
+    "pf": 0.482,
+    "ev_r": -0.555,
+    "median_r": -1.367,
+    "worst_r": -3.146,
+    "mae_med": -1.027,
+    "mfe_med": 0.841,
+    "windows": 15,
+    "beat_hold_windows": 7
+   },
+   "x2": {
+    "n": 232,
+    "win": 0.28,
+    "pf": 0.212,
+    "ev_r": -1.205,
+    "median_r": -1.788,
+    "worst_r": -5.097,
+    "mae_med": -1.038,
+    "mfe_med": 0.783,
+    "windows": 15,
+    "beat_hold_windows": 6
+   }
+  },
+  {
+   "setup": "breakout_retest",
+   "regime_rule": "nervous_half",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.178 <= 1.3",
+    "EV -1.129R < 0.1R at 2x costs",
+    "beat both holds in 5/15 windows"
+   ],
+   "x1": {
+    "n": 231,
+    "win": 0.329,
+    "pf": 0.415,
+    "ev_r": -0.564,
+    "median_r": -0.94,
+    "worst_r": -3.146,
+    "mae_med": -1.059,
+    "mfe_med": 0.841,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "x2": {
+    "n": 223,
+    "win": 0.269,
+    "pf": 0.178,
+    "ev_r": -1.129,
+    "median_r": -1.3,
+    "worst_r": -5.097,
+    "mae_med": -1.055,
+    "mfe_med": 0.791,
+    "windows": 15,
+    "beat_hold_windows": 5
+   }
+  },
+  {
+   "setup": "breakout_retest",
+   "regime_rule": "sma30",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.276 <= 1.3",
+    "EV -1.009R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ],
+   "x1": {
+    "n": 140,
+    "win": 0.386,
+    "pf": 0.599,
+    "ev_r": -0.389,
+    "median_r": -1.216,
+    "worst_r": -3.146,
+    "mae_med": -0.984,
+    "mfe_med": 1.253,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "x2": {
+    "n": 145,
+    "win": 0.31,
+    "pf": 0.276,
+    "ev_r": -1.009,
+    "median_r": -1.577,
+    "worst_r": -5.097,
+    "mae_med": -1.003,
+    "mfe_med": 1.191,
+    "windows": 15,
+    "beat_hold_windows": 6
+   }
+  },
+  {
+   "setup": "breakout_retest",
+   "regime_rule": "all",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.25 <= 1.3",
+    "EV -0.928R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ],
+   "x1": {
+    "n": 140,
+    "win": 0.386,
+    "pf": 0.532,
+    "ev_r": -0.401,
+    "median_r": -0.833,
+    "worst_r": -3.146,
+    "mae_med": -0.984,
+    "mfe_med": 1.253,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "x2": {
+    "n": 145,
+    "win": 0.317,
+    "pf": 0.25,
+    "ev_r": -0.928,
+    "median_r": -1.198,
+    "worst_r": -5.097,
+    "mae_med": -1.012,
+    "mfe_med": 1.203,
+    "windows": 15,
+    "beat_hold_windows": 6
+   }
+  },
+  {
+   "setup": "squeeze_expansion",
+   "regime_rule": "none",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.181 <= 1.3",
+    "EV -1.371R < 0.1R at 2x costs",
+    "beat both holds in 5/15 windows"
+   ],
+   "x1": {
+    "n": 151,
+    "win": 0.318,
+    "pf": 0.371,
+    "ev_r": -0.761,
+    "median_r": -1.576,
+    "worst_r": -2.992,
+    "mae_med": -1.095,
+    "mfe_med": 0.835,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "x2": {
+    "n": 164,
+    "win": 0.262,
+    "pf": 0.181,
+    "ev_r": -1.371,
+    "median_r": -2.109,
+    "worst_r": -4.816,
+    "mae_med": -1.086,
+    "mfe_med": 0.782,
+    "windows": 15,
+    "beat_hold_windows": 5
+   }
+  },
+  {
+   "setup": "squeeze_expansion",
+   "regime_rule": "freefall",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.181 <= 1.3",
+    "EV -1.371R < 0.1R at 2x costs",
+    "beat both holds in 5/15 windows"
+   ],
+   "x1": {
+    "n": 151,
+    "win": 0.318,
+    "pf": 0.371,
+    "ev_r": -0.761,
+    "median_r": -1.576,
+    "worst_r": -2.992,
+    "mae_med": -1.095,
+    "mfe_med": 0.835,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "x2": {
+    "n": 164,
+    "win": 0.262,
+    "pf": 0.181,
+    "ev_r": -1.371,
+    "median_r": -2.109,
+    "worst_r": -4.816,
+    "mae_med": -1.086,
+    "mfe_med": 0.782,
+    "windows": 15,
+    "beat_hold_windows": 5
+   }
+  },
+  {
+   "setup": "squeeze_expansion",
+   "regime_rule": "nervous_half",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.154 <= 1.3",
+    "EV -1.321R < 0.1R at 2x costs",
+    "beat both holds in 4/15 windows"
+   ],
+   "x1": {
+    "n": 151,
+    "win": 0.318,
+    "pf": 0.336,
+    "ev_r": -0.744,
+    "median_r": -1.37,
+    "worst_r": -2.992,
+    "mae_med": -1.095,
+    "mfe_med": 0.835,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "x2": {
+    "n": 164,
+    "win": 0.262,
+    "pf": 0.154,
+    "ev_r": -1.321,
+    "median_r": -1.746,
+    "worst_r": -4.816,
+    "mae_med": -1.086,
+    "mfe_med": 0.782,
+    "windows": 15,
+    "beat_hold_windows": 4
+   }
+  },
+  {
+   "setup": "squeeze_expansion",
+   "regime_rule": "sma30",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.208 <= 1.3",
+    "EV -1.225R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ],
+   "x1": {
+    "n": 102,
+    "win": 0.353,
+    "pf": 0.445,
+    "ev_r": -0.617,
+    "median_r": -1.469,
+    "worst_r": -2.703,
+    "mae_med": -1.086,
+    "mfe_med": 0.879,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "x2": {
+    "n": 103,
+    "win": 0.262,
+    "pf": 0.208,
+    "ev_r": -1.225,
+    "median_r": -1.845,
+    "worst_r": -3.799,
+    "mae_med": -1.079,
+    "mfe_med": 0.806,
+    "windows": 15,
+    "beat_hold_windows": 6
+   }
+  },
+  {
+   "setup": "squeeze_expansion",
+   "regime_rule": "all",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.18 <= 1.3",
+    "EV -1.195R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ],
+   "x1": {
+    "n": 97,
+    "win": 0.361,
+    "pf": 0.415,
+    "ev_r": -0.608,
+    "median_r": -1.334,
+    "worst_r": -2.703,
+    "mae_med": -1.074,
+    "mfe_med": 0.999,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "x2": {
+    "n": 103,
+    "win": 0.262,
+    "pf": 0.18,
+    "ev_r": -1.195,
+    "median_r": -1.657,
+    "worst_r": -3.799,
+    "mae_med": -1.079,
+    "mfe_med": 0.806,
+    "windows": 15,
+    "beat_hold_windows": 6
+   }
+  },
+  {
+   "setup": "momentum",
+   "regime_rule": "none",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.146 <= 1.3",
+    "EV -1.42R < 0.1R at 2x costs",
+    "beat both holds in 4/15 windows"
+   ],
+   "x1": {
+    "n": 373,
+    "win": 0.335,
+    "pf": 0.397,
+    "ev_r": -0.689,
+    "median_r": -1.506,
+    "worst_r": -3.293,
+    "mae_med": -1.053,
+    "mfe_med": 0.906,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "x2": {
+    "n": 413,
+    "win": 0.24,
+    "pf": 0.146,
+    "ev_r": -1.42,
+    "median_r": -1.995,
+    "worst_r": -5.078,
+    "mae_med": -1.054,
+    "mfe_med": 0.759,
+    "windows": 15,
+    "beat_hold_windows": 4
+   }
+  },
+  {
+   "setup": "momentum",
+   "regime_rule": "freefall",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.145 <= 1.3",
+    "EV -1.43R < 0.1R at 2x costs",
+    "beat both holds in 4/15 windows"
+   ],
+   "x1": {
+    "n": 383,
+    "win": 0.332,
+    "pf": 0.391,
+    "ev_r": -0.704,
+    "median_r": -1.525,
+    "worst_r": -3.293,
+    "mae_med": -1.061,
+    "mfe_med": 0.906,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "x2": {
+    "n": 410,
+    "win": 0.237,
+    "pf": 0.145,
+    "ev_r": -1.43,
+    "median_r": -2.007,
+    "worst_r": -5.078,
+    "mae_med": -1.06,
+    "mfe_med": 0.757,
+    "windows": 15,
+    "beat_hold_windows": 4
+   }
+  },
+  {
+   "setup": "momentum",
+   "regime_rule": "nervous_half",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.144 <= 1.3",
+    "EV -1.142R < 0.1R at 2x costs",
+    "beat both holds in 5/15 windows"
+   ],
+   "x1": {
+    "n": 386,
+    "win": 0.334,
+    "pf": 0.392,
+    "ev_r": -0.564,
+    "median_r": -0.885,
+    "worst_r": -3.293,
+    "mae_med": -1.056,
+    "mfe_med": 0.918,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "x2": {
+    "n": 413,
+    "win": 0.242,
+    "pf": 0.144,
+    "ev_r": -1.142,
+    "median_r": -1.227,
+    "worst_r": -5.195,
+    "mae_med": -1.06,
+    "mfe_med": 0.811,
+    "windows": 15,
+    "beat_hold_windows": 5
+   }
+  },
+  {
+   "setup": "momentum",
+   "regime_rule": "sma30",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.183 <= 1.3",
+    "EV -1.319R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ],
+   "x1": {
+    "n": 240,
+    "win": 0.342,
+    "pf": 0.435,
+    "ev_r": -0.64,
+    "median_r": -1.524,
+    "worst_r": -3.293,
+    "mae_med": -1.063,
+    "mfe_med": 0.836,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "x2": {
+    "n": 239,
+    "win": 0.264,
+    "pf": 0.183,
+    "ev_r": -1.319,
+    "median_r": -2.025,
+    "worst_r": -4.911,
+    "mae_med": -1.06,
+    "mfe_med": 0.792,
+    "windows": 15,
+    "beat_hold_windows": 6
+   }
+  },
+  {
+   "setup": "momentum",
+   "regime_rule": "all",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.171 <= 1.3",
+    "EV -1.13R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ],
+   "x1": {
+    "n": 230,
+    "win": 0.343,
+    "pf": 0.409,
+    "ev_r": -0.565,
+    "median_r": -0.933,
+    "worst_r": -3.293,
+    "mae_med": -1.056,
+    "mfe_med": 0.878,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "x2": {
+    "n": 226,
+    "win": 0.257,
+    "pf": 0.171,
+    "ev_r": -1.13,
+    "median_r": -1.337,
+    "worst_r": -4.911,
+    "mae_med": -1.06,
+    "mfe_med": 0.792,
+    "windows": 15,
+    "beat_hold_windows": 6
+   }
+  },
+  {
+   "setup": "breakout_retest_4h",
+   "regime_rule": "none",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.703 <= 1.3",
+    "EV -0.241R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ],
+   "x1": {
+    "n": 61,
+    "win": 0.393,
+    "pf": 1.054,
+    "ev_r": 0.036,
+    "median_r": -0.711,
+    "worst_r": -2.065,
+    "mae_med": -0.736,
+    "mfe_med": 0.989,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "x2": {
+    "n": 57,
+    "win": 0.386,
+    "pf": 0.703,
+    "ev_r": -0.241,
+    "median_r": -0.673,
+    "worst_r": -2.039,
+    "mae_med": -0.738,
+    "mfe_med": 0.927,
+    "windows": 15,
+    "beat_hold_windows": 6
+   }
+  },
+  {
+   "setup": "breakout_retest_4h",
+   "regime_rule": "freefall",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.703 <= 1.3",
+    "EV -0.241R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ],
+   "x1": {
+    "n": 61,
+    "win": 0.393,
+    "pf": 1.054,
+    "ev_r": 0.036,
+    "median_r": -0.711,
+    "worst_r": -2.065,
+    "mae_med": -0.736,
+    "mfe_med": 0.989,
+    "windows": 15,
+    "beat_hold_windows": 6
+   },
+   "x2": {
+    "n": 57,
+    "win": 0.386,
+    "pf": 0.703,
+    "ev_r": -0.241,
+    "median_r": -0.673,
+    "worst_r": -2.039,
+    "mae_med": -0.738,
+    "mfe_med": 0.927,
+    "windows": 15,
+    "beat_hold_windows": 6
+   }
+  },
+  {
+   "setup": "breakout_retest_4h",
+   "regime_rule": "nervous_half",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.628 <= 1.3",
+    "EV -0.249R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ],
+   "x1": {
+    "n": 61,
+    "win": 0.393,
+    "pf": 1.016,
+    "ev_r": 0.008,
+    "median_r": -0.433,
+    "worst_r": -2.065,
+    "mae_med": -0.736,
+    "mfe_med": 0.989,
+    "windows": 15,
+    "beat_hold_windows": 7
+   },
+   "x2": {
+    "n": 61,
+    "win": 0.377,
+    "pf": 0.628,
+    "ev_r": -0.249,
+    "median_r": -0.541,
+    "worst_r": -3.081,
+    "mae_med": -0.74,
+    "mfe_med": 0.974,
+    "windows": 15,
+    "beat_hold_windows": 6
+   }
+  },
+  {
+   "setup": "breakout_retest_4h",
+   "regime_rule": "sma30",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.788 <= 1.3",
+    "EV -0.169R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ],
+   "x1": {
+    "n": 47,
+    "win": 0.426,
+    "pf": 1.249,
+    "ev_r": 0.154,
+    "median_r": -0.234,
+    "worst_r": -1.89,
+    "mae_med": -0.726,
+    "mfe_med": 0.952,
+    "windows": 15,
+    "beat_hold_windows": 7
+   },
+   "x2": {
+    "n": 47,
+    "win": 0.426,
+    "pf": 0.788,
+    "ev_r": -0.169,
+    "median_r": -0.355,
+    "worst_r": -2.745,
+    "mae_med": -0.734,
+    "mfe_med": 0.927,
+    "windows": 15,
+    "beat_hold_windows": 6
+   }
+  },
+  {
+   "setup": "breakout_retest_4h",
+   "regime_rule": "all",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.74 <= 1.3",
+    "EV -0.165R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ],
+   "x1": {
+    "n": 47,
+    "win": 0.426,
+    "pf": 1.179,
+    "ev_r": 0.089,
+    "median_r": -0.193,
+    "worst_r": -1.526,
+    "mae_med": -0.726,
+    "mfe_med": 0.952,
+    "windows": 15,
+    "beat_hold_windows": 7
+   },
+   "x2": {
+    "n": 47,
+    "win": 0.426,
+    "pf": 0.74,
+    "ev_r": -0.165,
+    "median_r": -0.3,
+    "worst_r": -2.039,
+    "mae_med": -0.734,
+    "mfe_med": 0.927,
+    "windows": 15,
+    "beat_hold_windows": 6
+   }
+  },
+  {
+   "setup": "squeeze_expansion_4h",
+   "regime_rule": "none",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.425 <= 1.3",
+    "OOS trades 38 < 40",
+    "EV -0.527R < 0.1R at 2x costs",
+    "beat both holds in 7/15 windows"
+   ],
+   "x1": {
+    "n": 38,
+    "win": 0.395,
+    "pf": 0.877,
+    "ev_r": -0.085,
+    "median_r": -0.875,
+    "worst_r": -1.851,
+    "mae_med": -0.784,
+    "mfe_med": 1.319,
+    "windows": 15,
+    "beat_hold_windows": 7
+   },
+   "x2": {
+    "n": 38,
+    "win": 0.368,
+    "pf": 0.425,
+    "ev_r": -0.527,
+    "median_r": -1.097,
+    "worst_r": -2.633,
+    "mae_med": -0.791,
+    "mfe_med": 1.264,
+    "windows": 15,
+    "beat_hold_windows": 7
+   }
+  },
+  {
+   "setup": "squeeze_expansion_4h",
+   "regime_rule": "freefall",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.425 <= 1.3",
+    "OOS trades 38 < 40",
+    "EV -0.527R < 0.1R at 2x costs",
+    "beat both holds in 7/15 windows"
+   ],
+   "x1": {
+    "n": 38,
+    "win": 0.395,
+    "pf": 0.877,
+    "ev_r": -0.085,
+    "median_r": -0.875,
+    "worst_r": -1.851,
+    "mae_med": -0.784,
+    "mfe_med": 1.319,
+    "windows": 15,
+    "beat_hold_windows": 7
+   },
+   "x2": {
+    "n": 38,
+    "win": 0.368,
+    "pf": 0.425,
+    "ev_r": -0.527,
+    "median_r": -1.097,
+    "worst_r": -2.633,
+    "mae_med": -0.791,
+    "mfe_med": 1.264,
+    "windows": 15,
+    "beat_hold_windows": 7
+   }
+  },
+  {
+   "setup": "squeeze_expansion_4h",
+   "regime_rule": "nervous_half",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.44 <= 1.3",
+    "OOS trades 38 < 40",
+    "EV -0.401R < 0.1R at 2x costs",
+    "beat both holds in 7/15 windows"
+   ],
+   "x1": {
+    "n": 38,
+    "win": 0.395,
+    "pf": 0.955,
+    "ev_r": -0.024,
+    "median_r": -0.462,
+    "worst_r": -1.851,
+    "mae_med": -0.784,
+    "mfe_med": 1.319,
+    "windows": 15,
+    "beat_hold_windows": 7
+   },
+   "x2": {
+    "n": 38,
+    "win": 0.368,
+    "pf": 0.44,
+    "ev_r": -0.401,
+    "median_r": -0.569,
+    "worst_r": -2.633,
+    "mae_med": -0.791,
+    "mfe_med": 1.264,
+    "windows": 15,
+    "beat_hold_windows": 7
+   }
+  },
+  {
+   "setup": "squeeze_expansion_4h",
+   "regime_rule": "sma30",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.711 <= 1.3",
+    "OOS trades 18 < 40",
+    "EV -0.219R < 0.1R at 2x costs",
+    "beat both holds in 7/15 windows"
+   ],
+   "x1": {
+    "n": 18,
+    "win": 0.5,
+    "pf": 1.493,
+    "ev_r": 0.284,
+    "median_r": 0.311,
+    "worst_r": -1.585,
+    "mae_med": -0.736,
+    "mfe_med": 1.655,
+    "windows": 15,
+    "beat_hold_windows": 7
+   },
+   "x2": {
+    "n": 18,
+    "win": 0.5,
+    "pf": 0.711,
+    "ev_r": -0.219,
+    "median_r": 0.02,
+    "worst_r": -2.12,
+    "mae_med": -0.745,
+    "mfe_med": 1.557,
+    "windows": 15,
+    "beat_hold_windows": 7
+   }
+  },
+  {
+   "setup": "squeeze_expansion_4h",
+   "regime_rule": "all",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.861 <= 1.3",
+    "OOS trades 18 < 40",
+    "EV -0.077R < 0.1R at 2x costs",
+    "beat both holds in 7/15 windows"
+   ],
+   "x1": {
+    "n": 18,
+    "win": 0.5,
+    "pf": 1.83,
+    "ev_r": 0.35,
+    "median_r": 0.168,
+    "worst_r": -1.519,
+    "mae_med": -0.736,
+    "mfe_med": 1.655,
+    "windows": 15,
+    "beat_hold_windows": 7
+   },
+   "x2": {
+    "n": 18,
+    "win": 0.5,
+    "pf": 0.861,
+    "ev_r": -0.077,
+    "median_r": 0.013,
+    "worst_r": -1.999,
+    "mae_med": -0.745,
+    "mfe_med": 1.557,
+    "windows": 15,
+    "beat_hold_windows": 7
+   }
+  },
+  {
+   "setup": "momentum_4h",
+   "regime_rule": "none",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.326 <= 1.3",
+    "EV -0.818R < 0.1R at 2x costs",
+    "beat both holds in 7/15 windows"
+   ],
+   "x1": {
+    "n": 68,
+    "win": 0.324,
+    "pf": 0.607,
+    "ev_r": -0.353,
+    "median_r": -0.911,
+    "worst_r": -2.893,
+    "mae_med": -0.805,
+    "mfe_med": 0.844,
+    "windows": 15,
+    "beat_hold_windows": 7
+   },
+   "x2": {
+    "n": 76,
+    "win": 0.303,
+    "pf": 0.326,
+    "ev_r": -0.818,
+    "median_r": -1.331,
+    "worst_r": -4.014,
+    "mae_med": -0.883,
+    "mfe_med": 0.781,
+    "windows": 15,
+    "beat_hold_windows": 7
+   }
+  },
+  {
+   "setup": "momentum_4h",
+   "regime_rule": "freefall",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.326 <= 1.3",
+    "EV -0.818R < 0.1R at 2x costs",
+    "beat both holds in 7/15 windows"
+   ],
+   "x1": {
+    "n": 68,
+    "win": 0.324,
+    "pf": 0.607,
+    "ev_r": -0.353,
+    "median_r": -0.911,
+    "worst_r": -2.893,
+    "mae_med": -0.805,
+    "mfe_med": 0.844,
+    "windows": 15,
+    "beat_hold_windows": 7
+   },
+   "x2": {
+    "n": 76,
+    "win": 0.303,
+    "pf": 0.326,
+    "ev_r": -0.818,
+    "median_r": -1.331,
+    "worst_r": -4.014,
+    "mae_med": -0.883,
+    "mfe_med": 0.781,
+    "windows": 15,
+    "beat_hold_windows": 7
+   }
+  },
+  {
+   "setup": "momentum_4h",
+   "regime_rule": "nervous_half",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.278 <= 1.3",
+    "EV -0.691R < 0.1R at 2x costs",
+    "beat both holds in 7/15 windows"
+   ],
+   "x1": {
+    "n": 68,
+    "win": 0.324,
+    "pf": 0.536,
+    "ev_r": -0.316,
+    "median_r": -0.638,
+    "worst_r": -2.893,
+    "mae_med": -0.805,
+    "mfe_med": 0.844,
+    "windows": 15,
+    "beat_hold_windows": 7
+   },
+   "x2": {
+    "n": 76,
+    "win": 0.303,
+    "pf": 0.278,
+    "ev_r": -0.691,
+    "median_r": -0.818,
+    "worst_r": -4.014,
+    "mae_med": -0.883,
+    "mfe_med": 0.781,
+    "windows": 15,
+    "beat_hold_windows": 7
+   }
+  },
+  {
+   "setup": "momentum_4h",
+   "regime_rule": "sma30",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.275 <= 1.3",
+    "EV -0.998R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ],
+   "x1": {
+    "n": 52,
+    "win": 0.288,
+    "pf": 0.501,
+    "ev_r": -0.511,
+    "median_r": -1.276,
+    "worst_r": -2.893,
+    "mae_med": -1.056,
+    "mfe_med": 0.879,
+    "windows": 15,
+    "beat_hold_windows": 7
+   },
+   "x2": {
+    "n": 52,
+    "win": 0.269,
+    "pf": 0.275,
+    "ev_r": -0.998,
+    "median_r": -1.549,
+    "worst_r": -4.014,
+    "mae_med": -1.056,
+    "mfe_med": 0.841,
+    "windows": 15,
+    "beat_hold_windows": 6
+   }
+  },
+  {
+   "setup": "momentum_4h",
+   "regime_rule": "all",
+   "status": "REJECT",
+   "why": [
+    "OOS PF 0.262 <= 1.3",
+    "EV -0.822R < 0.1R at 2x costs",
+    "beat both holds in 6/15 windows"
+   ],
+   "x1": {
+    "n": 52,
+    "win": 0.288,
+    "pf": 0.475,
+    "ev_r": -0.434,
+    "median_r": -0.744,
+    "worst_r": -2.893,
+    "mae_med": -1.056,
+    "mfe_med": 0.879,
+    "windows": 15,
+    "beat_hold_windows": 7
+   },
+   "x2": {
+    "n": 52,
+    "win": 0.269,
+    "pf": 0.262,
+    "ev_r": -0.822,
+    "median_r": -0.965,
+    "worst_r": -4.014,
+    "mae_med": -1.056,
+    "mfe_med": 0.841,
+    "windows": 15,
+    "beat_hold_windows": 6
+   }
+  }
+ ],
+ "sweep_4h": {
+  "0.75": [
+   {
+    "setup": "breakout_retest_4h",
+    "regime_rule": "none",
+    "status": "REJECT",
+    "why": [
+     "OOS PF 1.18 <= 1.3",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 61,
+     "win": 0.377,
+     "pf": 1.18,
+     "ev_r": 0.109,
+     "median_r": -0.79,
+     "worst_r": -1.615,
+     "mae_med": -0.776,
+     "mfe_med": 0.895,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "breakout_retest_4h",
+    "regime_rule": "freefall",
+    "status": "REJECT",
+    "why": [
+     "OOS PF 1.18 <= 1.3",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 61,
+     "win": 0.377,
+     "pf": 1.18,
+     "ev_r": 0.109,
+     "median_r": -0.79,
+     "worst_r": -1.615,
+     "mae_med": -0.776,
+     "mfe_med": 0.895,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "breakout_retest_4h",
+    "regime_rule": "nervous_half",
+    "status": "REJECT",
+    "why": [
+     "OOS PF 1.159 <= 1.3",
+     "EV 0.075R < 0.1R at 2x costs",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 61,
+     "win": 0.377,
+     "pf": 1.159,
+     "ev_r": 0.075,
+     "median_r": -0.395,
+     "worst_r": -1.615,
+     "mae_med": -0.776,
+     "mfe_med": 0.895,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "breakout_retest_4h",
+    "regime_rule": "sma30",
+    "status": "REJECT",
+    "why": [
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 47,
+     "win": 0.426,
+     "pf": 1.501,
+     "ev_r": 0.279,
+     "median_r": -0.19,
+     "worst_r": -1.527,
+     "mae_med": -0.738,
+     "mfe_med": 0.927,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "breakout_retest_4h",
+    "regime_rule": "all",
+    "status": "REJECT",
+    "why": [
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 47,
+     "win": 0.426,
+     "pf": 1.478,
+     "ev_r": 0.208,
+     "median_r": -0.175,
+     "worst_r": -1.33,
+     "mae_med": -0.738,
+     "mfe_med": 0.927,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "squeeze_expansion_4h",
+    "regime_rule": "none",
+    "status": "REJECT",
+    "why": [
+     "OOS PF 0.997 <= 1.3",
+     "OOS trades 38 < 40",
+     "EV -0.002R < 0.1R at 2x costs",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 38,
+     "win": 0.395,
+     "pf": 0.997,
+     "ev_r": -0.002,
+     "median_r": -0.79,
+     "worst_r": -1.505,
+     "mae_med": -0.797,
+     "mfe_med": 1.218,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "squeeze_expansion_4h",
+    "regime_rule": "freefall",
+    "status": "REJECT",
+    "why": [
+     "OOS PF 0.997 <= 1.3",
+     "OOS trades 38 < 40",
+     "EV -0.002R < 0.1R at 2x costs",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 38,
+     "win": 0.395,
+     "pf": 0.997,
+     "ev_r": -0.002,
+     "median_r": -0.79,
+     "worst_r": -1.505,
+     "mae_med": -0.797,
+     "mfe_med": 1.218,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "squeeze_expansion_4h",
+    "regime_rule": "nervous_half",
+    "status": "REJECT",
+    "why": [
+     "OOS PF 1.124 <= 1.3",
+     "OOS trades 38 < 40",
+     "EV 0.058R < 0.1R at 2x costs",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 38,
+     "win": 0.395,
+     "pf": 1.124,
+     "ev_r": 0.058,
+     "median_r": -0.409,
+     "worst_r": -1.505,
+     "mae_med": -0.797,
+     "mfe_med": 1.218,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "squeeze_expansion_4h",
+    "regime_rule": "sma30",
+    "status": "REJECT",
+    "why": [
+     "OOS trades 18 < 40"
+    ],
+    "x2": {
+     "n": 18,
+     "win": 0.5,
+     "pf": 1.609,
+     "ev_r": 0.308,
+     "median_r": 0.335,
+     "worst_r": -1.358,
+     "mae_med": -0.75,
+     "mfe_med": 1.504,
+     "windows": 15,
+     "beat_hold_windows": 8
+    }
+   },
+   {
+    "setup": "squeeze_expansion_4h",
+    "regime_rule": "all",
+    "status": "REJECT",
+    "why": [
+     "OOS trades 18 < 40"
+    ],
+    "x2": {
+     "n": 18,
+     "win": 0.5,
+     "pf": 2.052,
+     "ev_r": 0.39,
+     "median_r": 0.168,
+     "worst_r": -1.32,
+     "mae_med": -0.75,
+     "mfe_med": 1.504,
+     "windows": 15,
+     "beat_hold_windows": 8
+    }
+   },
+   {
+    "setup": "momentum_4h",
+    "regime_rule": "none",
+    "status": "REJECT",
+    "why": [
+     "OOS PF 0.753 <= 1.3",
+     "EV -0.189R < 0.1R at 2x costs",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 68,
+     "win": 0.324,
+     "pf": 0.753,
+     "ev_r": -0.189,
+     "median_r": -0.845,
+     "worst_r": -2.07,
+     "mae_med": -0.811,
+     "mfe_med": 0.707,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "momentum_4h",
+    "regime_rule": "freefall",
+    "status": "REJECT",
+    "why": [
+     "OOS PF 0.753 <= 1.3",
+     "EV -0.189R < 0.1R at 2x costs",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 68,
+     "win": 0.324,
+     "pf": 0.753,
+     "ev_r": -0.189,
+     "median_r": -0.845,
+     "worst_r": -2.07,
+     "mae_med": -0.811,
+     "mfe_med": 0.707,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "momentum_4h",
+    "regime_rule": "nervous_half",
+    "status": "REJECT",
+    "why": [
+     "OOS PF 0.665 <= 1.3",
+     "EV -0.194R < 0.1R at 2x costs",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 68,
+     "win": 0.324,
+     "pf": 0.665,
+     "ev_r": -0.194,
+     "median_r": -0.59,
+     "worst_r": -2.07,
+     "mae_med": -0.811,
+     "mfe_med": 0.707,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "momentum_4h",
+    "regime_rule": "sma30",
+    "status": "REJECT",
+    "why": [
+     "OOS PF 0.574 <= 1.3",
+     "EV -0.378R < 0.1R at 2x costs",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 51,
+     "win": 0.275,
+     "pf": 0.574,
+     "ev_r": -0.378,
+     "median_r": -1.182,
+     "worst_r": -2.07,
+     "mae_med": -1.068,
+     "mfe_med": 0.751,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "momentum_4h",
+    "regime_rule": "all",
+    "status": "REJECT",
+    "why": [
+     "OOS PF 0.525 <= 1.3",
+     "EV -0.34R < 0.1R at 2x costs",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 51,
+     "win": 0.275,
+     "pf": 0.525,
+     "ev_r": -0.34,
+     "median_r": -0.663,
+     "worst_r": -2.07,
+     "mae_med": -1.068,
+     "mfe_med": 0.751,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   }
+  ],
+  "0.5": [
+   {
+    "setup": "breakout_retest_4h",
+    "regime_rule": "none",
+    "status": "REJECT",
+    "why": [
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 61,
+     "win": 0.377,
+     "pf": 1.307,
+     "ev_r": 0.174,
+     "median_r": -0.704,
+     "worst_r": -1.436,
+     "mae_med": -0.77,
+     "mfe_med": 0.916,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "breakout_retest_4h",
+    "regime_rule": "freefall",
+    "status": "REJECT",
+    "why": [
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 61,
+     "win": 0.377,
+     "pf": 1.307,
+     "ev_r": 0.174,
+     "median_r": -0.704,
+     "worst_r": -1.436,
+     "mae_med": -0.77,
+     "mfe_med": 0.916,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "breakout_retest_4h",
+    "regime_rule": "nervous_half",
+    "status": "REJECT",
+    "why": [
+     "OOS PF 1.285 <= 1.3",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 61,
+     "win": 0.377,
+     "pf": 1.285,
+     "ev_r": 0.125,
+     "median_r": -0.372,
+     "worst_r": -1.436,
+     "mae_med": -0.77,
+     "mfe_med": 0.916,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "breakout_retest_4h",
+    "regime_rule": "sma30",
+    "status": "REJECT",
+    "why": [
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 47,
+     "win": 0.426,
+     "pf": 1.686,
+     "ev_r": 0.355,
+     "median_r": -0.163,
+     "worst_r": -1.371,
+     "mae_med": -0.732,
+     "mfe_med": 0.991,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "breakout_retest_4h",
+    "regime_rule": "all",
+    "status": "REJECT",
+    "why": [
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 47,
+     "win": 0.426,
+     "pf": 1.662,
+     "ev_r": 0.268,
+     "median_r": -0.144,
+     "worst_r": -1.227,
+     "mae_med": -0.732,
+     "mfe_med": 0.991,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "squeeze_expansion_4h",
+    "regime_rule": "none",
+    "status": "REJECT",
+    "why": [
+     "OOS PF 1.153 <= 1.3",
+     "OOS trades 38 < 40",
+     "EV 0.087R < 0.1R at 2x costs",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 38,
+     "win": 0.395,
+     "pf": 1.153,
+     "ev_r": 0.087,
+     "median_r": -0.701,
+     "worst_r": -1.354,
+     "mae_med": -0.791,
+     "mfe_med": 1.242,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "squeeze_expansion_4h",
+    "regime_rule": "freefall",
+    "status": "REJECT",
+    "why": [
+     "OOS PF 1.153 <= 1.3",
+     "OOS trades 38 < 40",
+     "EV 0.087R < 0.1R at 2x costs",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 38,
+     "win": 0.395,
+     "pf": 1.153,
+     "ev_r": 0.087,
+     "median_r": -0.701,
+     "worst_r": -1.354,
+     "mae_med": -0.791,
+     "mfe_med": 1.242,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "squeeze_expansion_4h",
+    "regime_rule": "nervous_half",
+    "status": "REJECT",
+    "why": [
+     "OOS trades 38 < 40",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 38,
+     "win": 0.395,
+     "pf": 1.303,
+     "ev_r": 0.132,
+     "median_r": -0.376,
+     "worst_r": -1.354,
+     "mae_med": -0.791,
+     "mfe_med": 1.242,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "squeeze_expansion_4h",
+    "regime_rule": "sma30",
+    "status": "REJECT",
+    "why": [
+     "OOS trades 18 < 40"
+    ],
+    "x2": {
+     "n": 18,
+     "win": 0.5,
+     "pf": 1.877,
+     "ev_r": 0.409,
+     "median_r": 0.405,
+     "worst_r": -1.247,
+     "mae_med": -0.742,
+     "mfe_med": 1.584,
+     "windows": 15,
+     "beat_hold_windows": 8
+    }
+   },
+   {
+    "setup": "squeeze_expansion_4h",
+    "regime_rule": "all",
+    "status": "REJECT",
+    "why": [
+     "OOS trades 18 < 40"
+    ],
+    "x2": {
+     "n": 18,
+     "win": 0.5,
+     "pf": 2.384,
+     "ev_r": 0.474,
+     "median_r": 0.203,
+     "worst_r": -1.22,
+     "mae_med": -0.742,
+     "mfe_med": 1.584,
+     "windows": 15,
+     "beat_hold_windows": 8
+    }
+   },
+   {
+    "setup": "momentum_4h",
+    "regime_rule": "none",
+    "status": "REJECT",
+    "why": [
+     "OOS PF 0.873 <= 1.3",
+     "EV -0.089R < 0.1R at 2x costs",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 68,
+     "win": 0.324,
+     "pf": 0.873,
+     "ev_r": -0.089,
+     "median_r": -0.778,
+     "worst_r": -1.789,
+     "mae_med": -0.807,
+     "mfe_med": 0.746,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "momentum_4h",
+    "regime_rule": "freefall",
+    "status": "REJECT",
+    "why": [
+     "OOS PF 0.873 <= 1.3",
+     "EV -0.089R < 0.1R at 2x costs",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 68,
+     "win": 0.324,
+     "pf": 0.873,
+     "ev_r": -0.089,
+     "median_r": -0.778,
+     "worst_r": -1.789,
+     "mae_med": -0.807,
+     "mfe_med": 0.746,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "momentum_4h",
+    "regime_rule": "nervous_half",
+    "status": "REJECT",
+    "why": [
+     "OOS PF 0.943 <= 1.3",
+     "EV -0.028R < 0.1R at 2x costs"
+    ],
+    "x2": {
+     "n": 62,
+     "win": 0.355,
+     "pf": 0.943,
+     "ev_r": -0.028,
+     "median_r": -0.489,
+     "worst_r": -1.607,
+     "mae_med": -0.779,
+     "mfe_med": 0.89,
+     "windows": 15,
+     "beat_hold_windows": 8
+    }
+   },
+   {
+    "setup": "momentum_4h",
+    "regime_rule": "sma30",
+    "status": "REJECT",
+    "why": [
+     "OOS PF 0.666 <= 1.3",
+     "EV -0.272R < 0.1R at 2x costs",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 51,
+     "win": 0.275,
+     "pf": 0.666,
+     "ev_r": -0.272,
+     "median_r": -1.124,
+     "worst_r": -1.789,
+     "mae_med": -1.069,
+     "mfe_med": 0.779,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "momentum_4h",
+    "regime_rule": "all",
+    "status": "REJECT",
+    "why": [
+     "OOS PF 0.61 <= 1.3",
+     "EV -0.256R < 0.1R at 2x costs",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 51,
+     "win": 0.275,
+     "pf": 0.61,
+     "ev_r": -0.256,
+     "median_r": -0.612,
+     "worst_r": -1.789,
+     "mae_med": -1.069,
+     "mfe_med": 0.779,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   }
+  ],
+  "0.25": [
+   {
+    "setup": "breakout_retest_4h",
+    "regime_rule": "none",
+    "status": "REJECT",
+    "why": [
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 61,
+     "win": 0.377,
+     "pf": 1.47,
+     "ev_r": 0.246,
+     "median_r": -0.615,
+     "worst_r": -1.233,
+     "mae_med": -0.764,
+     "mfe_med": 0.959,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "breakout_retest_4h",
+    "regime_rule": "freefall",
+    "status": "REJECT",
+    "why": [
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 61,
+     "win": 0.377,
+     "pf": 1.47,
+     "ev_r": 0.246,
+     "median_r": -0.615,
+     "worst_r": -1.233,
+     "mae_med": -0.764,
+     "mfe_med": 0.959,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "breakout_retest_4h",
+    "regime_rule": "nervous_half",
+    "status": "REJECT",
+    "why": [
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 61,
+     "win": 0.377,
+     "pf": 1.456,
+     "ev_r": 0.185,
+     "median_r": -0.344,
+     "worst_r": -1.233,
+     "mae_med": -0.764,
+     "mfe_med": 0.959,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "breakout_retest_4h",
+    "regime_rule": "sma30",
+    "status": "REJECT",
+    "why": [
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 47,
+     "win": 0.426,
+     "pf": 1.899,
+     "ev_r": 0.428,
+     "median_r": -0.136,
+     "worst_r": -1.196,
+     "mae_med": -0.725,
+     "mfe_med": 1.06,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "breakout_retest_4h",
+    "regime_rule": "all",
+    "status": "PASS",
+    "why": [],
+    "x2": {
+     "n": 47,
+     "win": 0.426,
+     "pf": 1.879,
+     "ev_r": 0.328,
+     "median_r": -0.113,
+     "worst_r": -1.117,
+     "mae_med": -0.725,
+     "mfe_med": 1.06,
+     "windows": 15,
+     "beat_hold_windows": 8
+    }
+   },
+   {
+    "setup": "squeeze_expansion_4h",
+    "regime_rule": "none",
+    "status": "REJECT",
+    "why": [
+     "OOS trades 38 < 40",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 38,
+     "win": 0.395,
+     "pf": 1.495,
+     "ev_r": 0.256,
+     "median_r": -0.6,
+     "worst_r": -1.187,
+     "mae_med": -0.785,
+     "mfe_med": 1.303,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "squeeze_expansion_4h",
+    "regime_rule": "freefall",
+    "status": "REJECT",
+    "why": [
+     "OOS trades 38 < 40",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 38,
+     "win": 0.395,
+     "pf": 1.495,
+     "ev_r": 0.256,
+     "median_r": -0.6,
+     "worst_r": -1.187,
+     "mae_med": -0.785,
+     "mfe_med": 1.303,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "squeeze_expansion_4h",
+    "regime_rule": "nervous_half",
+    "status": "REJECT",
+    "why": [
+     "OOS trades 38 < 40",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 38,
+     "win": 0.395,
+     "pf": 1.67,
+     "ev_r": 0.265,
+     "median_r": -0.341,
+     "worst_r": -1.187,
+     "mae_med": -0.785,
+     "mfe_med": 1.303,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "squeeze_expansion_4h",
+    "regime_rule": "sma30",
+    "status": "REJECT",
+    "why": [
+     "OOS trades 18 < 40"
+    ],
+    "x2": {
+     "n": 18,
+     "win": 0.5,
+     "pf": 2.55,
+     "ev_r": 0.658,
+     "median_r": 0.531,
+     "worst_r": -1.128,
+     "mae_med": -0.734,
+     "mfe_med": 1.67,
+     "windows": 15,
+     "beat_hold_windows": 8
+    }
+   },
+   {
+    "setup": "squeeze_expansion_4h",
+    "regime_rule": "all",
+    "status": "REJECT",
+    "why": [
+     "OOS trades 18 < 40"
+    ],
+    "x2": {
+     "n": 18,
+     "win": 0.5,
+     "pf": 3.119,
+     "ev_r": 0.662,
+     "median_r": 0.287,
+     "worst_r": -1.114,
+     "mae_med": -0.734,
+     "mfe_med": 1.67,
+     "windows": 15,
+     "beat_hold_windows": 8
+    }
+   },
+   {
+    "setup": "momentum_4h",
+    "regime_rule": "none",
+    "status": "PASS",
+    "why": [],
+    "x2": {
+     "n": 62,
+     "win": 0.371,
+     "pf": 1.304,
+     "ev_r": 0.171,
+     "median_r": -0.558,
+     "worst_r": -1.333,
+     "mae_med": -0.776,
+     "mfe_med": 0.928,
+     "windows": 15,
+     "beat_hold_windows": 8
+    }
+   },
+   {
+    "setup": "momentum_4h",
+    "regime_rule": "freefall",
+    "status": "PASS",
+    "why": [],
+    "x2": {
+     "n": 62,
+     "win": 0.371,
+     "pf": 1.304,
+     "ev_r": 0.171,
+     "median_r": -0.558,
+     "worst_r": -1.333,
+     "mae_med": -0.776,
+     "mfe_med": 0.928,
+     "windows": 15,
+     "beat_hold_windows": 8
+    }
+   },
+   {
+    "setup": "momentum_4h",
+    "regime_rule": "nervous_half",
+    "status": "REJECT",
+    "why": [
+     "OOS PF 1.189 <= 1.3",
+     "EV 0.079R < 0.1R at 2x costs"
+    ],
+    "x2": {
+     "n": 62,
+     "win": 0.371,
+     "pf": 1.189,
+     "ev_r": 0.079,
+     "median_r": -0.438,
+     "worst_r": -1.333,
+     "mae_med": -0.776,
+     "mfe_med": 0.928,
+     "windows": 15,
+     "beat_hold_windows": 8
+    }
+   },
+   {
+    "setup": "momentum_4h",
+    "regime_rule": "sma30",
+    "status": "REJECT",
+    "why": [
+     "OOS PF 0.912 <= 1.3",
+     "EV -0.061R < 0.1R at 2x costs",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 52,
+     "win": 0.308,
+     "pf": 0.912,
+     "ev_r": -0.061,
+     "median_r": -1.056,
+     "worst_r": -1.333,
+     "mae_med": -1.055,
+     "mfe_med": 0.859,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "momentum_4h",
+    "regime_rule": "all",
+    "status": "REJECT",
+    "why": [
+     "OOS PF 0.874 <= 1.3",
+     "EV -0.07R < 0.1R at 2x costs",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 52,
+     "win": 0.308,
+     "pf": 0.874,
+     "ev_r": -0.07,
+     "median_r": -0.552,
+     "worst_r": -1.333,
+     "mae_med": -1.055,
+     "mfe_med": 0.859,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   }
+  ],
+  "0.0": [
+   {
+    "setup": "breakout_retest_4h",
+    "regime_rule": "none",
+    "status": "REJECT",
+    "why": [
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 61,
+     "win": 0.393,
+     "pf": 1.796,
+     "ev_r": 0.37,
+     "median_r": -0.475,
+     "worst_r": -1.0,
+     "mae_med": -0.733,
+     "mfe_med": 1.004,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "breakout_retest_4h",
+    "regime_rule": "freefall",
+    "status": "REJECT",
+    "why": [
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 61,
+     "win": 0.393,
+     "pf": 1.796,
+     "ev_r": 0.37,
+     "median_r": -0.475,
+     "worst_r": -1.0,
+     "mae_med": -0.733,
+     "mfe_med": 1.004,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "breakout_retest_4h",
+    "regime_rule": "nervous_half",
+    "status": "REJECT",
+    "why": [
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 61,
+     "win": 0.393,
+     "pf": 1.763,
+     "ev_r": 0.277,
+     "median_r": -0.26,
+     "worst_r": -1.0,
+     "mae_med": -0.733,
+     "mfe_med": 1.004,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "breakout_retest_4h",
+    "regime_rule": "sma30",
+    "status": "REJECT",
+    "why": [
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 47,
+     "win": 0.447,
+     "pf": 2.362,
+     "ev_r": 0.568,
+     "median_r": -0.109,
+     "worst_r": -1.0,
+     "mae_med": -0.683,
+     "mfe_med": 1.133,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "breakout_retest_4h",
+    "regime_rule": "all",
+    "status": "PASS",
+    "why": [],
+    "x2": {
+     "n": 47,
+     "win": 0.447,
+     "pf": 2.293,
+     "ev_r": 0.429,
+     "median_r": -0.06,
+     "worst_r": -1.0,
+     "mae_med": -0.683,
+     "mfe_med": 1.133,
+     "windows": 15,
+     "beat_hold_windows": 8
+    }
+   },
+   {
+    "setup": "squeeze_expansion_4h",
+    "regime_rule": "none",
+    "status": "REJECT",
+    "why": [
+     "OOS trades 38 < 40",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 38,
+     "win": 0.395,
+     "pf": 1.821,
+     "ev_r": 0.382,
+     "median_r": -0.494,
+     "worst_r": -1.0,
+     "mae_med": -0.778,
+     "mfe_med": 1.385,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "squeeze_expansion_4h",
+    "regime_rule": "freefall",
+    "status": "REJECT",
+    "why": [
+     "OOS trades 38 < 40",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 38,
+     "win": 0.395,
+     "pf": 1.821,
+     "ev_r": 0.382,
+     "median_r": -0.494,
+     "worst_r": -1.0,
+     "mae_med": -0.778,
+     "mfe_med": 1.385,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "squeeze_expansion_4h",
+    "regime_rule": "nervous_half",
+    "status": "REJECT",
+    "why": [
+     "OOS trades 38 < 40",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 38,
+     "win": 0.395,
+     "pf": 2.034,
+     "ev_r": 0.366,
+     "median_r": -0.306,
+     "worst_r": -1.0,
+     "mae_med": -0.778,
+     "mfe_med": 1.385,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "squeeze_expansion_4h",
+    "regime_rule": "sma30",
+    "status": "REJECT",
+    "why": [
+     "OOS trades 18 < 40"
+    ],
+    "x2": {
+     "n": 18,
+     "win": 0.5,
+     "pf": 3.021,
+     "ev_r": 0.77,
+     "median_r": 0.603,
+     "worst_r": -1.0,
+     "mae_med": -0.726,
+     "mfe_med": 1.761,
+     "windows": 15,
+     "beat_hold_windows": 8
+    }
+   },
+   {
+    "setup": "squeeze_expansion_4h",
+    "regime_rule": "all",
+    "status": "REJECT",
+    "why": [
+     "OOS trades 18 < 40"
+    ],
+    "x2": {
+     "n": 18,
+     "win": 0.5,
+     "pf": 3.691,
+     "ev_r": 0.755,
+     "median_r": 0.333,
+     "worst_r": -1.0,
+     "mae_med": -0.726,
+     "mfe_med": 1.761,
+     "windows": 15,
+     "beat_hold_windows": 8
+    }
+   },
+   {
+    "setup": "momentum_4h",
+    "regime_rule": "none",
+    "status": "PASS",
+    "why": [],
+    "x2": {
+     "n": 62,
+     "win": 0.371,
+     "pf": 1.552,
+     "ev_r": 0.277,
+     "median_r": -0.514,
+     "worst_r": -1.0,
+     "mae_med": -0.772,
+     "mfe_med": 0.968,
+     "windows": 15,
+     "beat_hold_windows": 8
+    }
+   },
+   {
+    "setup": "momentum_4h",
+    "regime_rule": "freefall",
+    "status": "PASS",
+    "why": [],
+    "x2": {
+     "n": 62,
+     "win": 0.371,
+     "pf": 1.552,
+     "ev_r": 0.277,
+     "median_r": -0.514,
+     "worst_r": -1.0,
+     "mae_med": -0.772,
+     "mfe_med": 0.968,
+     "windows": 15,
+     "beat_hold_windows": 8
+    }
+   },
+   {
+    "setup": "momentum_4h",
+    "regime_rule": "nervous_half",
+    "status": "PASS",
+    "why": [],
+    "x2": {
+     "n": 62,
+     "win": 0.371,
+     "pf": 1.478,
+     "ev_r": 0.177,
+     "median_r": -0.404,
+     "worst_r": -1.0,
+     "mae_med": -0.772,
+     "mfe_med": 0.968,
+     "windows": 15,
+     "beat_hold_windows": 8
+    }
+   },
+   {
+    "setup": "momentum_4h",
+    "regime_rule": "sma30",
+    "status": "REJECT",
+    "why": [
+     "OOS PF 1.137 <= 1.3",
+     "EV 0.084R < 0.1R at 2x costs",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 52,
+     "win": 0.308,
+     "pf": 1.137,
+     "ev_r": 0.084,
+     "median_r": -1.0,
+     "worst_r": -1.0,
+     "mae_med": -1.037,
+     "mfe_med": 0.916,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   },
+   {
+    "setup": "momentum_4h",
+    "regime_rule": "all",
+    "status": "REJECT",
+    "why": [
+     "OOS PF 1.101 <= 1.3",
+     "EV 0.049R < 0.1R at 2x costs",
+     "beat both holds in 7/15 windows"
+    ],
+    "x2": {
+     "n": 52,
+     "win": 0.308,
+     "pf": 1.101,
+     "ev_r": 0.049,
+     "median_r": -0.5,
+     "worst_r": -1.0,
+     "mae_med": -1.037,
+     "mfe_med": 0.916,
+     "windows": 15,
+     "beat_hold_windows": 7
+    }
+   }
+  ]
+ },
+ "costs": {
+  "alpaca_tier1": {
+   "fee_entry_maker": 0.0015,
+   "fee_exit_taker": 0.0025,
+   "half_spreads": {
+    "DOGE/USD": 0.00162,
+    "SHIB/USD": 0.00166,
+    "PEPE/USD": 0.00161,
+    "TRUMP/USD": 0.00145,
+    "BONK/USD": 0.00287,
+    "WIF/USD": 0.00166
+   },
+   "source": "docs.alpaca.markets crypto fees + Alpaca order books, read 2026-12-06"
+  },
+  "kraken_tier1": {
+   "fee_entry_maker": 0.004,
+   "fee_exit_taker": 0.008,
+   "half_spreads": {
+    "DOGE/USD": 0.00027,
+    "SHIB/USD": 0.00097,
+    "PEPE/USD": 0.00062,
+    "TRUMP/USD": 0.00186,
+    "BONK/USD": 0.00097,
+    "WIF/USD": 0.00207
+   },
+   "source": "www.kraken.com/pro/fees (Tier 1, $0+ 30-day spot volume) + api.kraken.com Depth, $100 walk-the-book, read 2026-12-06"
+  },
+  "sweep_4h": "k x Alpaca tier-1 costs (fees and half-spreads both scaled); 4h setups only"
+ },
+ "coinbase": "NOT TESTED: fee schedule could not be read from this sandbox (help page refused scripts); no number guessed"
+}

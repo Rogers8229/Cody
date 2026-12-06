@@ -28,6 +28,16 @@ listed in the `allowed-hosts` block at the bottom, plus the host of each Grok Bo
 | Solscan | `https://solscan.io/token/{mint}`, `/tx/{sig}` | — | — | links only, never requested | — |
 | xAI API x_search (PULSE fallback only) | api.x.ai | XAI_API_KEY | — | paid — off unless you add the key | blocked by sandbox; the Engine never calls it |
 
+## Venue research (owner-approved cost test, 2026-12-06): research only, NOT used by the live Engine
+
+| Name | Endpoint / page | Key | Rate limit | Cost (lowest tier) | Verified 2026-12-06 |
+|---|---|---|---|---|---|
+| Kraken Pro fee schedule | https://www.kraken.com/pro/fees | — | — | Tier 1 ($0+ 30-day spot volume): **maker 0.40%, taker 0.80%** (Tier 2 $2.5K+: 0.30%/0.60%; Tier 3 $10K+: 0.22%/0.38%) | read from the page as served to this sandbox; fees can differ by region: check yours |
+| Kraken asset pairs | `GET https://api.kraken.com/0/public/AssetPairs?pair=XDGUSD,SHIBUSD,PEPEUSD,TRUMPUSD,BONKUSD,WIFUSD` | none | not sure: docs.kraken.com | free | all six listed and online; the API's fee arrays are empty (fees only on the page) |
+| Kraken order book | `GET https://api.kraken.com/0/public/Depth?pair=<pair>&count=100` | none | not sure: docs.kraken.com | free | 200 OK; $100 walk-the-book half-costs: DOGE 0.027%, SHIB 0.097%, PEPE 0.062%, TRUMP 0.186%, BONK 0.097%, WIF 0.207% |
+| Coinbase Advanced fee schedule | https://help.coinbase.com/en/coinbase/trading-and-funding/advanced-trade/advanced-trade-fees | — | — | **NOT VERIFIED**: the page refuses scripts (HTTP 403) | not used; QUANT can run the cost test on Grok Bot with `desk backtest --fee-entry --fee-exit --spreads` once a fee is read from the page |
+| Coinbase Exchange public API | `GET https://api.exchange.coinbase.com/products/<ID>` (candles/book) | none | not sure: docs.cdp.coinbase.com | free | reachable (200) after the owner allowed the host; not used |
+
 Not used: pump.fun frontend API (blocked here, undocumented), DexScreener boosts as discovery (paid placement).
 
 ```allowed-hosts

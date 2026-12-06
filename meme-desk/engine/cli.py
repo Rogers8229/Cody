@@ -201,22 +201,52 @@ def h_evidence(a):
 
 
 def h_backtest(a):
+    """The Lane A evidence exam. With the desk's own venue costs it rebuilds the strategy book. Any custom cost
+    (--spreads/--fee-entry/--fee-exit) is a venue experiment: it needs --research and never touches the book, so
+    no seat can pass a setup by assuming cheaper costs than the desk really pays."""
     from . import evidence
     from .config import cfg
+    from .util import now, runtime_dir
     import pathlib
-    syms = a.symbols.split(",") if a.symbols else cfg()["lanes"]["A"]["symbols"]
-    hs_file = pathlib.Path(a.data) / "halfspreads.json"
+    lane = cfg()["lanes"]["A"]
+    custom = a.spreads is not None or a.fee_entry is not None or a.fee_exit is not None
+    if custom and not a.research:
+        raise ValueError("custom costs need --research: the strategy book only uses the desk's real venue costs")
+    for name, v in (("--fee-entry", a.fee_entry), ("--fee-exit", a.fee_exit)):
+        if v is not None and not 0 <= v < 0.05:
+            raise ValueError(f"{name} is a fraction (0.0025 = 0.25%) between 0 and 0.05")
+    try:
+        tfs = tuple(sorted({int(x) for x in a.timeframes.split(",")}))
+    except ValueError:
+        raise ValueError("--timeframes is a comma list of bar sizes in hours, e.g. 1,4") from None
+    if not tfs or any(t not in (1, 4) for t in tfs):  # the timeframes the live pipeline scans
+        raise ValueError("--timeframes: each bar size must be 1 or 4 hours")
+    hs_file = pathlib.Path(a.spreads) if a.spreads else pathlib.Path(a.data) / "halfspreads.json"
+    if a.spreads and not hs_file.exists():
+        raise ValueError(f"--spreads file not found: {hs_file}")
     hs = json.loads(hs_file.read_text()) if hs_file.exists() else {}
-    res = evidence.run(a.data, syms, hs)
+    if any(not isinstance(v, (int, float)) or not 0 <= v < 0.05 for v in hs.values()):
+        raise ValueError("half-spreads are fractions per side (0.0016 = 0.16%) between 0 and 0.05")
+    fee_exit = lane["fee_taker"] if a.fee_exit is None else a.fee_exit
+    fee_entry = lane["fee_maker"] if a.fee_entry is None else a.fee_entry
+    syms = a.symbols.split(",") if a.symbols else lane["symbols"]
+    res = evidence.run(a.data, syms, hs, fee=fee_exit, fee_entry=fee_entry, timeframes=tfs)
+    table = [{"setup": r["setup"], "regime_rule": r["regime_rule"], "n": r["x2"]["n"], "pf_1x": r["x1"]["pf"],
+              "pf_2x": r["x2"]["pf"], "ev_2x": r["x2"]["ev_r"], "status": r["status"], "why": r["why"]}
+             for r in res["results"]]
+    stamp = now().strftime("%Y%m%d_%H%M")
+    if a.research:  # a cost/venue experiment: a report only; the live strategy book is never changed
+        path = runtime_dir("reports") / f"research_costs_{stamp}.json"
+        path.write_text(json.dumps({"label": "BACKTEST", "research": True, "costs": {
+            "fee_entry": fee_entry, "fee_exit": fee_exit, "half_spreads": hs}, "result": res}, indent=1))
+        return {"label": "BACKTEST (research: strategy book unchanged)", "full_result": str(path),
+                "costs": {"fee_entry": fee_entry, "fee_exit": fee_exit, "half_spreads": hs},
+                "passes": sum(r["status"] == "PASS" for r in res["results"]), "table": table}
     book = {**(db.get_state("strategy_book", {}) or {}), **evidence.strategy_book(res)}  # keeps Lane B's entry
     db.set_state("strategy_book", book)
-    from .util import now, runtime_dir
-    path = runtime_dir("reports") / f"evidence_laneA_{now().strftime('%Y%m%d_%H%M')}.json"
+    path = runtime_dir("reports") / f"evidence_laneA_{stamp}.json"
     path.write_text(json.dumps(res, indent=1))
-    return {"label": "BACKTEST", "book": book, "full_result": str(path),
-            "table": [{"setup": r["setup"], "regime_rule": r["regime_rule"], "n": r["x2"]["n"],
-                       "pf_1x": r["x1"]["pf"], "pf_2x": r["x2"]["pf"], "ev_2x": r["x2"]["ev_r"],
-                       "status": r["status"]} for r in res["results"]]}
+    return {"label": "BACKTEST", "book": book, "full_result": str(path), "table": table}
 
 
 def h_replay(a):
@@ -387,6 +417,11 @@ def build() -> argparse.ArgumentParser:
     p = cmd("backtest", h_backtest)
     p.add_argument("--data", required=True)
     p.add_argument("--symbols")
+    p.add_argument("--spreads", help="JSON file {symbol: half-spread fraction} measured on the venue being tested")
+    p.add_argument("--fee-entry", dest="fee_entry", type=float, help="maker fee fraction (resting limit entry)")
+    p.add_argument("--fee-exit", dest="fee_exit", type=float, help="taker fee fraction (stops, targets, exits)")
+    p.add_argument("--timeframes", default="1,4", help="bar sizes in hours: 1, 4 or 1,4")
+    p.add_argument("--research", action="store_true", help="venue/cost experiment: never changes the strategy book")
     p = cmd("replay", h_replay)
     p.add_argument("--data", required=True)
     p.add_argument("--from", dest="frm", required=True)
