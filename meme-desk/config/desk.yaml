@@ -1,0 +1,90 @@
+# meme-desk configuration. Bots never edit this file. Raising any limit needs the owner on Telegram (LIMIT + one-time code).
+desk_name: meme-desk                 # name shown in reports and Telegram
+mode: paper                          # paper only; this build has no live trading path
+timezone_display: America/Chicago    # time zone for screens and schedules; storage is always UTC
+
+lanes:
+  A:
+    bankroll: 1000.0                 # starting paper equity for Lane A in USD (ledger, not the Alpaca cash balance)
+    risk_per_trade: 0.005            # fraction of lane equity lost if the stop is hit
+    max_position: 0.10               # largest position as a fraction of lane equity
+    max_open: 3                      # most open positions at once in this lane
+    ticket_ttl_hours: 6              # an approved ticket expires after this many hours
+    time_stop_hours: 168             # exit any position still open after 7 days
+    fresh_bars: 2                    # data may be at most this many closed bars old
+    agree_pct: 0.005                 # two price sources further apart than this → skip and alert
+    fill_wait_bars: 2                # an unfilled entry limit order is cancelled after this many bars
+    bar_minutes: 60                  # candle size used for signals
+    symbols: [DOGE/USD, SHIB/USD, PEPE/USD, TRUMP/USD, BONK/USD, WIF/USD]  # seen quoted on Alpaca 2026-12-06; OPS confirms with the Assets API
+    regime_symbol: BTC/USD           # market regime is read from this coin
+    fee_maker: 0.0015                # Alpaca crypto tier 1 maker fee (docs, 2026-12-06)
+    fee_taker: 0.0025                # Alpaca crypto tier 1 taker fee (docs, 2026-12-06)
+    venue_stop_seconds: 60           # the venue stop must be live within this many seconds of the fill or the trade is closed
+  B:
+    bankroll: 1000.0                 # starting paper equity for Lane B in USD
+    risk_per_trade: 0.0025           # fraction of lane equity lost if the stop is hit
+    max_position: 0.02               # largest position as a fraction of lane equity (a 100% rug loss must fit inside this)
+    max_open: 3                      # most open positions at once in this lane
+    ticket_ttl_hours: 2              # an approved ticket expires after this many hours
+    time_stop_hours: 24              # exit any position still open after 24 hours
+    fresh_quote_seconds: 10          # a quote older than this is stale
+    agree_pct: 0.02                  # two price sources further apart than this → skip and alert
+    regime_symbol: SOL/USD           # market regime is read from this coin
+    stage: shadow                    # shadow until a setup has ≥30 shadow cases and passes the exam; then paper
+    min_liquidity_usd: 50000         # pool liquidity floor
+    min_pair_age_min: 15             # pair must be at least this old
+    max_top10_pct: 0.30              # top 10 holders (excluding LP and curve) may hold at most this
+    max_dev_pct: 0.10                # dev plus linked wallets may hold at most this
+    max_roundtrip_impact: 0.03       # buy + sell price impact for our size must be at most this
+    shadow_track_hours: 24           # keep the price path of every candidate this long
+    swap_fee: 0.0025                 # fee assumed per swap leg when the quote shows none (ESTIMATE; Jupiter shows route fees in the quote)
+
+desk:
+  max_open_total: 5                  # most open positions across both lanes
+  max_open_risk: 0.02                # total open risk as a fraction of desk equity (memes count as one bet)
+  daily_loss: 0.02                   # loss from the stored UTC day-start equity that triggers a soft halt until next UTC day
+  weekly_loss: 0.05                  # loss from the stored week-start equity that triggers a soft halt until owner OK
+  drawdown_kill: 0.10                # drop from the stored equity peak that triggers a hard kill until owner RESUME
+  min_ev_r: 0.10                     # expected value per trade in R, at 2x costs, needed to trade a setup
+  liquidity_cap: 0.01                # position may be at most this share of pool liquidity or book depth within 1% of mid
+  min_score: 8                       # candidates scoring under this stay on the watchlist
+  late_pct: 0.30                     # already up more than this since first mention or first tracked buy → LATE
+  calendar_blackout_min: 15          # no new entries within this many minutes of CPI, FOMC or NFP
+  graveyard_days: 14                 # a graveyard setup is blocked this many days
+  blacklist_losses: 2                # a deployer, wallet or pattern that lost this many times is blacklisted
+  t1_r: 2.0                          # first target in R; sells half and moves stop to entry
+  t2_r: 3.5                          # second target in R; sells the rest
+  trail_r: 1.5                       # trailing stop distance in R after T1
+  retest_tolerance: 0.003            # pullback may dip this far below the breakout level and still count as holding
+  retest_max_bars: 12                # a breakout that has not retested within this many bars is dropped
+
+court:
+  max_cases_per_day: 4               # most real cases opened per UTC day
+  reviewer_minutes: 60               # reviewers' deadline after the case opens
+  judge_minutes: 30                  # extra time for the Judge after the reviewer deadline
+  practice_per_day: 1                # shadow cases sent through the full court for calibration only
+  max_rejections_before_graveyard: 3 # a setup rejected this many times goes to the graveyard
+
+bots:
+  run_cap_per_day: 60                # Engine-triggered Bot runs per UTC day
+  offline_retry_minutes: 10          # after a failed webhook, retry once after this many minutes
+
+killswitch:
+  check_seconds: 15                  # how often the kill switch checks
+  heartbeat_max_seconds: 120         # an Engine or kill-switch heartbeat older than this is lost
+  stale_data_minutes: 150            # no fresh Lane A bar for this long → soft halt (2 bars + slack)
+
+counsel:
+  enabled_if_key: true               # COUNSEL runs only when ANTHROPIC_API_KEY is set
+  model: claude-opus-5-5             # model asked for the independent review
+  daily_usd_cap: 3.0                 # COUNSEL spend cap per UTC day; over cap → COUNSEL abstains → ticket not armed
+  max_tokens: 600                    # longest COUNSEL answer
+  usd_per_mtok_in: 15.0              # ESTIMATE used for the spend cap; check current pricing
+  usd_per_mtok_out: 75.0             # ESTIMATE used for the spend cap; check current pricing
+
+schedule_central:
+  risk_sheet: "07:15"                # RISK posts the risk sheet
+  telegram_line: "07:30"             # Engine sends the morning Telegram line
+  daily_close: "22:05"               # SCRIBE writes the daily close
+  audit: "22:20"                     # AUDITOR runs the daily audit
+  weekly_review: "Sun 18:00"         # SCRIBE writes the weekly review
