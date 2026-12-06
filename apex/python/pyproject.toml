@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "apex-warm"
+version = "0.1.0"
+description = "APEX DESK warm path (Python 3.12): event-bus client shared with the Rust hot path"
+requires-python = ">=3.12"
+dependencies = [
+    "msgpack>=1.0",
+    "nats-py>=2.9",
+    "redis>=5.0",
+    "uvloop>=0.19; sys_platform != 'win32'",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "pytest-asyncio>=0.23"]
+
+[project.scripts]
+apex-bus-interop = "apex_warm.tools.interop:main"
+
+[tool.setuptools.packages.find]
+include = ["apex_warm*"]
+
+[tool.setuptools.package-data]
+"apex_warm.bus" = ["*.lua"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]

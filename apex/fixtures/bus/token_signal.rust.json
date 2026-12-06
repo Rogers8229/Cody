@@ -1,0 +1,50 @@
+{
+  "v": 1,
+  "id": "0193a5e4-7e1f-7c3a-9b2d-5f6e7a8b9c0d",
+  "key": "solana:pumpfun:launch:FqipVXYc4HG8Nqi1GSUk6kxp1vxk2YDPnTB2vzVVpump",
+  "kind": "token_signal",
+  "producer": "scout.solana",
+  "produced_ns": 1796583120123456789,
+  "trace": {
+    "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+    "span_id": "00f067aa0ba902b7",
+    "sampled": true
+  },
+  "hops": [
+    {
+      "agent": "scout.solana",
+      "at_ns": 1796583120123456789
+    }
+  ],
+  "payload": {
+    "chain": "solana",
+    "kind": "launch",
+    "venue": "pumpfun",
+    "token": "FqipVXYc4HG8Nqi1GSUk6kxp1vxk2YDPnTB2vzVVpump",
+    "pool": "5dYrkQohu86y76VTL2KAJ85DNT4Ncm88S6ASghReNw9k",
+    "age_ms": 42,
+    "source": "solana.ws:primary",
+    "tx": "4ALiovJmHKSZL2JMexampleSignatureForGoldenFixture111111111111111111",
+    "slot": 478285890,
+    "commitment": "processed",
+    "observed_at_ns": 1796583120123456789,
+    "block_time_s": 1796583119,
+    "creator": "9iVupoSrT77t6mytm6qogczqC5aHH3EJLMwe2HMY63Gy",
+    "meta": {
+      "name": "Hashgate",
+      "symbol": "HASHGATE",
+      "uri": "https://example.invalid/hashgate.json",
+      "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+      "decimals": 6,
+      "flags": [
+        "token_2022"
+      ]
+    },
+    "liquidity": {
+      "token_reserve": "1073000000000000",
+      "quote_reserve": "30000000000",
+      "quote_token": "So11111111111111111111111111111111111111112",
+      "is_virtual": true
+    }
+  }
+}
