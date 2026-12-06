@@ -179,6 +179,23 @@ def cmd_desk(args) -> int:
     return 2
 
 
+def cmd_research(args) -> int:
+    from .research.study import DEFAULT_COINS, format_report, run_study
+
+    coins = [c.strip() for c in args.coins.split(",")] if args.coins else DEFAULT_COINS
+    out = Path(args.out)
+    res = run_study(coins, args.since, args.split, args.train_start,
+                    out / "data", args.exchange, args.public_api_url,
+                    args.fee_bps, args.slippage_bps)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "study.json").write_text(json.dumps(res, indent=1))
+    report = format_report(res)
+    (out / "study.txt").write_text(report + "\n")
+    print(report)
+    print(f"\nfull results: {out / 'study.json'}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="cody", description="Memecoin trading desk")
     p.add_argument("--config", default="config/default.yaml")
@@ -200,6 +217,20 @@ def build_parser() -> argparse.ArgumentParser:
     l = sub.add_parser("live", help="guarded live mode")
     l.add_argument("--confirm", action="store_true")
     l.set_defaults(func=cmd_live)
+
+    r = sub.add_parser("research", help="test many rules on many coins, "
+                       "picked in-sample, judged out-of-sample")
+    r.add_argument("--coins", help="comma list, e.g. BTC/USDT,ETH/USDT")
+    r.add_argument("--since", default="2020-01-01", help="history start (warm-up)")
+    r.add_argument("--train-start", default="2021-06-01")
+    r.add_argument("--split", default="2024-07-01", help="test window starts here")
+    r.add_argument("--exchange", default="binance")
+    r.add_argument("--public-api-url",
+                   default="https://data-api.binance.vision/api/v3")
+    r.add_argument("--fee-bps", type=float, default=10)
+    r.add_argument("--slippage-bps", type=float, default=5)
+    r.add_argument("--out", default="outputs/research")
+    r.set_defaults(func=cmd_research)
 
     k = sub.add_parser("desk", help="six-repo trading desk")
     k.add_argument("action", choices=["setup", "test-run", "run", "report"])

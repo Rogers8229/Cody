@@ -268,6 +268,40 @@ pick markets both sides cover.
 
 ---
 
+## Rule research (`cody research`)
+
+Tests a fixed menu of 17 rule settings in 6 families (moving-average cross,
+breakout, momentum, RSI dip, band dip, trend-with-volatility-filter) on 10
+large coins. One setting per family is picked on the **train** window only
+(median Sharpe across coins), then judged on a **test** window it never saw.
+Orders fill at the next day's open with 10 bps fee + 5 bps slippage.
+
+```bash
+PYTHONPATH=src .venv/bin/python -m cody research            # defaults below
+PYTHONPATH=src .venv/bin/python -m cody research --coins BTC/USDT,ETH/USDT --split 2025-01-01
+```
+
+First run (Binance daily; train 2021-06-01 → 2024-06-30, test 2024-07-01 →
+2026-12-05; BTC ETH SOL BNB XRP ADA DOGE LINK AVAX LTC):
+
+| rule (picked on train) | test median return | Sharpe | median max DD | coins profitable | beat holding |
+|---|---|---|---|---|---|
+| hold | −59% | −0.09 | 77% | 1/10 | — |
+| calm_trend(50, 20) | +0.6% | 0.18 | 45% | 5/10 | 9/10 |
+| breakout(20, 10) | −5.2% | 0.16 | 57% | 4/10 | 10/10 |
+| momentum(30) | −11.6% | 0.16 | 68% | 4/10 | 9/10 |
+| sma_cross(10, 30) | −13.9% | −0.01 | 56% | 4/10 | 8/10 |
+| band_dip(20, 2.0) | −26.7% | −0.16 | 58% | 4/10 | 6/10 |
+| rsi_dip(14, 30, 55) | −50.3% | −0.38 | 65% | 1/10 | 6/10 |
+
+Verdict: **no rule made reliable money on unseen data.** Trend rules lost far
+less than holding in a falling market (they sit in cash), but the best one
+roughly broke even, profitable on half the coins. Buying dips lost badly.
+Caveats: the coin list is today's survivors (dead coins are missing, which
+flatters every rule), and one test window is one market regime.
+
+---
+
 ## Live trading
 
 `cody live` is a guarded stub. It refuses to run without `--confirm` and refuses
