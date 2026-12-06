@@ -1,0 +1,13 @@
+# build outputs
+rust/target/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+python/*.egg-info/
+# local runtime state and secrets: never commit keys
+*.keypair.json
+.env
+.env.*
+!.env.example
+/var/
