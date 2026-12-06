@@ -41,7 +41,7 @@ src/cody/
   apex/                  APEX-MICRO $150 desk: six agents, feeds, Judge, ledger
 freqtrade_user_data/     the Gambler as a freqtrade strategy + paper config
 config/sweep.yaml        the settings `cody sweep` tests
-tests/                   88 tests, each mapped to a failure mode or invariant
+tests/                   108 tests, each mapped to a failure mode or invariant
 ```
 
 Dependencies are deliberately thin: Python 3.11 standard library plus `PyYAML`
@@ -327,6 +327,8 @@ PYTHONPATH=src python -m cody apex analyze <mint>          # one token
 PYTHONPATH=src python -m cody apex scan --limit 8          # what's moving now
 PYTHONPATH=src python -m cody apex analyze <mint> --record # paper BUY if approved
 PYTHONPATH=src python -m cody apex review                  # Judge: stops, TPs, trail
+PYTHONPATH=src python -m cody apex collect                 # real 1m candles for a backtest
+PYTHONPATH=src python -m cody apex backtest                # replay them through the desk
 ```
 
 See [docs/APEX.md](docs/APEX.md) for data sources and what "win probability"

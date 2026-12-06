@@ -25,6 +25,7 @@ class TokenIntel:
     sells_5m: int = 0
     pair_address: str = ""
     pair_created_ms: Optional[int] = None
+    age_min: Optional[float] = None             # minutes since the pool opened
 
     # Scout
     unique_wallets_15m: Optional[int] = None

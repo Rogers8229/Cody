@@ -5,6 +5,8 @@
     cody apex scan [--limit 5]                           top setups from DexScreener
     cody apex review                                     run the Judge on paper positions
     cody apex snapshot <address> --out intel.json        save fetched data
+    cody apex collect                                    download real candles
+    cody apex backtest [--synthetic]                     replay them through the desk
 """
 from __future__ import annotations
 
@@ -16,6 +18,8 @@ from pathlib import Path
 
 from . import feeds
 from .config import ApexConfig, ApexConfigError
+from .backtest import VARIANTS, calibration, run_backtest, write_outputs
+from .history import collect_geckoterminal, load_dataset, synthetic_tokens
 from .intel import TokenIntel
 from .judge import judge_tick
 from .ledger import Ledger
@@ -165,6 +169,59 @@ def cmd_review(args) -> int:
     return 0
 
 
+def cmd_collect(args) -> int:
+    collect_geckoterminal(args.out, max_pools=args.pools, max_hours=args.hours,
+                          min_age_h=args.min_age, max_age_h=args.max_age,
+                          interval_s=args.interval, fresh=args.fresh)
+    return 0
+
+
+def cmd_backtest(args) -> int:
+    cfg = _cfg(args)
+    leader = None
+    if args.synthetic:
+        tokens = synthetic_tokens(days=args.days, seed=args.seed)
+        meta = {"source": f"Cody synthetic market (seed {args.seed}, {args.days} days)",
+                "selection": "every synthetic launch: pumps, rugs, honeypots, flat, slow",
+                "assumptions": "market cap = 4x launch liquidity, moving with price; "
+                               "no intrabar range (one price per minute); holder "
+                               "network and deployer history unknown (10 rug points); "
+                               "buyer-count condition off"}
+        out = args.out or "outputs/apex_backtest/synthetic"
+    else:
+        if not Path(args.data).exists():
+            raise SystemExit(f"no dataset at {args.data}. Run `cody apex collect` first, "
+                             f"or use --synthetic.")
+        tokens, leader, dmeta = load_dataset(args.data)
+        meta = {"source": f"{dmeta.get('source', '?')} 1-minute candles, "
+                          f"{dmeta.get('network', '?')}, collected "
+                          f"{dmeta.get('collected_at', '?')}",
+                "selection": dmeta.get("selection", ""),
+                "assumptions": "forensic gates assumed passed with rug risk 10; "
+                               "buyer-count condition off; no social data; "
+                               "liquidity scaled from today's depth as sqrt(price); "
+                               "entries fill at the next candle's open; stops before "
+                               "take-profits inside a candle"}
+        out = args.out or "outputs/apex_backtest/real"
+    if not tokens:
+        raise SystemExit("dataset has no tokens")
+    t_lo = min(t.t0 for t in tokens)
+    t_hi = max(t.t_end for t in tokens)
+    meta["tokens"] = f"{len(tokens)} ({sum(len(t) for t in tokens):,} token-minutes)"
+    meta["window"] = f"{time.strftime('%Y-%m-%d %H:%M', time.gmtime(t_lo))} to " \
+                     f"{time.strftime('%Y-%m-%d %H:%M', time.gmtime(t_hi))} UTC"
+    results = []
+    for v in args.variants:
+        results.append(run_backtest(tokens, cfg, leader=leader, variant=v,
+                                    cooldown_min=args.cooldown))
+    cal = calibration(tokens, cfg, every=args.calibration_every) \
+        if args.calibration_every > 0 else None
+    path = write_outputs(out, results, cal, meta)
+    print((path / "report.md").read_text())
+    print(f"\nwritten: {path}/report.md, report.json, trades_*.csv, equity_*.csv")
+    return 0
+
+
 def add_parser(sub) -> None:
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--apex-config", default=DEFAULT_CONFIG)
@@ -196,6 +253,36 @@ def add_parser(sub) -> None:
 
     rv = asub.add_parser("review", parents=[common], help="mark paper positions and apply exit rules")
     rv.set_defaults(func=cmd_review)
+
+    co = asub.add_parser("collect", parents=[common],
+                         help="download real 1-minute candles for a backtest")
+    co.add_argument("--out", default="outputs/apex_data/solana.json.gz")
+    co.add_argument("--pools", type=int, default=60)
+    co.add_argument("--hours", type=float, default=48.0,
+                    help="how much of each pool's life to download, from creation")
+    co.add_argument("--min-age", type=float, default=2.0)
+    co.add_argument("--max-age", type=float, default=72.0)
+    co.add_argument("--interval", type=float, default=7.0,
+                    help="seconds between requests (GeckoTerminal rate-limits hard)")
+    co.add_argument("--fresh", action="store_true",
+                    help="ignore the download cache and list pools again")
+    co.set_defaults(func=cmd_collect)
+
+    bt = asub.add_parser("backtest", parents=[common],
+                         help="replay candles through the six agents and the Judge")
+    bt.add_argument("--data", default="outputs/apex_data/solana.json.gz")
+    bt.add_argument("--synthetic", action="store_true",
+                    help="use Cody's synthetic market instead of real candles")
+    bt.add_argument("--days", type=int, default=30)
+    bt.add_argument("--seed", type=int, default=7)
+    bt.add_argument("--variants", nargs="+", default=list(VARIANTS),
+                    choices=list(VARIANTS))
+    bt.add_argument("--cooldown", type=int, default=30,
+                    help="minutes before re-entering a token after an exit")
+    bt.add_argument("--calibration-every", type=int, default=10,
+                    help="sample the Quant every N minutes per token (0 = skip)")
+    bt.add_argument("--out", default=None)
+    bt.set_defaults(func=cmd_backtest)
 
 
 def run(args) -> int:

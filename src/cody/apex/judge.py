@@ -137,3 +137,58 @@ def judge_tick(pos: PaperPosition, cfg: JudgeCfg, price: float, now: float,
         pos.log.append({"ts": now, "rule": "tp3", "note":
                         f"{gain:+.0%}: trailing stop already active, riding the rest"})
     return acts
+
+
+def force_exit(pos: PaperPosition, price: float, now: float, gas_usd: float,
+               rule: str, note: str = "") -> Optional[ExitAction]:
+    """Close whatever is left, e.g. when the data ends."""
+    if pos.closed or pos.remaining_qty <= 0:
+        return None
+    return _sell(pos, pos.remaining_qty, price, gas_usd, rule, note, now)
+
+
+def judge_bar(pos: PaperPosition, cfg: JudgeCfg, o: float, h: float, l: float, c: float,
+              now: float, *, skip_open: bool = False,
+              leader_change_5m: Optional[float] = None, gas_usd: float = 0.0,
+              rug_spike_exit: float = 40.0) -> list[ExitAction]:
+    """Apply the Judge to one OHLC candle, pessimistically.
+
+    The path inside a candle is unknown, so assume the worst order for a long:
+    open, then the low, then the high, then the close.
+
+    * Stops (fixed or trailing) fill at their level, or at the open if the
+      candle opened through them (a gap).
+    * Take-profits fill at their level when the high reaches it.
+    * A trailing stop armed by this candle's high can fire on the way down
+      to the close, at the trailing level.
+    * The correlation exit is checked at the close, when the leader's 5-minute
+      move for this minute is known.
+    ``skip_open`` is for the candle the position was bought at the open of.
+    """
+    acts: list[ExitAction] = []
+
+    def tick(price: float, lead: Optional[float] = None) -> None:
+        if not pos.closed:
+            acts.extend(judge_tick(pos, cfg, price, now, leader_change_5m=lead,
+                                   rug_spike_exit=rug_spike_exit, gas_usd=gas_usd))
+
+    def stop_level() -> float:
+        level = pos.entry_price * (1 - cfg.stop_loss_pct)
+        if pos.peak_price >= pos.entry_price * (1 + cfg.trailing_arm_gain):
+            level = max(level, pos.peak_price * (1 - cfg.trailing_stop_pct))
+        return level
+
+    if not skip_open:
+        tick(o)                                   # gaps and time decay fill here
+    if not pos.closed and l <= stop_level():
+        tick(stop_level())                        # the low came first
+    if not pos.closed:
+        for gain in sorted((cfg.tp1_gain, cfg.tp2_gain, cfg.tp3_gain)):
+            level = pos.entry_price * (1 + gain)
+            if l < level <= h:                    # only prices this candle traded
+                tick(level)                       # (levels <= open filled at open)
+        tick(h)                                   # new peak
+    if not pos.closed and c <= stop_level():
+        tick(stop_level())                        # trail from the new peak
+    tick(c, leader_change_5m)
+    return acts

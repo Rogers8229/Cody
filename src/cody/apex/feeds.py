@@ -76,6 +76,8 @@ def apply_pair(intel: TokenIntel, p: dict) -> None:
     intel.sells_5m = int(m5.get("sells") or 0)
     intel.pair_address = p.get("pairAddress", "")
     intel.pair_created_ms = p.get("pairCreatedAt")
+    if intel.pair_created_ms:
+        intel.age_min = max(0.0, time.time() - intel.pair_created_ms / 1000.0) / 60.0
     if intel.unique_wallets_15m is None:
         # DexScreener does not expose distinct wallets. Proxy: 5m buys x3 is
         # an upper bound on 15m buyers if the pace held. Flagged as a proxy.

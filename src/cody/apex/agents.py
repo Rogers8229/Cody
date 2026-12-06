@@ -8,7 +8,13 @@ from __future__ import annotations
 import math
 import random
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import Any, Optional
+
+try:                                    # optional: same numbers, ~20x faster
+    import numpy as _np
+except ImportError:                     # pragma: no cover - numpy is optional
+    _np = None
 
 from .config import ApexConfig, ExecutorCfg, ForensicsCfg, QuantCfg
 from .intel import TokenIntel
@@ -28,10 +34,17 @@ class AgentReport:
 # ---------------------------------------------------------------------------
 def volume_velocity_pct(intel: TokenIntel) -> Optional[float]:
     """Last 5 minutes of volume against the hour's 5-minute average, in %.
-    +150% means the last 5 minutes traded 2.5x the hourly pace."""
+    +150% means the last 5 minutes traded 2.5x the hourly pace.
+
+    A pool younger than an hour has less than an hour of volume, so the pace
+    is measured over its real age; dividing by 12 regardless would make every
+    young token look like a surge."""
     if intel.volume_1h_usd <= 0:
         return None
-    avg_5m = intel.volume_1h_usd / 12.0
+    window = 60.0 if intel.age_min is None else min(intel.age_min, 60.0)
+    if window < 10.0:
+        return None                                  # too new to have a pace
+    avg_5m = intel.volume_1h_usd * 5.0 / window
     return (intel.volume_5m_usd / avg_5m - 1.0) * 100.0
 
 
@@ -51,11 +64,17 @@ def scout(intel: TokenIntel, cfg: ApexConfig) -> AgentReport:
         f"{wallets}" + (" (proxy: 5m buy count x3)" if intel.unique_wallets_is_proxy else ""))
     r.lines.append(f"Volume velocity (5m vs 1h pace): **{vv_txt}**. "
                    f"Buyers 15m: **{w_txt}**. MC: **${mc:,.0f}**.")
-    r.triggered = (vv is not None and vv > c.min_volume_velocity_pct
-                   and wallets is not None and wallets > c.min_unique_wallets_15m)
+    # min_unique_wallets_15m <= 0 switches the buyer-count condition off
+    # (the backtest does this: historical buyer counts are not available)
+    wallets_on = c.min_unique_wallets_15m > 0
+    wallets_ok = (not wallets_on) or (wallets is not None
+                                      and wallets > c.min_unique_wallets_15m)
+    r.triggered = vv is not None and vv > c.min_volume_velocity_pct and wallets_ok
+    need = f"velocity > {c.min_volume_velocity_pct:.0f}%" + (
+        f" and buyers > {c.min_unique_wallets_15m}" if wallets_on else
+        " (buyer-count condition off)")
     r.lines.append("Trigger: " + ("**FIRED**" if r.triggered else
-                   f"not fired (needs velocity > {c.min_volume_velocity_pct:.0f}% "
-                   f"and buyers > {c.min_unique_wallets_15m})"))
+                                  f"not fired (needs {need})"))
     return r
 
 
@@ -206,6 +225,51 @@ def rsi(closes: list[float], period: int = 14) -> Optional[float]:
     return 100.0 - 100.0 / (1.0 + rs)
 
 
+@lru_cache(maxsize=8)
+def _shock_sums(paths: int, horizon: int, df: float, seed: int) -> tuple[list, Any]:
+    """Running sums of unit-variance Student-t shocks, one row per path.
+
+    Drawn once per setting and reused, so every estimate sees the same random
+    paths (common random numbers): two estimates differ only because their
+    inputs differ. Returned as lists, plus a numpy copy when numpy is present.
+    """
+    rng = random.Random(seed)
+    t_scale = math.sqrt((df - 2) / df) if df > 2 else 1.0
+    rows: list[list[float]] = []
+    for _ in range(paths):
+        s, row = 0.0, []
+        for _ in range(horizon):
+            z = rng.gauss(0.0, 1.0)
+            chi = rng.gammavariate(df / 2.0, 2.0)
+            s += t_scale * z / math.sqrt(chi / df)
+            row.append(s)
+        rows.append(row)
+    return rows, (_np.array(rows) if _np is not None else None)
+
+
+def _first_touch_counts(drift: float, scale: float, up_l: float, down_l: float,
+                        cfg: QuantCfg) -> tuple[int, int]:
+    rows, arr = _shock_sums(cfg.paths, cfg.horizon_min, cfg.student_t_df, cfg.seed)
+    h = cfg.horizon_min
+    if arr is not None and _np is not None:
+        x = drift * _np.arange(1, h + 1, dtype=float) + scale * arr
+        up, dn = x >= up_l, x <= down_l
+        first_up = _np.where(up.any(axis=1), up.argmax(axis=1), h)
+        first_dn = _np.where(dn.any(axis=1), dn.argmax(axis=1), h)
+        return int((first_up < first_dn).sum()), int((first_dn < first_up).sum())
+    wins = losses = 0
+    for row in rows:
+        for k in range(h):
+            x = drift * (k + 1) + scale * row[k]
+            if x >= up_l:
+                wins += 1
+                break
+            if x <= down_l:
+                losses += 1
+                break
+    return wins, losses
+
+
 def barrier_probability(closes: list[float], up: float, down: float, cfg: QuantCfg
                         ) -> Optional[dict[str, float]]:
     """Monte Carlo: chance price touches +up before -down within the horizon.
@@ -222,24 +286,8 @@ def barrier_probability(closes: list[float], up: float, down: float, cfg: QuantC
     mu = sum(rets) / n
     var = sum((x - mu) ** 2 for x in rets) / max(n - 1, 1)
     sigma = math.sqrt(var)
-    drift = mu * cfg.drift_shrink
-    df = cfg.student_t_df
-    t_scale = math.sqrt((df - 2) / df) if df > 2 else 1.0
-    up_l, down_l = math.log(1 + up), math.log(1 - down)
-    rng = random.Random(cfg.seed)
-    wins = losses = 0
-    for _ in range(cfg.paths):
-        x = 0.0
-        for _ in range(cfg.horizon_min):
-            z = rng.gauss(0.0, 1.0)
-            chi = rng.gammavariate(df / 2.0, 2.0)
-            x += drift + sigma * t_scale * z / math.sqrt(chi / df)
-            if x >= up_l:
-                wins += 1
-                break
-            if x <= down_l:
-                losses += 1
-                break
+    wins, losses = _first_touch_counts(mu * cfg.drift_shrink, sigma, math.log(1 + up),
+                                       math.log(1 - down), cfg)
     return {"win_probability": 100.0 * wins / cfg.paths,
             "stop_probability": 100.0 * losses / cfg.paths,
             "sigma_1m": sigma, "mu_1m": mu}

@@ -47,6 +47,62 @@ A sentiment file can hold any of: `x_mentions_1h`, `mention_velocity`,
 A check that cannot be verified counts as failed. If RugCheck is down, every
 token is REJECTED, not bought.
 
+## Backtest
+
+```bash
+# real 1-minute candles: ~60 young Solana pools + WIF (about 15-25 minutes,
+# GeckoTerminal rate-limits hard; resumable, cached in outputs/apex_data/)
+PYTHONPATH=src python -m cody apex collect
+
+# replay them through the six agents and the Judge, three rule variants,
+# plus a calibration check of the Quant's win probability
+PYTHONPATH=src python -m cody apex backtest
+
+# the same engine on Cody's synthetic market instead
+PYTHONPATH=src python -m cody apex backtest --synthetic --days 30
+```
+
+Results go to `outputs/apex_backtest/<real|synthetic>/`: `report.md`,
+`report.json`, `trades_<variant>.csv`, `equity_<variant>.csv`.
+
+**How the replay works.** Every minute, for every token: a BUY decided at the
+previous candle's close fills at this candle's open, plus expected price
+impact and $0.50 gas. The Judge then runs over the candle, assuming the
+worst order inside it: open, low, high, close. Stops fill at the stop level,
+or at the open if the price gapped through it. Take-profits fill at their
+level, and a stop and a take-profit in the same candle count as a stop.
+After that, the Scout checks the close, and if it fires, the full
+`analyze()` runs: the same code as `cody apex analyze`.
+
+**What a replay cannot know, and assumes instead:**
+
+| missing history | assumption |
+|-----------------|------------|
+| buyer counts | Scout's buyer condition off (velocity only) |
+| contract and holder forensics | every token passed the gates with rug risk 10: Tier 2 at best, never Tier 1 |
+| social data | none (the Oracle does not block by default anyway) |
+| pool depth over time | today's depth, scaled as √price (constant-product pool) |
+
+So the real-data backtest tests **timing and exits** (Scout, Quant, Executor,
+Judge). It does not test the Forensicist. A real desk would also lose trades
+to rugs the gates miss, and would skip some winners the gates reject.
+
+**Sample bias.** GeckoTerminal only lists pools by *current* activity (its
+new-pools feed reaches back about 3 minutes on Solana). The sample is "the
+most-traded pools created 2–72 hours before collection". Tokens that died
+quietly are missing. That flatters a long-only strategy, so treat real-data
+results as an upper bound.
+
+**Variants.** `as-written` is the prompt's rules. `tier3` lowers the floor to
+75%, opening Tier 3's 75–84% band. `no-quant` drops the floor so that every
+Scout trigger that passes the gates buys (at Tier 3 below 85%). This shows
+whether the Quant's filter adds anything over the Scout alone.
+
+**Calibration.** At sampled minutes, the report compares the Quant's
+P(+50% before −20% within 60 minutes) with what the next 60 closes actually
+did. Brier skill above 0 means the Quant beats always predicting the base
+rate. Below 0 means it is worse than knowing nothing.
+
 ## What "Win Probability" means here
 
 The Quant fits per-minute volatility and trend from the last ~2 hours of
@@ -68,7 +124,7 @@ that very few real setups can keep.
 
 | prompt says | conflict | code does |
 |-------------|----------|-----------|
-| "Win_Probability < 85% → do not trade" and Tier 3 = 75–84% and "70–90% allocate 10–15%" | Tier 3 and the 70% rule can never fire under an 85% floor | Floor is `bankroll.min_win_probability: 85`. Tier 3 only exists if you lower it to 75. Directive 2's sizing ("up to 30%…") is the same as the tier table; the table wins. |
+| "Win_Probability < 85% → do not trade" and Tier 3 = 75–84% and "70–90% allocate 10–15%" | The 75–84% band and the 70% rule can never fire under an 85% floor | Floor is `bankroll.min_win_probability: 85`. Tier 3 still fires for setups at 85%+ whose rug risk is 15–20 (too risky for Tier 2's < 15). Its 75–84% band only opens if you lower the floor to 75. Directive 2's sizing ("up to 30%…") is the same as the tier table; the table wins. |
 | Rug Risk > 20 → REJECT; Tier 3 allows rug risk < 25 | 20–25 is both allowed and rejected | Reject above 20. |
 | Example: BUY at 82% win probability, stop −24%, TP2 +100% | Breaks its own 85% floor, −20% stop and +200% TP2 | Rules win over the example. |
 | "If slippage + gas > 5% → ABORT" with 5–15% slippage tolerance | Tolerance alone is ≥ 5%, so every trade would abort | The 5% rule is applied to **expected** cost: constant-product price impact + one transaction's gas. Tolerance is the worst fill accepted. |
