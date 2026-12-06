@@ -43,3 +43,12 @@ mainnet.helius-rpc.com
 api.telegram.org
 api.anthropic.com
 ```
+
+Links shown in case files and receipts only (the Engine never sends a request to these):
+
+```link-only-hosts
+solscan.io
+dexscreener.com
+www.geckoterminal.com
+x.com
+```

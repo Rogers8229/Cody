@@ -27,6 +27,7 @@ DIRECTION.update({
     "desk.graveyard_days": -1, "desk.blacklist_losses": +1, "desk.loss_streak": +1, "desk.loss_streak_hours": -1,
     "desk.retest_max_bars": +1, "desk.setup_dd_graveyard_mult": +1,
     "court.max_cases_per_day": +1, "court.reviewer_minutes": 0, "court.judge_minutes": 0,
+    "court.max_rejections_before_graveyard": +1,
     "court.practice_per_day": 0,
     "bots.run_cap_per_day": 0, "counsel.daily_usd_cap": 0,
 })

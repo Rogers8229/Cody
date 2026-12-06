@@ -223,14 +223,28 @@ def strategy_book(result: dict) -> dict:
     book = {}
     for row in result["results"]:
         cur = book.get(row["setup"])
+        entry = {"status": row["status"], "regime_rule": row["regime_rule"], "version": row["version"],
+                 "label": "BACKTEST", "n": row["x2"]["n"], "median_r": row["x2"]["median_r"],
+                 "worst_r": row["x2"]["worst_r"], "ev_2x": row["x2"]["ev_r"], "oos_pf": row["x2"]["pf"],
+                 "t1_rate": row["x2"]["win"], "mc_worst5_dd": row.get("mc_worst5_dd"),
+                 "mae_med": row["x2"]["mae_med"], "mfe_med": row["x2"]["mfe_med"], "why": row["why"]}
         if row["status"] == "PASS" and (cur is None or cur["status"] != "PASS" or row["x2"]["ev_r"] > cur["ev_2x"]):
-            book[row["setup"]] = {"status": "PASS", "regime_rule": row["regime_rule"], "version": row["version"],
-                                  "n": row["x2"]["n"], "median_r": row["x2"]["median_r"],
-                                  "worst_r": row["x2"]["worst_r"], "ev_2x": row["x2"]["ev_r"],
-                                  "oos_pf": row["x2"]["pf"]}
-        elif cur is None:
-            book[row["setup"]] = {"status": "REJECT", "regime_rule": row["regime_rule"], "version": row["version"],
-                                  "n": row["x2"]["n"], "median_r": row["x2"]["median_r"],
-                                  "worst_r": row["x2"]["worst_r"], "ev_2x": row["x2"]["ev_r"],
-                                  "oos_pf": row["x2"]["pf"], "why": row["why"]}
+            book[row["setup"]] = entry
+        elif cur is None or (cur["status"] != "PASS" and row["x2"]["ev_r"] > cur["ev_2x"]):
+            book[row["setup"]] = entry
+    return book
+
+
+def seed_book_if_empty() -> dict:
+    """At first start, load the newest committed Lane A evidence (data/evidence_laneA_*.json) into the DB."""
+    from . import db
+    from .util import code_root
+    book = db.get_state("strategy_book")
+    if book:
+        return book
+    files = sorted((code_root() / "data").glob("evidence_laneA_*.json"))
+    if not files:
+        return {}
+    book = strategy_book(json.loads(files[-1].read_text()))
+    db.set_state("strategy_book", book)
     return book

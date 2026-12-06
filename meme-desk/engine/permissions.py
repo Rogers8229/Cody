@@ -17,7 +17,7 @@ READ_BOOK = {"position list", "position show"}
 MATRIX: dict[str, set[str]] = {
     "CHIEF": COMMON | READ_CASES | READ_BOOK | {"status", "ticket list", "ticket show", "report morning",
                                                "report close", "report weekly", "report case", "report scorecards",
-                                               "rules list", "usage", "evidence"},
+                                               "rules list", "usage", "evidence", "report risk"},
     "HOUND": COMMON | READ_CASES | {"pitch", "intel add note", "evidence"},
     "TRACKER": COMMON | {"intel add wallet", "intel add note", "evidence", "report scorecards"},
     "PULSE": COMMON | READ_BOOK | {"case show", "intel add call", "intel add note"},
@@ -26,7 +26,8 @@ MATRIX: dict[str, set[str]] = {
     "PARANOID": COMMON | READ_CASES | READ_BOOK | {"vote"},
     "QUANT": COMMON | READ_CASES | {"vote", "evidence", "backtest", "replay", "report scorecards", "rules list"},
     "RISK": COMMON | READ_CASES | READ_BOOK | {"status", "vote", "ticket list", "ticket show", "ticket shrink",
-                                              "ticket block", "narrative move", "halt", "report morning", "usage"},
+                                              "ticket block", "narrative move", "halt", "report morning", "report risk",
+                                              "usage"},
     "JUDGE": COMMON | READ_CASES | {"judge"},
     "EXIT": COMMON | READ_BOOK | {"exit", "partial", "tighten"},
     "SCRIBE": COMMON | READ_CASES | READ_BOOK | {"status", "report morning", "report close", "report weekly",

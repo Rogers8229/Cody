@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# desk: the only door from a Bot to the Engine. Re-creates the venv if a computer update wiped it.
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [ ! -x "$HERE/.venv/bin/python" ] || ! "$HERE/.venv/bin/python" -c "import yaml, jsonschema" 2>/dev/null; then
+  echo '{"note": "venv missing (computer update/Recover/Reset?): running bootstrap.sh"}' >&2
+  bash "$HERE/bootstrap.sh" --no-selftest >&2
+fi
+export PYTHONPATH="$HERE${PYTHONPATH:+:$PYTHONPATH}"
+exec "$HERE/.venv/bin/python" -m engine.cli "$@"

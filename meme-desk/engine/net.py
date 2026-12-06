@@ -59,6 +59,16 @@ def check_url(url: str) -> None:
         raise HostNotAllowed(f"host not in data/SOURCES.md: {host}")
 
 
+AUTH_HEADERS = {"authorization", "apca-api-key-id", "x-api-key"}
+
+
+def _carries_key(url: str, headers: dict) -> bool:
+    """True when the request authenticates with one of our keys (an auth failure there is a key/auth error)."""
+    if any(k.lower() in AUTH_HEADERS for k in headers):
+        return True
+    return "api-key=" in url or "api.telegram.org/bot" in url
+
+
 def _urllib_transport(method: str, url: str, headers: dict, body: bytes | None, timeout: float) -> Response:
     req = urllib.request.Request(url, data=body, method=method, headers=headers)
     try:
@@ -86,7 +96,9 @@ def request(method: str, url: str, headers: dict | None = None, json_body=None, 
         try:
             resp = TRANSPORT(method, url, h, body, timeout)
             if resp.status in (401, 403):
-                raise AuthError(f"auth error {resp.status} from {urlparse(url).hostname}")
+                if _carries_key(url, h):
+                    raise AuthError(f"auth error {resp.status} from {urlparse(url).hostname}")
+                raise RuntimeError(f"HTTP {resp.status} (refused) from {urlparse(url).hostname}")
             if resp.status >= 500 or resp.status == 429:
                 last_exc = RuntimeError(f"HTTP {resp.status} from {urlparse(url).hostname}")
                 if i + 1 < attempts:

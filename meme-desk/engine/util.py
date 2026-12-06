@@ -21,7 +21,9 @@ def home() -> Path:
 
 
 def code_root() -> Path:
-    return Path(__file__).resolve().parent.parent
+    """Repo root. DESK_CODE_ROOT overrides it (used by the tampered-file simulation on a copy)."""
+    env = os.environ.get("DESK_CODE_ROOT")
+    return Path(env) if env else Path(__file__).resolve().parent.parent
 
 
 def runtime_dir(*parts: str) -> Path:

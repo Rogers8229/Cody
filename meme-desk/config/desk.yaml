@@ -89,9 +89,10 @@ counsel:
   enabled_if_key: true               # COUNSEL runs only when ANTHROPIC_API_KEY is set
   model: claude-opus-5-5             # model asked for the independent review
   daily_usd_cap: 3.0                 # COUNSEL spend cap per UTC day; over cap → COUNSEL abstains → ticket not armed
-  max_tokens: 600                    # longest COUNSEL answer
-  usd_per_mtok_in: 15.0              # ESTIMATE used for the spend cap; check current pricing
-  usd_per_mtok_out: 75.0             # ESTIMATE used for the spend cap; check current pricing
+  max_tokens: 4000                   # room for adaptive thinking plus the short JSON verdict
+  effort: medium                     # Opus 5.5 effort level (its default is medium; set explicitly)
+  usd_per_mtok_in: 4.0               # Opus 5.5 input price per million tokens (Anthropic table cached 2026-11-03)
+  usd_per_mtok_out: 20.0             # Opus 5.5 output price per million tokens (same source)
 
 schedule_central:
   risk_sheet: "07:15"                # RISK posts the risk sheet
