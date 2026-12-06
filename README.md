@@ -38,9 +38,9 @@ src/cody/
   integrations/          backtesting.py, vectorbt and freqtrade bridges
   report.py              self-contained dark HTML dashboard + JSON + CSV
   cli.py                 backtest / fmea / doctor / crosscheck / sweep / apex / live
+  apex/                  APEX-MICRO $150 desk: six agents, feeds, Judge, ledger
 freqtrade_user_data/     the Gambler as a freqtrade strategy + paper config
 config/sweep.yaml        the settings `cody sweep` tests
-  apex/                  APEX-MICRO $150 desk: six agents, feeds, Judge, ledger
 tests/                   88 tests, each mapped to a failure mode or invariant
 ```
 
