@@ -331,6 +331,12 @@ PYTHONPATH=src python -m cody apex collect                 # real 1m candles for
 PYTHONPATH=src python -m cody apex backtest                # replay them through the desk
 ```
 
+**Backtest (60 real Solana pools, 4–6 Dec 2026):** the rules as written made
+no trades, because the Quant never rated a setup 75% or better. With the
+probability filter removed, 46 trades lost $41.54 of the $150 at the prompt's
+$0.50 gas, and made $7.21 at $0.05 gas. Neither result is distinguishable from
+zero.
+
 See [docs/APEX.md](docs/APEX.md) for data sources and what "win probability"
 honestly means. It also explains how the code settles the contradictions in the
 original prompt.

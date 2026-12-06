@@ -409,7 +409,7 @@ def write_outputs(out_dir: str | Path, results: list[BtResult], cal: Optional[di
 def render_markdown(results: list[BtResult], cal: Optional[dict],
                     meta: dict[str, Any]) -> str:
     lines = [f"# APEX-MICRO backtest ({meta.get('source', '?')})", ""]
-    for k in ("selection", "window", "tokens", "assumptions"):
+    for k in ("selection", "window", "tokens", "costs", "assumptions"):
         if meta.get(k):
             lines.append(f"- **{k}**: {meta[k]}")
     lines += ["", "| variant | trades | win rate | P&L | end bankroll | return | max DD |"

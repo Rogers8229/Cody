@@ -178,6 +178,8 @@ def cmd_collect(args) -> int:
 
 def cmd_backtest(args) -> int:
     cfg = _cfg(args)
+    if args.gas is not None:
+        cfg.executor.gas_usd_per_tx = args.gas
     leader = None
     if args.synthetic:
         tokens = synthetic_tokens(days=args.days, seed=args.seed)
@@ -208,6 +210,7 @@ def cmd_backtest(args) -> int:
     t_lo = min(t.t0 for t in tokens)
     t_hi = max(t.t_end for t in tokens)
     meta["tokens"] = f"{len(tokens)} ({sum(len(t) for t in tokens):,} token-minutes)"
+    meta["costs"] = f"${cfg.executor.gas_usd_per_tx:.2f} gas per transaction"
     meta["window"] = f"{time.strftime('%Y-%m-%d %H:%M', time.gmtime(t_lo))} to " \
                      f"{time.strftime('%Y-%m-%d %H:%M', time.gmtime(t_hi))} UTC"
     results = []
@@ -281,6 +284,8 @@ def add_parser(sub) -> None:
                     help="minutes before re-entering a token after an exit")
     bt.add_argument("--calibration-every", type=int, default=10,
                     help="sample the Quant every N minutes per token (0 = skip)")
+    bt.add_argument("--gas", type=float, default=None,
+                    help="override gas per transaction in USD (config: 0.50)")
     bt.add_argument("--out", default=None)
     bt.set_defaults(func=cmd_backtest)
 

@@ -103,6 +103,55 @@ P(+50% before −20% within 60 minutes) with what the next 60 closes actually
 did. Brier skill above 0 means the Quant beats always predicting the base
 rate. Below 0 means it is worse than knowing nothing.
 
+### Results: 6 December 2026 run
+
+Data: the 60 most-traded Solana pools created 2–72 hours before 21:20 UTC on
+6 Dec 2026, first 48 hours of each: 49,243 token-minutes between 4 and 6 Dec,
+with WIF as the leader asset. Synthetic: Cody's market, seed 7, 30 days, 360
+tokens.
+
+| variant | trades | win rate | P&L, $0.50 gas (prompt) | P&L, $0.05 gas | max drawdown ($0.50) |
+|---------|-------:|---------:|------------------------:|---------------:|---------------------:|
+| as-written | 0 | – | $0.00 | $0.00 | 0% |
+| tier3 | 0 | – | $0.00 | $0.00 | 0% |
+| no-quant | 46 | 35% | **−$41.54** (−27.7%) | +$7.21 (50 trades) | 34.7% |
+| any variant, synthetic | 0 | – | $0.00 | $0.00 | 0% |
+
+- **The rules as written never trade.** The Scout fired 416 times, and every
+  time the Quant said less than 75%. In 4,420 sampled minutes the Quant never
+  went above 75%; its highest band, 50–75%, came up 30 times.
+- **The Quant is overconfident.** Across those samples it predicted 10.2% on
+  average, and the event happened 5.3% of the time. Its Brier skill is −0.17:
+  worse than always predicting the base rate. At Scout triggers it is −0.30.
+  It does rank roughly in order (higher predictions come true more often), but
+  its numbers are about twice too high.
+- **Without the filter, fees decide the sign.** 34 of 46 trades hit the stop,
+  7 of them inside the minute they were bought. At the prompt's $0.50 per
+  transaction, fees were about $53, more than the whole loss. Per trade:
+  −$0.90 at $0.50 gas (t = −1.3), +$0.14 at $0.05 gas (t = +0.2). Neither is
+  distinguishable from zero, and that is before the sample bias above, which
+  flatters these numbers.
+- **Synthetic market:** no trades. No synthetic pump's volume gets past +130%
+  of its own pace. The only surges past +150% are 8 of the 68 rugs, at the
+  moment they collapse, when the market cap has already fallen out of the
+  $20k–$2M band.
+
+Calibration on real candles (all sampled minutes):
+
+| Quant said | samples | it happened | stop came first |
+|-----------:|--------:|------------:|----------------:|
+| 0–1% | 2,571 | 0.9% | 3.6% |
+| 1–5% | 311 | 5.1% | 21.9% |
+| 5–15% | 351 | 10.5% | 39.3% |
+| 15–30% | 385 | 9.6% | 38.4% |
+| 30–50% | 772 | 14.5% | 29.3% |
+| 50–75% | 30 | 36.7% | 53.3% |
+| 75%+ | 0 | – | – |
+
+Reproduce: `cody apex collect`, then `cody apex backtest` (add `--gas 0.05`
+for the second P&L column). A new collection samples different pools, so the
+numbers will move. The pattern is what to check.
+
 ## What "Win Probability" means here
 
 The Quant fits per-minute volatility and trend from the last ~2 hours of
@@ -118,7 +167,8 @@ the first live scan (6 Dec 2026, 8 Solana micro-caps), win probabilities ran
 from 0% to 49%. Two tokens were rejected outright: one had an insider network
 holding 18.5% of supply, and in the other the top 10 holders had 33%. Nothing
 was bought. That is the system working. The prompt's 85% floor is a promise
-that very few real setups can keep.
+that very few real setups can keep. The backtest below found none in 49,243
+token-minutes.
 
 ## Contradictions in the prompt, and how the code settles them
 
