@@ -23,5 +23,5 @@ pub use order::{
     BroadcastReceipt, ExecPolicy, Expiry, Holding, Holdings, OrderIntent, OrderStatus, PathResult, PreparedOrder, Quote,
     QuoteRequest, QuoteRoute, RoundTripSim, Side, SimOutcome,
 };
-pub use signal::{LiquiditySnapshot, SignalKind, TokenMeta, TokenSignal};
+pub use signal::{LiquiditySnapshot, SignalKind, TokenMeta, TokenSignal, TradeTick};
 pub use trace::TraceContext;

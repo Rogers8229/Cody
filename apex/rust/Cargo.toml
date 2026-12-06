@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/apex-core",
     "crates/apex-bus",
+    "crates/apex-solana",
 ]
 
 [workspace.package]
@@ -44,8 +45,8 @@ async-nats = "0.53"
 redis = { version = "1", features = ["tokio-comp", "streams", "connection-manager", "script"] }
 
 # solana: one consistent major-version set (transaction/message 6, instruction 4, address 2)
-solana-address = { version = "2", features = ["curve25519", "decode", "std", "serde", "sha2"] }
-solana-hash = { version = "4", features = ["std", "serde"] }
+solana-address = { version = "2", features = ["curve25519", "decode", "std", "serde", "sha2", "copy"] }
+solana-hash = { version = "4", features = ["std", "serde", "copy", "decode"] }
 solana-instruction = { version = "4", features = ["std"] }
 solana-keypair = "4"
 solana-message = { version = "6", features = ["serde", "wincode"] }
@@ -54,7 +55,7 @@ solana-signer = "4"
 solana-transaction = { version = "6", features = ["verify", "wincode", "serde"] }
 wincode = "0.6"
 
-reqwest = { version = "0.13", default-features = false, features = ["json", "http2", "rustls"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "query", "http2", "rustls"] }
 tokio-tungstenite = { version = "0.30", features = ["rustls-tls-native-roots"] }
 
 [profile.release]

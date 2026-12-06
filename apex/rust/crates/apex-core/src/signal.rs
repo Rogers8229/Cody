@@ -106,6 +106,34 @@ impl TokenSignal {
     }
 }
 
+/// One trade on a venue, for momentum / order-flow agents (`apex.tick.<chain>.<venue>`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TradeTick {
+    pub chain: Chain,
+    pub venue: Venue,
+    pub token: String,
+    pub side: crate::order::Side,
+    #[serde(with = "crate::order::amount")]
+    pub quote_amount: u128,
+    #[serde(with = "crate::order::amount")]
+    pub token_amount: u128,
+    pub trader: String,
+    /// Post-trade reserves (virtual for bonding curves).
+    #[serde(with = "crate::order::amount")]
+    pub quote_reserve: u128,
+    #[serde(with = "crate::order::amount")]
+    pub token_reserve: u128,
+    pub slot: u64,
+    pub tx: String,
+    pub observed_at_ns: u64,
+    #[serde(default)]
+    pub flags: Vec<String>,
+}
+
+impl Message for TradeTick {
+    const KIND: &'static str = "trade_tick";
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,0 +1,45 @@
+[package]
+name = "apex-solana"
+description = "APEX DESK Solana chain adapter: launch detection (Pump.fun, PumpSwap, Raydium), Pump.fun direct execution, Jupiter routing, Jito bundles, simulation"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+apex-core.workspace = true
+async-trait.workspace = true
+base64.workspace = true
+bs58.workspace = true
+fastrand.workspace = true
+futures.workspace = true
+metrics.workspace = true
+parking_lot.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+solana-address.workspace = true
+solana-hash.workspace = true
+solana-instruction.workspace = true
+solana-keypair.workspace = true
+solana-message.workspace = true
+solana-signature.workspace = true
+solana-signer.workspace = true
+solana-transaction.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-tungstenite.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+wincode.workspace = true
+
+[dev-dependencies]
+anyhow.workspace = true
+wiremock = "0.6"
+# Official encoders, used only to cross-check the hand-encoded system / compute-budget /
+# ATA instructions byte for byte (they are on the previous major of solana-instruction).
+solana-system-interface = { version = "3", features = ["bincode"] }
+solana-compute-budget-interface = { version = "3", features = ["borsh"] }
+spl-associated-token-account-interface = "2"
+solana-pubkey-v3 = { package = "solana-pubkey", version = "3" }
