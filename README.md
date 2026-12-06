@@ -37,10 +37,11 @@ src/cody/
   signals.py             the Gambler rule + contract gate, written once
   integrations/          backtesting.py, vectorbt and freqtrade bridges
   report.py              self-contained dark HTML dashboard + JSON + CSV
-  cli.py                 backtest / fmea / doctor / crosscheck / sweep / live
+  cli.py                 backtest / fmea / doctor / crosscheck / sweep / apex / live
 freqtrade_user_data/     the Gambler as a freqtrade strategy + paper config
 config/sweep.yaml        the settings `cody sweep` tests
-tests/                   49 tests, each mapped to a failure mode or invariant
+  apex/                  APEX-MICRO $150 desk: six agents, feeds, Judge, ledger
+tests/                   88 tests, each mapped to a failure mode or invariant
 ```
 
 Dependencies are deliberately thin: Python 3.11 standard library plus `PyYAML`
@@ -311,6 +312,26 @@ with `CODY_CONFIG=config/gambler-sweep-winner.yaml` and its own
 either changes. Leave it in paper mode for weeks and compare its trades with
 what the backtest promised. Expect the latency gap from the table above to
 show up.
+
+---
+
+## APEX-MICRO: the $150 desk
+
+`cody apex` is a separate, paper-only desk sized for a $150 bankroll. Six agents
+(Scout, Forensicist, Oracle, Quant, Executor, Judge) use live public data from
+DexScreener, RugCheck, GeckoTerminal, GoPlus and honeypot.is. It outputs a
+trade memo and a JSON decision matrix, and keeps a paper ledger.
+
+```bash
+PYTHONPATH=src python -m cody apex analyze <mint>          # one token
+PYTHONPATH=src python -m cody apex scan --limit 8          # what's moving now
+PYTHONPATH=src python -m cody apex analyze <mint> --record # paper BUY if approved
+PYTHONPATH=src python -m cody apex review                  # Judge: stops, TPs, trail
+```
+
+See [docs/APEX.md](docs/APEX.md) for data sources and what "win probability"
+honestly means. It also explains how the code settles the contradictions in the
+original prompt.
 
 ---
 

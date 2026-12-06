@@ -6,6 +6,7 @@
     python -m cody live --confirm      # guarded, refuses without a signer
     python -m cody crosscheck          # Gambler through backtesting.py  [lab]
     python -m cody sweep               # vectorbt sweep + out-of-sample  [lab]
+    python -m cody apex analyze <mint> # APEX-MICRO $150 desk (paper)
 """
 from __future__ import annotations
 
@@ -225,6 +226,9 @@ def build_parser() -> argparse.ArgumentParser:
                    help="fill one bar after the signal (adds latency)")
     s.add_argument("--out", default="outputs")
     s.set_defaults(func=cmd_sweep)
+
+    from .apex.cli import add_parser as add_apex_parser
+    add_apex_parser(sub)
 
     l = sub.add_parser("live", help="guarded live mode")
     l.add_argument("--confirm", action="store_true")
