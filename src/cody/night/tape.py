@@ -298,11 +298,30 @@ class ReplayClock:
             self.t = target
 
 
+def tape_settings(tape_path: Path | str):
+    """The settings the live run used, as recorded in the tape's header.
+    Settings added since the tape was made keep their defaults."""
+    from dataclasses import fields
+
+    from ..config import NightConfig
+
+    header = TapeFeeds(tape_path, clock=lambda: 0.0).header
+    recorded = header.get("config") or {}
+    known = {f.name for f in fields(NightConfig)}
+    cfg = NightConfig(**{k: v for k, v in recorded.items() if k in known})
+    cfg.validate()
+    return cfg
+
+
 def replay_night(tape_path: Path | str, cfg, out_dir: Path | str,
                  echo: Callable[[str], None] = print) -> dict:
-    """Run the night desk over a recorded night. ``cfg`` can differ from the
-    live run's settings; that is the point."""
+    """Run the night desk over a recorded night. With ``cfg=None`` it uses
+    the live run's own settings and should make the same trades; any other
+    settings make it a what-if."""
     from .session import NightSession
+
+    if cfg is None:
+        cfg = tape_settings(tape_path)
 
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)

@@ -60,7 +60,10 @@ def prune(watch: dict[str, WatchEntry], now: float, cfg: NightConfig,
         if now - e.first_seen > cfg.watch_hours * 3600:
             del watch[mint]
     if len(watch) > max_size:
-        ranked = sorted(watch.values(), key=lambda e: (
-            e.mint in keep or bool(e.tracked_by), e.last_volume_h1), reverse=True)
-        for e in ranked[max_size:]:
+        def rank(e: WatchEntry) -> tuple:
+            # a coin found in the last 10 minutes and not yet priced gets its
+            # first look; without this a full list never admits a new coin
+            new = e.last_volume_h1 == 0.0 and now - e.first_seen < 600
+            return (e.mint in keep or bool(e.tracked_by), new, e.last_volume_h1)
+        for e in sorted(watch.values(), key=rank, reverse=True)[max_size:]:
             del watch[e.mint]

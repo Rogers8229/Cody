@@ -370,13 +370,40 @@ reports already know which coins rugged, and old candles exist only for coins
 that survived. So every live night is recorded to `tape.jsonl.gz`, and
 
 ```bash
-PYTHONPATH=src python -m cody --config my-settings.yaml night-replay outputs/night/<date>/tape.jsonl.gz
+PYTHONPATH=src python -m cody night-replay outputs/night/<date>/tape.jsonl.gz
+PYTHONPATH=src python -m cody night-replay outputs/night/<date>/tape.jsonl.gz --with my-settings.yaml
 ```
 
-reruns that night with any settings. A replay serves each answer only at or
+reruns that night, first with the settings the live run used (the tape
+records them), then as a what-if with yours. A replay serves each answer only at or
 after the moment it was recorded, and a coin the live run never checked
 fails as unverified. With unchanged settings a replay makes exactly the
 trades the live night made; a test holds it to that.
+
+### The first live run (Dec 7, 2026, 90 minutes, midday UTC)
+
+$50 of paper money. The bot looked at 366 coins and deep-checked 104; the
+Bull made a case four times:
+
+| coin | call | the next hour |
+|------|------|---------------|
+| Smug | **bought** $15 (half cap, paranoid window) | fell 49%, then ran to +133%; the stop guard had sold at -14% |
+| QBTC | Bear veto: 8 insider wallets | flat (+3%) |
+| Marcello | Bear veto: top 10 wallets hold 41% | +54%, then **-97%**: a rug |
+| LAURA | Bear veto: DEVSOLD (the dev bought 79% at launch, sold it all) | +49% |
+
+Result: $47.47 (-5.1%). The veto that mattered saved a 97% rug; another
+missed a 49% run; the one trade was stopped out before a recovery. One run
+proves nothing either way. Replaying the recorded tape with the live
+settings reproduced all 104 decisions and the trade exactly.
+
+Running it live also found five bugs that tests on made-up data could not:
+GeckoTerminal's newest candles arrive late and half-filled (the Bull read
+them as quiet minutes); busy coins had too many transactions to page back
+to block 0 (now read through the pump.fun bonding curve); a creator who
+bought out the whole curve was mistaken for the curve; a full watchlist
+admitted no new coins; and short test runs stopped buying before they
+started.
 
 ### What to expect
 

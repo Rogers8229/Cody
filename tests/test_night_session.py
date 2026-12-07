@@ -237,3 +237,20 @@ def test_order_cancelled_when_the_price_runs_away_first(tmp_path):
     assert not s.book.positions
     assert s.stats["cancelled"] == 1
     assert any("cancelled: price ran +" in x for x in lines)
+
+
+def test_a_full_watchlist_still_lets_new_coins_in():
+    """Seen live: once the list hit 400 coins, every new coin had no volume
+    on record yet, ranked last, and was dropped before it was ever priced."""
+    from cody.night.watch import prune
+    cfg = NightConfig()
+    now = START + 3600
+    watch = {f"OLD{i}": WatchEntry(f"OLD{i}", START, "fake",
+                                   last_volume_h1=1000.0 + i) for i in range(400)}
+    for i in range(30):
+        watch[f"NEW{i}"] = WatchEntry(f"NEW{i}", now, "fake")
+    prune(watch, now, cfg, keep={"OLD0"})
+    assert len(watch) == 400
+    assert all(f"NEW{i}" in watch for i in range(30))
+    assert "OLD0" in watch  # held coins are never dropped
+    assert "OLD1" not in watch  # the quietest old coins make room

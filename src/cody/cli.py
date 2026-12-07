@@ -8,7 +8,8 @@
     python -m cody sweep               # vectorbt sweep + out-of-sample  [lab]
     python -m cody night               # overnight paper bot on live data
     python -m cody night-report DIR    # rebuild a night's morning report
-    python -m cody night-replay TAPE   # rerun a recorded night, any settings
+    python -m cody night-replay TAPE   # rerun a recorded night
+    python -m cody night-replay TAPE --with my.yaml   # what-if settings
 """
 from __future__ import annotations
 
@@ -208,11 +209,18 @@ def cmd_night_report(args) -> int:
 def cmd_night_replay(args) -> int:
     from .night.tape import replay_night
 
-    cfg = _load_config(args.config)
     tape = Path(args.tape)
-    out = Path(args.out) if args.out else tape.parent / "replay"
-    print(f"replaying {tape} with the settings in {args.config} -> {out}\n")
-    result = replay_night(tape, cfg.night, out, echo=print)
+    if args.with_settings:
+        night = _load_config(args.with_settings).night
+        label = f"the settings in {args.with_settings} (a what-if)"
+        default_out = tape.parent / f"replay-{Path(args.with_settings).stem}"
+    else:
+        night = None
+        label = "the live run's own settings"
+        default_out = tape.parent / "replay"
+    out = Path(args.out) if args.out else default_out
+    print(f"replaying {tape} with {label} -> {out}\n")
+    result = replay_night(tape, night, out, echo=print)
     return 0 if result["errors"] == 0 else 1
 
 
@@ -363,6 +371,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     rp = sub.add_parser("night-replay", help="rerun a recorded night")
     rp.add_argument("tape")
+    rp.add_argument("--with", dest="with_settings", metavar="CONFIG",
+                    help="replay with this config's night settings instead "
+                         "of the live run's")
     rp.add_argument("--out")
     rp.set_defaults(func=cmd_night_replay)
     return p

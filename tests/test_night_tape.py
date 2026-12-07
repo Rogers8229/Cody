@@ -109,3 +109,23 @@ def test_replay_starts_where_the_live_loop_did(tmp_path):
     replay_night(tape, NightConfig(), tmp_path / "replay", echo=lambda _: None)
     assert (tmp_path / "replay" / "trades.log").read_text() == \
         (tmp_path / "live" / "trades.log").read_text()
+
+
+def test_replay_defaults_to_the_live_runs_own_settings(tmp_path):
+    """Seen on a real tape: the live test run stopped buying 22.5 minutes
+    before the end; a replay with the default 30 stopped 7.5 minutes early.
+    The tape records the live settings, and a replay uses them by default."""
+    cfg = NightConfig(stop_entries_min_before=22.5, min_volume_spike=2.5)
+    clock = Clock(START)
+    tape = tmp_path / "tape.jsonl.gz"
+    from dataclasses import asdict
+    writer = start_tape(tape, START, END, asdict(cfg))
+    feeds = RecordingFeeds(FakeFeeds(clock), writer, clock)
+    NightSession(cfg, feeds, tmp_path / "live", START, END,
+                 clock=clock, sleep=clock.sleep, echo=lambda _: None).run()
+    writer.close()
+    from cody.night.tape import tape_settings
+    assert tape_settings(tape).stop_entries_min_before == 22.5
+    replay_night(tape, None, tmp_path / "replay", echo=lambda _: None)
+    assert (tmp_path / "replay" / "trades.log").read_text() == \
+        (tmp_path / "live" / "trades.log").read_text()
