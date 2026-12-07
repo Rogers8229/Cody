@@ -11,3 +11,4 @@ python/*.egg-info/
 .env.*
 !.env.example
 /var/
+infra/secrets/

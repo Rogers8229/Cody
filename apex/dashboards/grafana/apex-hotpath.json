@@ -1,0 +1,472 @@
+{
+  "uid": "apex-hotpath",
+  "title": "APEX DESK: hot path",
+  "tags": [
+    "apex"
+  ],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "refresh": "5s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Signals per minute (new, by kind)",
+      "description": "TokenSignals published to the bus, excluding broker-deduplicated copies",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "apex-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (kind, venue) (rate(apex_hotpath_signals_total{duplicate=\"false\"}[1m])) * 60",
+          "legendFormat": "{{venue}} {{kind}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "apex-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Notification to bus latency",
+      "description": "WebSocket notification received -> signal durably stored on the bus",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "apex-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(apex_hotpath_ingest_to_bus_seconds_bucket{kind=\"launch\"}[5m])))",
+          "legendFormat": "launch p50",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "apex-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(apex_hotpath_ingest_to_bus_seconds_bucket{kind=\"launch\"}[5m])))",
+          "legendFormat": "launch p99",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "apex-prometheus"
+          }
+        },
+        {
+          "refId": "C",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(apex_hotpath_ingest_to_bus_seconds_bucket[5m])))",
+          "legendFormat": "all kinds p99",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "apex-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Bus publish latency (p50 / p99)",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "apex-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(apex_bus_publish_seconds_bucket[5m])))",
+          "legendFormat": "p50",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "apex-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(apex_bus_publish_seconds_bucket[5m])))",
+          "legendFormat": "p99",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "apex-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Bus publishes by outcome",
+      "description": "duplicate = broker dropped a repeat of an idempotency key",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "apex-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (outcome) (rate(apex_bus_publish_total[1m]))",
+          "legendFormat": "{{outcome}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "apex-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "WebSocket endpoints connected",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "apex-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "apex_solana_ws_connected",
+          "legendFormat": "{{endpoint}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "apex-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "WebSocket reconnects / bad frames",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "apex-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (endpoint) (increase(apex_solana_ws_reconnects_total[5m]))",
+          "legendFormat": "reconnects {{endpoint}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "apex-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (endpoint) (increase(apex_solana_ws_bad_frames_total[5m]))",
+          "legendFormat": "bad frames {{endpoint}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "apex-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "RPC latency p95 by method",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "apex-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 24
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le, method) (rate(apex_solana_rpc_seconds_bucket[5m])))",
+          "legendFormat": "{{method}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "apex-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "RPC errors",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "apex-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 24
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (method, endpoint) (rate(apex_solana_rpc_errors_total[5m]))",
+          "legendFormat": "{{endpoint}} {{method}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "apex-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Feed fallbacks",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "apex-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 32
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "increase(apex_solana_feed_truncated_total[15m])",
+          "legendFormat": "truncated logs",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "apex-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "increase(apex_solana_feed_jobs_abandoned_total[15m])",
+          "legendFormat": "resolve jobs abandoned",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "apex-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Broadcast paths",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "apex-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 32
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (path, ok) (rate(apex_solana_broadcast_total[5m]))",
+          "legendFormat": "{{path}} ok={{ok}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "apex-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Dead letters",
+      "description": "poison messages moved to apex.dlq.*",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "apex-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 40
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (subject) (increase(apex_bus_dead_letter_total[15m]))",
+          "legendFormat": "{{subject}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "apex-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Blockhash refresh errors / Jito throttling",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "apex-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 40
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "increase(apex_solana_blockhash_refresh_errors_total[15m])",
+          "legendFormat": "blockhash refresh errors",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "apex-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "increase(apex_solana_jito_local_throttle_total[15m])",
+          "legendFormat": "jito sends throttled locally",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "apex-prometheus"
+          }
+        }
+      ]
+    }
+  ],
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  }
+}

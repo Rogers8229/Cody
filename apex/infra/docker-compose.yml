@@ -1,0 +1,125 @@
+# APEX DESK infrastructure.
+#
+#   cp .env.example .env   # set the passwords (no defaults are committed)
+#   docker compose -f infra/docker-compose.yml up -d
+#   docker compose -f infra/docker-compose.yml --profile app up -d   # also the hot path
+#
+# Brokers and stores bind to 127.0.0.1 only. Postgres and ClickHouse apply the
+# migrations in ../migrations on first start.
+name: apex
+
+services:
+  nats:
+    image: nats:2.10-alpine
+    command: ["-c", "/etc/nats/nats.conf"]
+    volumes:
+      - ./nats/nats.conf:/etc/nats/nats.conf:ro
+      - nats-data:/data
+    ports: ["127.0.0.1:4222:4222", "127.0.0.1:8222:8222"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8222/healthz"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.2-alpine
+    # noeviction: evicting stream entries or dedup keys would break at-least-once and idempotency
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes: [redis-data:/data]
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: apex
+      POSTGRES_USER: apex
+      POSTGRES_PASSWORD: ${APEX_PG_PASSWORD:?set APEX_PG_PASSWORD in infra/.env}
+    volumes:
+      - ../migrations/postgres:/docker-entrypoint-initdb.d:ro
+      - pg-data:/var/lib/postgresql/data
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "apex", "-d", "apex"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8
+    environment:
+      CLICKHOUSE_DB: apex
+      CLICKHOUSE_USER: apex
+      CLICKHOUSE_PASSWORD: ${APEX_CH_PASSWORD:?set APEX_CH_PASSWORD in infra/.env}
+    volumes:
+      - ../migrations/clickhouse:/docker-entrypoint-initdb.d:ro
+      - ch-data:/var/lib/clickhouse
+    ports: ["127.0.0.1:8123:8123", "127.0.0.1:9000:9000"]
+    ulimits:
+      nofile: {soft: 262144, hard: 262144}
+    restart: unless-stopped
+
+  qdrant:
+    image: qdrant/qdrant:v1.12.4
+    volumes: [qdrant-data:/qdrant/storage]
+    ports: ["127.0.0.1:6333:6333"]
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prom-data:/prometheus
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["127.0.0.1:9090:9090"]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.3.1
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${APEX_GRAFANA_PASSWORD:?set APEX_GRAFANA_PASSWORD in infra/.env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../dashboards/grafana:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [prometheus]
+    restart: unless-stopped
+
+  hotpath:
+    profiles: ["app"]
+    build:
+      context: ..
+      dockerfile: infra/hotpath.Dockerfile
+    environment:
+      APEX_NATS_URL: nats://nats:4222
+      APEX_REDIS_URL: redis://redis:6379
+      APEX_DRY_RUN: ${APEX_DRY_RUN:-1}
+      APEX_PROFILE: ${APEX_PROFILE:-sniper}
+      APEX_SOLANA_RPC_URL: ${APEX_SOLANA_RPC_URL:-https://api.mainnet-beta.solana.com}
+      APEX_SOLANA_WS_URL: ${APEX_SOLANA_WS_URL:-wss://api.mainnet-beta.solana.com}
+      APEX_SOLANA_KEYPAIR_PATH: ${APEX_SOLANA_KEYPAIR_PATH:-}
+      APEX_LOG_JSON: "1"
+    volumes:
+      # keypair files are mounted read-only from outside the repository, never baked in
+      - ${APEX_SECRETS_DIR:-./secrets}:/run/secrets/apex:ro
+    ports: ["127.0.0.1:9464:9464"]
+    depends_on:
+      nats: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    restart: unless-stopped
+
+volumes:
+  nats-data:
+  redis-data:
+  pg-data:
+  ch-data:
+  qdrant-data:
+  prom-data:
+  grafana-data:
