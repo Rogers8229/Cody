@@ -4,6 +4,7 @@
     python -m cody fmea
     python -m cody doctor
     python -m cody live --confirm      # guarded, refuses without a signer
+    python -m cody scan                # live Solana memecoins through the gates
     python -m cody crosscheck          # Gambler through backtesting.py  [lab]
     python -m cody sweep               # vectorbt sweep + out-of-sample  [lab]
 """
@@ -94,6 +95,8 @@ def cmd_doctor(args) -> int:
     print(f"max chase      : {cfg.risk.max_chase_pct:.0%}")
     print(f"safety factor  : {cfg.risk.safety_factor:.1f}x")
     print(f"live dry_run   : {cfg.live.dry_run}")
+    print(f"scan exit test : ${cfg.scan.exit_test_usd:,.0f} at <= "
+          f"{cfg.scan.max_exit_impact_pct:.1%} price impact")
     print("gates          : contract, chase, feed_lag, exposure")
     print("breakers       : consecutive_loss, drawdown, daily_loss, "
           "feed_lag, liquidity_drop")
@@ -114,6 +117,20 @@ def cmd_live(args) -> int:
     print("live signing is intentionally not bundled. Wire a signer into")
     print("cody.live.executor.LiveExecutor and run the test suite first.")
     return 2
+
+
+def cmd_scan(args) -> int:
+    from .live.scan import format_report, result_to_dict, run_scan
+
+    cfg = _load_config(args.config)
+    result = run_scan(cfg, mints=args.mint, limit=args.limit,
+                      equity=args.equity,
+                      log=lambda msg: print(msg, file=sys.stderr))
+    print(format_report(result, show=args.show))
+    print("\n  output :", _write_json(args.out, "scan.json",
+                                     result_to_dict(result)))
+    print("  A scan reads the market; it never sends an order.")
+    return 0 if result.candidates or not result.errors else 1
 
 
 def _write_json(out: str, name: str, payload) -> Path:
@@ -229,6 +246,20 @@ def build_parser() -> argparse.ArgumentParser:
     l = sub.add_parser("live", help="guarded live mode")
     l.add_argument("--confirm", action="store_true")
     l.set_defaults(func=cmd_live)
+
+    sc = sub.add_parser("scan",
+                        help="live Solana memecoin scan through Cody's gates")
+    sc.add_argument("--mint", nargs="+",
+                    help="check these mints instead of discovering")
+    sc.add_argument("--limit", type=int,
+                    help="tokens to deep-check (default scan.max_deep_checks)")
+    sc.add_argument("--equity", type=float,
+                    help="book size in USD: print the largest position "
+                         "Cody's sizing allows for each pass")
+    sc.add_argument("--show", type=int, default=15,
+                    help="rows to print per table (JSON has every row)")
+    sc.add_argument("--out", default="outputs")
+    sc.set_defaults(func=cmd_scan)
     return p
 
 
