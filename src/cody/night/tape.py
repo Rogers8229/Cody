@@ -311,7 +311,9 @@ def replay_night(tape_path: Path | str, cfg, out_dir: Path | str,
     probe = TapeFeeds(tape_path, clock=lambda: 0.0)
     if not probe.header:
         raise ValueError(f"{tape_path} has no night header; is it a Cody tape?")
-    clock = ReplayClock(probe.start_ts, probe.event_times)
+    # the live loop's first step comes a moment after the recorded start
+    first = probe.event_times[0] if probe.event_times else probe.start_ts
+    clock = ReplayClock(max(first, probe.start_ts), probe.event_times)
     feeds = TapeFeeds(tape_path, clock)
     session = NightSession(cfg, feeds, out, feeds.start_ts, feeds.end_ts,
                            clock=clock, sleep=clock.sleep, echo=echo)

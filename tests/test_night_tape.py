@@ -94,3 +94,18 @@ def test_every_failure_mode_names_a_test_that_exists():
     source = "\n".join(p.read_text() for p in Path(__file__).parent.glob("test_*.py"))
     missing = [f.test for f in FMEA_SHEET if f"def {f.test}(" not in source]
     assert not missing
+
+
+def test_replay_starts_where_the_live_loop_did(tmp_path):
+    """A real run's first step lands a moment after the recorded start time;
+    the replay must not run its first scan before anything was recorded."""
+    clock = Clock(START)
+    tape = tmp_path / "tape.jsonl.gz"
+    writer = start_tape(tape, START - 0.7, END, {})  # header written first
+    feeds = RecordingFeeds(FakeFeeds(clock), writer, clock)
+    NightSession(NightConfig(), feeds, tmp_path / "live", START - 0.7, END,
+                 clock=clock, sleep=clock.sleep, echo=lambda _: None).run()
+    writer.close()
+    replay_night(tape, NightConfig(), tmp_path / "replay", echo=lambda _: None)
+    assert (tmp_path / "replay" / "trades.log").read_text() == \
+        (tmp_path / "live" / "trades.log").read_text()
