@@ -1,0 +1,73 @@
+# APEX-MICRO — the $150 desk. Paper trading only.
+# Every number here comes from the APEX-MICRO prompt unless marked "Cody:".
+# Unknown keys are rejected on load.
+
+bankroll:
+  start_usd: 150.0
+  reserve_pct: 0.4333333        # $65 of $150 held back for gas / re-entries
+  compounding_threshold_usd: 300.0   # at or above this, size off the live bankroll
+  survival_below_usd: 100.0
+  survival_max_position_usd: 10.0
+  min_win_probability: 85.0     # "If Win_Probability < 85%, you do not trade"
+  max_rug_risk: 20.0            # "If > 20, REJECT TRADE"
+  tiers:                        # checked top to bottom; first match wins
+    - {name: "Tier 1", min_win_probability: 95.0, max_rug_risk: 5.0,  pct: 0.30}
+    - {name: "Tier 2", min_win_probability: 85.0, max_rug_risk: 15.0, pct: 0.1666667}
+    - {name: "Tier 3", min_win_probability: 75.0, max_rug_risk: 25.0, pct: 0.10}
+
+scout:
+  min_market_cap_usd: 20000
+  max_market_cap_usd: 2000000
+  min_volume_velocity_pct: 150
+  min_unique_wallets_15m: 40
+  require_trigger: true         # Cody: no momentum, no momentum trade
+
+forensics:
+  max_sell_tax: 0.10
+  ideal_tax: 0.01
+  max_top10_pct: 0.30
+  min_lp_locked_pct: 0.90       # Cody: share of pool liquidity that must be burned/locked
+  min_lp_lock_days: 365
+  max_insider_supply_pct: 0.05  # Cody: linked-wallet network may hold at most 5% of supply
+  rug_spike_exit: 40.0
+
+oracle:
+  min_narrative_alignment: 0.8
+  min_influencer_tier: 2        # 1 = 100k+ followers, 2 = 10k-100k; lower number is bigger
+  require_trigger: false        # Cody: no social feed is wired in; see docs/APEX.md
+
+quant:
+  horizon_min: 60
+  paths: 3000
+  seed: 7
+  drift_shrink: 0.25            # Cody: keep a quarter of the recent trend; momentum fades
+  student_t_df: 3.0             # Cody: fat tails
+  min_candles: 30
+
+executor:
+  gas_usd_per_tx: 0.50
+  max_entry_cost_pct: 0.05
+  deep_pool_usd: 50000
+  shallow_pool_usd: 10000
+  slippage_deep: 0.05
+  slippage_mid: 0.10
+  slippage_shallow: 0.15
+  twap_pool_frac: 0.01
+
+judge:
+  stop_loss_pct: 0.20
+  time_decay_hours: 4.0
+  time_decay_multiple: 2.0
+  correlation_drop_pct: 0.05
+  correlation_exit_frac: 0.50
+  tp1_gain: 0.50
+  tp1_sell_frac: 0.50
+  tp2_gain: 2.00
+  tp2_sell_frac: 0.25
+  tp3_gain: 10.0
+  trailing_arm_gain: 1.00
+  trailing_stop_pct: 0.20
+
+leaders:                        # correlation exit watches these
+  solana: EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm   # WIF
+  base: "0x532f27101965dd16442E59d40670FaF5eBB142E4"      # BRETT

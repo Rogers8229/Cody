@@ -37,10 +37,11 @@ src/cody/
   signals.py             the Gambler rule + contract gate, written once
   integrations/          backtesting.py, vectorbt and freqtrade bridges
   report.py              self-contained dark HTML dashboard + JSON + CSV
-  cli.py                 backtest / fmea / doctor / crosscheck / sweep / live
+  cli.py                 backtest / fmea / doctor / crosscheck / sweep / apex / live
+  apex/                  APEX-MICRO $150 desk: six agents, feeds, Judge, ledger
 freqtrade_user_data/     the Gambler as a freqtrade strategy + paper config
 config/sweep.yaml        the settings `cody sweep` tests
-tests/                   49 tests, each mapped to a failure mode or invariant
+tests/                   110 tests, each mapped to a failure mode or invariant
 ```
 
 Dependencies are deliberately thin: Python 3.11 standard library plus `PyYAML`
@@ -311,6 +312,35 @@ with `CODY_CONFIG=config/gambler-sweep-winner.yaml` and its own
 either changes. Leave it in paper mode for weeks and compare its trades with
 what the backtest promised. Expect the latency gap from the table above to
 show up.
+
+---
+
+## APEX-MICRO: the $150 desk
+
+`cody apex` is a separate, paper-only desk sized for a $150 bankroll. Six agents
+(Scout, Forensicist, Oracle, Quant, Executor, Judge) use live public data from
+DexScreener, RugCheck, GeckoTerminal, GoPlus and honeypot.is. It outputs a
+trade memo and a JSON decision matrix, and keeps a paper ledger.
+
+```bash
+PYTHONPATH=src python -m cody apex analyze <mint>          # one token
+PYTHONPATH=src python -m cody apex scan --limit 8          # what's moving now
+PYTHONPATH=src python -m cody apex analyze <mint> --record # paper BUY if approved
+PYTHONPATH=src python -m cody apex review                  # Judge: stops, TPs, trail
+PYTHONPATH=src python -m cody apex collect                 # real 1m candles for a backtest
+PYTHONPATH=src python -m cody apex backtest                # replay them through the desk
+```
+
+**Backtest (120 real Solana tokens in two independent samples, 4–7 Dec 2026):**
+the rules as written made no trades. In 6,080 sampled minutes the Quant rated a
+setup above 75% once, and never reached 85%. With the probability filter
+removed, trades lost $41.54 and $31.69 of the $150 at the prompt's $0.50 gas,
+and came out at +$7.21 and −$8.94 at $0.05 gas. None of it is
+distinguishable from zero.
+
+See [docs/APEX.md](docs/APEX.md) for data sources and what "win probability"
+honestly means. It also explains how the code settles the contradictions in the
+original prompt.
 
 ---
 
