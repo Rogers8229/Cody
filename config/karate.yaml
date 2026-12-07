@@ -1,0 +1,48 @@
+# The Karate bot: a volatility-scaled grid scalper for one spot market.
+# Every value is validated on load; a bad config fails before any order.
+# Backtest and paper need no API keys. Real orders need dry_run: false,
+# keys in environment variables, and --confirm on the command line.
+
+# --- market ---
+exchange: binance          # any ccxt exchange id
+symbol: SOL/USDT
+timeframe: 1m
+atr_period: 14             # candles of volatility history
+
+# --- capital: a hard budget, not "whatever is in the account" ---
+capital: 100               # quote currency (USDT here); never spends more
+order_pct: 0.10            # each grid buy is 10% of the budget
+max_position_pct: 0.50     # at most half the budget in SOL (5 lots of 10%)
+buy_levels: 5              # buys laddered under the price, one step apart
+
+# --- spacing: volatility sets it, fees floor it ---
+atr_multiplier: 2.0        # step = 2 x the 1-minute ATR (as % of price) ...
+min_step_pct: 0.001        # ... never tighter than this,
+max_step_pct: 0.005        # ... never wider than this,
+fee_pct: 0.001             # exchange fee per fill (Binance spot: 0.1%) ...
+min_edge_pct: 0.001        # ... and never tighter than 2 fees + this edge.
+
+# --- risk ---
+stop_loss_pct: 0.02        # a lot 2% under its buy price is sold at market
+stop_cooldown_s: 900       # no new buys for 15 minutes after a stop
+max_drawdown_pct: 0.10     # 10% under the peak: cancel all, sell all, stop
+max_consecutive_errors: 20
+
+# --- session ---
+duration_h: 12
+poll_s: 5
+status_every_s: 60
+flatten_on_exit: true      # sell remaining lots when the session ends
+post_only: true            # grid buys rest on the book and pay maker fees
+
+# --- paper trading and backtest fills ---
+paper_spread_pct: 0.0002
+paper_slippage_pct: 0.0005
+
+# --- live: real orders only when every one of these agrees ---
+dry_run: true
+testnet: false
+api_key_env: KARATE_API_KEY
+api_secret_env: KARATE_API_SECRET
+client_order_prefix: karate
+ccxt_options: {}

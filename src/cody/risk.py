@@ -373,6 +373,72 @@ FMEA_SHEET: list[FailureMode] = [
         mitigation="Wallet score requires >=5 trades and penalises drawdown; "
                    "top-N cap.",
         test="test_wallet_score_penalises_drawdown"),
+    # --- Karate (volatility scalper) ---
+    FailureMode(
+        StrategyId.KARATE, "Grid step thinner than two fees: every win loses",
+        severity=7, likelihood=8, detectability=7,
+        mitigation="Step floored at 2 x fee + min edge; the config refuses a "
+                   "max step that cannot pay the fees.",
+        test="test_config_refuses_a_step_that_cannot_pay_fees"),
+    FailureMode(
+        StrategyId.KARATE, "Moving grid sells a lot below what it paid",
+        severity=7, likelihood=7, detectability=7,
+        mitigation="Each lot has its own take-profit one step above its "
+                   "entry; moving the grid only moves unfilled buys.",
+        test="test_take_profit_never_sells_below_entry"),
+    FailureMode(
+        StrategyId.KARATE, "Trend down: lots bought all the way to the bottom",
+        severity=8, likelihood=6, detectability=3,
+        mitigation="Position cap, per-lot stop loss, buy cooldown after a "
+                   "stop, drawdown kill switch.",
+        test="test_stop_loss_sells_the_lot_and_cools_down"),
+    FailureMode(
+        StrategyId.KARATE, "Resting orders read as losses (false halt)",
+        severity=8, likelihood=6, detectability=8,
+        mitigation="Equity = cash + quote locked in the bot's own orders + "
+                   "coin, from the bot's ledger, never the free balance.",
+        test="test_resting_buys_are_not_losses"),
+    FailureMode(
+        StrategyId.KARATE, "Drawdown runs past the limit",
+        severity=9, likelihood=5, detectability=4,
+        mitigation="Kill switch: cancel every order, sell every lot, stop.",
+        test="test_drawdown_halt_cancels_and_sells_everything"),
+    FailureMode(
+        StrategyId.KARATE, "Bot spends the whole account, not its budget",
+        severity=9, likelihood=5, detectability=6,
+        mitigation="capital is a hard budget; sizing, cash and the position "
+                   "cap all come from the bot's ledger.",
+        test="test_budget_is_capital_not_account_balance"),
+    FailureMode(
+        StrategyId.KARATE, "Bot cancels its owner's manual orders",
+        severity=6, likelihood=5, detectability=5,
+        mitigation="Every order carries the bot's client-id prefix; only "
+                   "those are ever cancelled.",
+        test="test_only_its_own_orders_are_touched"),
+    FailureMode(
+        StrategyId.KARATE, "Fee taken in coin leaves the sell short",
+        severity=6, likelihood=7, detectability=5,
+        mitigation="Sell size is the coin received after fees, floored to the "
+                   "lot step; remainders are pooled with their cost.",
+        test="test_coin_fee_never_oversells"),
+    FailureMode(
+        StrategyId.KARATE, "Orders left on the book after exit or crash",
+        severity=7, likelihood=5, detectability=6,
+        mitigation="Shutdown cancels every bot order and sells every lot; "
+                   "start-up cancels orders an earlier run left behind.",
+        test="test_shutdown_leaves_nothing_open"),
+    FailureMode(
+        StrategyId.KARATE, "Volatility measured in dollars, not percent",
+        severity=5, likelihood=6, detectability=8,
+        mitigation="ATR is divided by price, so a $60 coin and a $60,000 "
+                   "coin get the same grid.",
+        test="test_step_uses_atr_percent_not_dollars"),
+    FailureMode(
+        StrategyId.KARATE, "Testnet flag ignored: a test run trades real money",
+        severity=10, likelihood=3, detectability=4,
+        mitigation="Sandbox switch happens before markets load; live refuses "
+                   "without --confirm, dry_run: false and keys in env vars.",
+        test="test_testnet_switch_happens_before_markets_load"),
 ]
 
 

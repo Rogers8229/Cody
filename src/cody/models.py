@@ -20,6 +20,7 @@ class StrategyId(str, Enum):
     GAMBLER = "gambler"
     HOUSE = "house"
     SPY = "spy"
+    KARATE = "karate"  # volatility scalper; runs on its own, not in the desk sim
 
 
 class ExitReason(str, Enum):

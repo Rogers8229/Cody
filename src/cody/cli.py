@@ -6,6 +6,7 @@
     python -m cody live --confirm      # guarded, refuses without a signer
     python -m cody crosscheck          # Gambler through backtesting.py  [lab]
     python -m cody sweep               # vectorbt sweep + out-of-sample  [lab]
+    python -m cody karate doctor       # the Karate bot (volatility scalper)
 """
 from __future__ import annotations
 
@@ -191,6 +192,12 @@ def cmd_sweep(args) -> int:
     return 0
 
 
+def cmd_karate(args) -> int:
+    from .karate.cli import main as karate_main
+
+    return karate_main(args.karate_args)
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="cody", description="Memecoin trading desk")
     p.add_argument("--config", default="config/default.yaml")
@@ -226,13 +233,41 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--out", default="outputs")
     s.set_defaults(func=cmd_sweep)
 
+    k = sub.add_parser("karate", add_help=False,
+                       help="the Karate bot, a volatility scalper: "
+                            "doctor / backtest / paper / live")
+    k.add_argument("karate_args", nargs=argparse.REMAINDER)
+    k.set_defaults(func=cmd_karate)
+
     l = sub.add_parser("live", help="guarded live mode")
     l.add_argument("--confirm", action="store_true")
     l.set_defaults(func=cmd_live)
     return p
 
 
+def _karate_argv(argv: list[str]) -> list[str] | None:
+    """The arguments after `karate` when it is the subcommand. They go to the
+    Karate bot's own parser untouched, so its options (such as --config) do
+    not collide with the desk's."""
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a == "--config":
+            i += 2
+            continue
+        if a.startswith("-"):
+            i += 1
+            continue
+        return argv[i + 1:] if a == "karate" else None
+    return None
+
+
 def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    forwarded = _karate_argv(argv)
+    if forwarded is not None:
+        from .karate.cli import main as karate_main
+        return karate_main(forwarded)
     parser = build_parser()
     args = parser.parse_args(argv)
     if not getattr(args, "func", None):

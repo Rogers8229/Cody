@@ -37,10 +37,19 @@ src/cody/
   signals.py             the Gambler rule + contract gate, written once
   integrations/          backtesting.py, vectorbt and freqtrade bridges
   report.py              self-contained dark HTML dashboard + JSON + CSV
-  cli.py                 backtest / fmea / doctor / crosscheck / sweep / live
+  cli.py                 backtest / fmea / doctor / crosscheck / sweep / karate / live
+  karate/                the Karate bot, a volatility scalper (see below)
+    config.py            flat config, refuses a grid step that cannot pay fees
+    grid.py              ATR as a % of price, fee-floored step, order rounding
+    engine.py            one engine for backtest, paper and live (ccxt API)
+    paper.py             pretend exchange: real or replayed prices, fake money
+    backtest.py          replay candles in 12-hour sessions
+    data.py              Binance public candles, CSV, synthetic market
+    cli.py               doctor / backtest / paper / live
 freqtrade_user_data/     the Gambler as a freqtrade strategy + paper config
 config/sweep.yaml        the settings `cody sweep` tests
-tests/                   49 tests, each mapped to a failure mode or invariant
+config/karate*.yaml      the Karate bot on Binance (default) or Kraken
+tests/                   73 tests, each mapped to a failure mode or invariant
 ```
 
 Dependencies are deliberately thin: Python 3.11 standard library plus `PyYAML`
@@ -95,6 +104,109 @@ penalises drawdown, and demotes a wallet after three losing copies. Every copy i
 checked against the **max-chase gate**: if price has already moved more than 15%
 past the leader's entry, the copy is skipped and counted. Mirror exits fire first;
 stop / take-profit / trailing / max-hold are backstops only.
+
+### Bot Four — the Karate bot (a volatility scalper)
+
+Quick strikes, a guard that never drops, and the discipline to bow out. It
+started as a pasted grid-scalper script: $100 on SOL/USDT for 12 hours, aiming
+for 10x. The Karate bot is that idea rebuilt to Cody's standard. It runs on its
+own, not inside the desk simulator.
+
+* **Strike.** Five limit buys laddered under the price, one grid step apart.
+  Every buy that fills becomes a *lot* with its own limit sell one step above
+  what it paid. Only the unfilled buys follow the price.
+* **Guard.** The step follows volatility (2 x the 1-minute ATR, as a % of
+  price), clamped to 0.30%–0.50%. It is never thinner than two exchange fees
+  plus a 0.10% edge, and the config refuses to load if it could be. A lot
+  2% under its entry is sold at market, and buying pauses for 15 minutes.
+* **Bow out.** At 10% under the peak it cancels every order, sells every lot
+  and stops. Ctrl+C and the end of a session also cancel and sell.
+
+It dies three ways: in a downtrend (it buys every dip on the way down), on
+fees (a step too thin for the fee schedule loses on every "win"), and on
+operations (orders left on the book, a test run that hits a real account).
+`cody fmea` lists its eleven failure modes, each with the test that guards it.
+
+**What changed from the pasted script.** It would not have run as written,
+and the parts that ran would have lost money in ways the log hid:
+
+| the script | what goes wrong | the Karate bot |
+|---|---|---|
+| `config.exchange.set_sandbox_mode(True)` | crashes (the config has no exchange); too late anyway, after `load_markets` | sandbox switch before markets load (tested) |
+| drawdown from the *free* balance | resting buys lock ~50% of the USDT, so loop 2 sees a 50% "drawdown" and halts | equity = cash + quote locked in its orders + coin |
+| `STARTING_CAPITAL = 100` | only used in the log; orders were sized from the whole account | a hard budget |
+| `new_orders[:MAX_OPEN_ORDERS]` | the first five entries are always buys; sells are never placed | every filled buy gets its own sell |
+| cancel and re-centre every 5 s | sells land above the *new* price, which can be under what was paid | lots keep their sell; only unfilled buys move |
+| ATR in dollars, x 10 | spacing depends on the coin's price (always maxed on BTC) | ATR / price |
+| 0.1% grid spacing | under Binance's 0.2% round-trip fee: every win loses | step >= 2 fees + edge, enforced at load |
+| stop loss, take profit, max position | defined, never used | per-lot stop; take profit = one step; position cap |
+| buy fee taken in SOL | the sell of the full amount fails (insufficient funds) | sells the coin received; pools the remainder |
+| API keys in the source | leak risk | environment variables only; keys in config are refused |
+| Ctrl+C | leaves orders on the book | cancels its own orders (never yours) and sells |
+
+**What it did on real prices.** `cody karate backtest --days 30` replays
+Binance's 1-minute SOL/USDT candles as back-to-back 12-hour sessions, each a
+fresh $100. Over 7 Nov – 7 Dec 2026 (59 sessions, SOL $90 -> $61, -32%):
+
+| | |
+|---|---|
+| profitable sessions | 12 / 59 |
+| return per session | median -0.77%, best +0.55%, worst -4.97% |
+| 986 take-profits | +$18.66 (about +$0.02 each) |
+| 242 stop-losses | -$58.41 (about -$0.24 each) |
+| sessions where SOL rose | 22; the bot made money in 9 of them |
+| fees | $26.83 |
+
+That is the shape of grid scalping with $10 orders: one stop wipes out 7 to
+22 wins, so it needs a win rate above about 90% just to break even. It
+was a falling month, the worst case for a bot that buys dips, but even the
+rising sessions mostly lost. `cody karate doctor` prints the same
+arithmetic for any config. For 10x in 12 hours it needs about 30,000
+winning round trips (42 a minute) and no stops. The best real session made
++0.55%.
+
+**Can better settings save it?** No. A 24-setting sweep (stop 2/4/8%,
+step 2x/4x ATR, max step 0.5/1%, edge 0.1/0.3%) was tuned on the first 15
+days and checked on the last 15:
+
+| settings | first 15 days (tuning) | last 15 days (unseen) |
+|---|---|---|
+| defaults: stop 2%, edge 0.1%, max step 0.5% | -0.77% a session, 5 / 29 up | -0.87% a session, 7 / 30 up |
+| best on the first half: stop 8%, edge 0.3%, max step 1%, 4x ATR | -0.22% a session, 17 / 29 up | -0.31% a session, 16 / 30 up, worst -4.39% |
+
+Wider stops and a bigger edge lose less, and that ordering held on the
+unseen half. **No setting made money on average.** The defaults stay as
+they are, for the same reason the Gambler's sweep winner did not replace its
+defaults: one falling month says little about the next. Settings change how
+much it loses, not whether. Paper trade before believing any of it.
+
+**Running it.**
+
+```bash
+pip install -e '.[karate]'                  # adds ccxt, for paper and live only
+cody karate doctor                          # the arithmetic, before any order
+cody karate backtest --days 30              # real candles, no account needed
+cody karate backtest --synthetic --days 3   # offline, deterministic
+cody karate paper                           # real prices, pretend money, 12 hours
+cody karate live --confirm                  # refuses unless configured (below)
+```
+
+`python -m cody karate ...` works the same. On Windows:
+`py -m pip install -e .[karate]`, then `py -m cody karate doctor` and so on.
+Paper and live write
+`outputs/karate-*.json` and a trades CSV. Binance refuses some countries
+(including the US). There, use `--config config/karate-kraken.yaml`. Kraken's
+fees are higher, so its grid step starts at 0.60%, not 0.30%. Check your own fee
+tier and set `fee_pct` to your maker fee.
+
+**Live trading** needs all of these: `--confirm`, `dry_run: false` in the
+config (or `--testnet` for the exchange's sandbox), and keys in the
+`KARATE_API_KEY` / `KARATE_API_SECRET` environment variables. Use trade-only
+keys with withdrawals disabled. The bot only touches orders whose client id
+starts with its prefix, so your own orders are safe. Known limits: it keeps
+no state on disk, so a crash mid-session leaves any coin it bought
+unmanaged (the next start cancels the old orders, not the coin). Stops are
+checked every 5 seconds, so a fast crash can fill below the stop.
 
 ---
 

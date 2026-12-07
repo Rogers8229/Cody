@@ -13,6 +13,7 @@ dependencies = ["PyYAML>=6.0"]
 dev = ["pytest>=8.0"]
 lab = ["numpy>=1.26", "pandas>=2.1", "backtesting>=0.6", "vectorbt>=0.26"]
 freqtrade = ["freqtrade>=2025.1"]
+karate = ["ccxt>=4.3"]
 
 [project.scripts]
 cody = "cody.cli:main"

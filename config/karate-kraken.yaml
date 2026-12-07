@@ -1,0 +1,44 @@
+# The Karate bot on Kraken (for places where Binance is unavailable, such as
+# the US). Same rules as config/karate.yaml, with Kraken's prices and fees.
+#
+# Kraken's fees are higher, so the grid must be wider before a round trip can
+# pay for itself: 2 x 0.25% + 0.10% edge = a 0.60% minimum step, against
+# 0.30% on Binance. Wider steps mean fewer round trips. Check your own fee
+# tier and set fee_pct to your maker fee.
+
+exchange: kraken
+symbol: SOL/USD
+timeframe: 1m
+atr_period: 14
+
+capital: 100
+order_pct: 0.10
+max_position_pct: 0.50
+buy_levels: 5
+
+atr_multiplier: 2.0
+min_step_pct: 0.001
+max_step_pct: 0.008
+fee_pct: 0.0025
+min_edge_pct: 0.001
+
+stop_loss_pct: 0.02
+stop_cooldown_s: 900
+max_drawdown_pct: 0.10
+max_consecutive_errors: 20
+
+duration_h: 12
+poll_s: 5
+status_every_s: 60
+flatten_on_exit: true
+post_only: true
+
+paper_spread_pct: 0.0002
+paper_slippage_pct: 0.0005
+
+dry_run: true
+testnet: false
+api_key_env: KARATE_API_KEY
+api_secret_env: KARATE_API_SECRET
+client_order_prefix: karate
+ccxt_options: {}
