@@ -52,8 +52,8 @@ class ContractGate(Gate):
             reasons.append("honeypot detected")
         if snap.top10_holder_pct > config.max_top10_holder_pct:
             reasons.append(
-                f"top-10 holders {snap.top10_holder_pct:.0%} > "
-                f"{config.max_top10_holder_pct:.0%}")
+                f"top-10 holders {snap.top10_holder_pct:.1%} > "
+                f"{config.max_top10_holder_pct:.1%}")
         if snap.liquidity_usd < config.min_liquidity_usd:
             reasons.append(
                 f"liquidity ${snap.liquidity_usd:,.0f} < "
@@ -326,6 +326,13 @@ FMEA_SHEET: list[FailureMode] = [
         mitigation="Contract checks are gates that reject the order, not "
                    "scores that lower it.",
         test="test_contract_gate_rejects_bad_token"),
+    FailureMode(
+        StrategyId.GAMBLER, "Live scan trusts missing or third-party safety data",
+        severity=9, likelihood=5, detectability=6,
+        mitigation="cody scan reads mint and freeze authority from the chain; "
+                   "any check it cannot complete takes its worst value, so "
+                   "the gate rejects (fails closed).",
+        test="test_scan_fails_closed_on_missing_data"),
     FailureMode(
         StrategyId.GAMBLER, "Stale feed trades on old price",
         severity=8, likelihood=6, detectability=7,

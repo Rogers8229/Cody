@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field, fields
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 
 class ConfigError(ValueError):
@@ -163,6 +163,46 @@ class LiveConfig:
 
 
 @dataclass
+class ScanConfig:
+    """``cody scan``: a live Solana scan through the ``risk`` contract gate.
+
+    The mint, LP, holder, honeypot and liquidity limits come from ``risk``, so
+    there is one definition of a safe token. These fields add the exit test
+    and the scan's own plumbing.
+    """
+
+    exit_test_usd: float = 10_000.0  # "can you exit a $10k position..."
+    max_exit_impact_pct: float = 0.02  # "...for at most this price impact?"
+    min_lp_locked_share: float = 0.50  # share of pool liquidity locked/burned
+    # None: established coins are allowed. Set it to risk.max_token_age_s to
+    # scan only inside the Gambler's launch window.
+    max_token_age_s: Optional[float] = None
+    prefilter_liquidity_usd: float = 100_000.0  # skip before the slow checks
+    prefilter_volume_24h_usd: float = 250_000.0
+    max_deep_checks: int = 25
+    jupiter_base_url: str = "https://lite-api.jup.ag"
+    rpc_url: str = "https://api.mainnet-beta.solana.com"
+
+    def validate(self) -> None:
+        _require(self.exit_test_usd > 0, "scan.exit_test_usd must be > 0")
+        _require(0 < self.max_exit_impact_pct <= 1.0,
+                 "scan.max_exit_impact_pct must be in (0, 1]")
+        _require(0 <= self.min_lp_locked_share <= 1.0,
+                 "scan.min_lp_locked_share must be in [0, 1]")
+        _require(self.max_token_age_s is None or self.max_token_age_s > 0,
+                 "scan.max_token_age_s must be null or > 0")
+        _require(self.prefilter_liquidity_usd >= 0
+                 and self.prefilter_volume_24h_usd >= 0,
+                 "scan prefilters must be >= 0")
+        _require(isinstance(self.max_deep_checks, int)
+                 and self.max_deep_checks >= 1,
+                 "scan.max_deep_checks must be an integer >= 1")
+        for name in ("jupiter_base_url", "rpc_url"):
+            _require(str(getattr(self, name)).startswith("https://"),
+                     f"scan.{name} must be an https:// URL")
+
+
+@dataclass
 class Config:
     risk: RiskConfig = field(default_factory=RiskConfig)
     gambler: GamblerConfig = field(default_factory=GamblerConfig)
@@ -171,9 +211,11 @@ class Config:
     execution: ExecutionConfig = field(default_factory=ExecutionConfig)
     backtest: BacktestConfig = field(default_factory=BacktestConfig)
     live: LiveConfig = field(default_factory=LiveConfig)
+    scan: ScanConfig = field(default_factory=ScanConfig)
 
     def validate(self) -> None:
         self.risk.validate()
+        self.scan.validate()
         total = 0.0
         for s in (self.gambler, self.house, self.spy):
             if s.enabled:

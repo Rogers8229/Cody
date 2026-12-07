@@ -36,11 +36,15 @@ src/cody/
     metrics.py           Sharpe, Sortino, max DD, Calmar, profit factor, expectancy
   signals.py             the Gambler rule + contract gate, written once
   integrations/          backtesting.py, vectorbt and freqtrade bridges
+  live/
+    feeds.py             stdlib HTTP for Jupiter, DexScreener, GeckoTerminal,
+                         Rugcheck and Solana RPC: rate limits, retries, host breaker
+    scan.py              `cody scan`: live Solana tokens through the contract gate
   report.py              self-contained dark HTML dashboard + JSON + CSV
-  cli.py                 backtest / fmea / doctor / crosscheck / sweep / live
+  cli.py                 backtest / fmea / doctor / crosscheck / sweep / scan / live
 freqtrade_user_data/     the Gambler as a freqtrade strategy + paper config
 config/sweep.yaml        the settings `cody sweep` tests
-tests/                   49 tests, each mapped to a failure mode or invariant
+tests/                   74 tests, each mapped to a failure mode or invariant
 ```
 
 Dependencies are deliberately thin: Python 3.11 standard library plus `PyYAML`
@@ -313,6 +317,70 @@ what the backtest promised. Expect the latency gap from the table above to
 show up.
 
 ---
+
+## Scanning the live market: `cody scan`
+
+The backtest proves the gates work on a synthetic market. `cody scan` runs the
+same `ContractGate` on today's Solana market, so you can see which real tokens
+it would let through and, more usefully, why it rejects the rest.
+
+```bash
+PYTHONPATH=src python -m cody scan                      # discover and check
+PYTHONPATH=src python -m cody scan --equity 10000       # plus Cody's max size
+PYTHONPATH=src python -m cody scan --mint <MINT> <MINT> # check named tokens
+```
+
+The pipeline is `discover -> prefilter -> deep check -> gate -> rank`:
+
+1. **Discover.** Jupiter's top-trending, top-traded and top-organic lists,
+   GeckoTerminal trending pools, and DexScreener's paid boosts (flagged
+   `boosted`: promotion someone paid for is not demand).
+2. **Prefilter.** Liquidity and 24h-volume floors (`scan.prefilter_*`), so the
+   slow checks go to tokens someone could actually trade.
+3. **Deep check.** Each surviving token gets the checks in the table below.
+4. **Gate.** The token goes through `risk.ContractGate`, the same object the
+   simulator uses, with the same `risk` limits. The only override is the
+   launch window: `scan.max_token_age_s: null` lets established coins through.
+   An exit-liquidity test is added on top.
+5. **Rank.** A momentum score (trend, volume velocity, organic share, buy share)
+   orders what passed. It is a rank, never a rescue: a token that failed a gate
+   gets no position at any size.
+
+| question | where the answer comes from | gate |
+|----------|-----------------------------|------|
+| Mint authority revoked? | the mint account, read from Solana RPC | `require_mint_authority_revoked` |
+| Can someone freeze, seize or tax your tokens? | freeze authority and Token-2022 extensions (permanent delegate, transfer hook, pausable, fee), from RPC | `reject_honeypot` |
+| LP locked or burned? | Rugcheck markets, weighted by pool liquidity, against `scan.min_lp_locked_share` | `require_lp_locked` |
+| Top 10 holders under 25%? | Rugcheck holders, with AMM pools, pool vaults and lockers removed | `max_top10_holder_pct` |
+| Can you exit $10k without slippage? | a live Jupiter quote selling `scan.exit_test_usd`, against `scan.max_exit_impact_pct` | exit test |
+| Enough liquidity at all? | DexScreener, summed over the token's pools | `min_liquidity_usd` |
+
+**It fails closed.** If the RPC, Rugcheck or Jupiter cannot answer for a token,
+the unknown field takes its worst value and the gate rejects. A source that is
+down is reported at the top of the output and does not stop the scan. A host
+that fails three requests in a row is skipped for the rest of the run. This is
+the FMEA entry "Live scan trusts missing or third-party safety data", and
+`test_scan_fails_closed_on_missing_data` holds it.
+
+Results print as two tables, passed and rejected (with the reasons that failed),
+and every field is written to `outputs/scan.json`. `--equity` adds the largest
+position `fixed_fraction_size` allows. A rejected token always gets `$0`.
+
+What it does not do:
+
+* **It does not trade.** It reads the market and sends nothing.
+* **Solana only.** The safety checks are Solana-native: mint accounts, Rugcheck,
+  Jupiter routes. Ethereum needs its own holder, LP and honeypot sources.
+* **Exchange wallets count as holders.** None of these APIs label exchange
+  custody, so a coin listed on big exchanges can fail the top-10 gate even when
+  the wallets are exchanges. The reason text tells you which gate failed. Check
+  before overriding it.
+* **Third-party data is still third-party.** Mint and freeze authority come from
+  the chain. Holder and LP numbers come from Rugcheck, and the organic share
+  comes from Jupiter's own classifier.
+
+All tests for the scanner run offline against recorded responses
+(`tests/test_scan.py`). Nothing in the suite touches the network.
 
 ## Live trading
 

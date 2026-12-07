@@ -99,3 +99,16 @@ live:
   max_order_usd: 250
   dry_run: true
   require_confirm: true
+
+# `cody scan`: live Solana memecoin scan. Mint/LP/holder/honeypot/liquidity
+# limits come from `risk` above; these add the exit test and the plumbing.
+scan:
+  exit_test_usd: 10000          # can you exit a $10k position...
+  max_exit_impact_pct: 0.02     # ...for at most 2% price impact (Jupiter quote)?
+  min_lp_locked_share: 0.50     # share of pool liquidity that is locked or burned
+  max_token_age_s: null         # null = established coins too; 3600 = launch window only
+  prefilter_liquidity_usd: 100000
+  prefilter_volume_24h_usd: 250000
+  max_deep_checks: 25           # tokens that get the slow checks per run
+  jupiter_base_url: https://lite-api.jup.ag
+  rpc_url: https://api.mainnet-beta.solana.com
