@@ -103,54 +103,84 @@ P(+50% before −20% within 60 minutes) with what the next 60 closes actually
 did. Brier skill above 0 means the Quant beats always predicting the base
 rate. Below 0 means it is worse than knowing nothing.
 
-### Results: 6 December 2026 run
+### Results: two independent samples, 4–7 December 2026
 
-Data: the 60 most-traded Solana pools created 2–72 hours before 21:20 UTC on
-6 Dec 2026, first 48 hours of each: 49,243 token-minutes between 4 and 6 Dec,
-with WIF as the leader asset. Synthetic: Cody's market, seed 7, 30 days, 360
-tokens.
+Run 1: the 60 most-traded Solana pools created 2–72 hours before 21:20 UTC on
+6 Dec. Run 2: the same selection at 11:58 UTC on 7 Dec, skipping every token
+in run 1 (`--exclude-from`), so the runs share no tokens. Each pool is replayed
+for its first 48 hours, with WIF as the leader asset. Synthetic: Cody's
+market, seed 7, 30 days, 360 tokens.
 
-| variant | trades | win rate | P&L, $0.50 gas (prompt) | P&L, $0.05 gas | max drawdown ($0.50) |
-|---------|-------:|---------:|------------------------:|---------------:|---------------------:|
-| as-written | 0 | – | $0.00 | $0.00 | 0% |
-| tier3 | 0 | – | $0.00 | $0.00 | 0% |
-| no-quant | 46 | 35% | **−$41.54** (−27.7%) | +$7.21 (50 trades) | 34.7% |
-| any variant, synthetic | 0 | – | $0.00 | $0.00 | 0% |
+**The rules as written:**
 
-- **The rules as written never trade.** The Scout fired 416 times, and every
-  time the Quant said less than 75%. In 4,420 sampled minutes the Quant never
-  went above 75%; its highest band, 50–75%, came up 30 times.
-- **The Quant is overconfident.** Across those samples it predicted 10.2% on
-  average, and the event happened 5.3% of the time. Its Brier skill is −0.17:
-  worse than always predicting the base rate. At Scout triggers it is −0.30.
-  It does rank roughly in order (higher predictions come true more often), but
-  its numbers are about twice too high.
-- **Without the filter, fees decide the sign.** 34 of 46 trades hit the stop,
-  7 of them inside the minute they were bought. At the prompt's $0.50 per
-  transaction, fees were about $53, more than the whole loss. Per trade:
-  −$0.90 at $0.50 gas (t = −1.3), +$0.14 at $0.05 gas (t = +0.2). Neither is
-  distinguishable from zero, and that is before the sample bias above, which
-  flatters these numbers.
+| sample | tokens | token-minutes | Scout fired | trades | Quant's highest estimate |
+|--------|-------:|--------------:|------------:|-------:|-------------------------:|
+| run 1 (4–6 Dec) | 60 | 49,243 | 416 | **0** | 50–75% band |
+| run 2 (6–7 Dec) | 60 | 21,618 | 120 | **0** | 75.3% (once; it failed) |
+| pooled | 120 | 70,861 | 536 | **0** | 75.3% |
+| synthetic, 30 days | 360 | 129,593 | 0 | **0** | – |
+
+The `tier3` variant (75% floor) also made no trades in every sample.
+
+**With the Quant's filter removed (`no-quant`):**
+
+| sample | trades | win rate | P&L, $0.50 gas (prompt) | P&L, $0.05 gas | max drawdown ($0.50) |
+|--------|-------:|---------:|------------------------:|---------------:|---------------------:|
+| run 1 | 46 | 35% | **−$41.54** | +$7.21 (50 trades) | 34.7% |
+| run 2 | 22 | 32% | **−$31.69** | −$8.94 | 31.8% |
+| pooled | 55 | 35% | **−$52.16** | −$1.72 (72 trades) | 39.9% |
+
+Pooled at $0.50 gas, the bankroll fell under $100 and survival mode (Tier 1
+only, which an assumed rug risk of 10 can never reach) stopped all trading.
+That is the prompt's capital-preservation rule doing its job.
+
+- **85% never happens.** In 6,080 sampled minutes the Quant went above 75%
+  once (75.3%; the stop came first). All 536 Scout triggers were below 75%.
+- **The Quant is overconfident.** Across the samples it predicted 10–14% on
+  average, and the move happened 5–8% of the time. Its Brier skill is −0.17 to −0.19 in
+  every sample: worse than always predicting the base rate. Higher estimates
+  come true more often, but at roughly half the stated rate.
+- **Without the filter there is no edge.** Most trades end at the −20% stop.
+  At the prompt's $0.50 gas, fees exceed the whole loss. Per trade, run 1 was
+  −$0.90 (t = −1.3) at $0.50 gas and +$0.14 (t = +0.2) at $0.05. Run 2 lost
+  at both fee levels. None of it is distinguishable from zero, and all of it
+  is before the sample bias above, which flatters these numbers.
+- **Liquidity check.** 37 of the 120 pools report almost no liquidity today
+  (many are copycat tickers), so scaling today's depth back in time makes them
+  look untradeable: 26 entries in run 2 aborted on price impact. Re-running
+  with liquidity floored at 10% of market cap removes the aborts and makes
+  the results slightly worse (run 2: −$36.33 at $0.50 gas, −$11.86 at $0.05).
+  The conclusion does not depend on the liquidity model.
 - **Synthetic market:** no trades. No synthetic pump's volume gets past +130%
   of its own pace. The only surges past +150% are 8 of the 68 rugs, at the
   moment they collapse, when the market cap has already fallen out of the
   $20k–$2M band.
 
-Calibration on real candles (all sampled minutes):
+Calibration, both samples pooled (all sampled minutes):
 
 | Quant said | samples | it happened | stop came first |
 |-----------:|--------:|------------:|----------------:|
-| 0–1% | 2,571 | 0.9% | 3.6% |
-| 1–5% | 311 | 5.1% | 21.9% |
-| 5–15% | 351 | 10.5% | 39.3% |
-| 15–30% | 385 | 9.6% | 38.4% |
-| 30–50% | 772 | 14.5% | 29.3% |
-| 50–75% | 30 | 36.7% | 53.3% |
-| 75%+ | 0 | – | – |
+| 0–1% | 3,455 | 1.4% | 3.5% |
+| 1–5% | 431 | 5.6% | 19.0% |
+| 5–15% | 440 | 11.1% | 33.6% |
+| 15–30% | 491 | 8.8% | 39.3% |
+| 30–50% | 1,201 | 15.6% | 32.5% |
+| 50–75% | 61 | 26.2% | 55.7% |
+| 75–85% | 1 | 0% | 100% |
+| 85%+ | 0 | – | – |
 
-Reproduce: `cody apex collect`, then `cody apex backtest` (add `--gas 0.05`
-for the second P&L column). A new collection samples different pools, so the
-numbers will move. The pattern is what to check.
+Reproduce:
+
+```bash
+cody apex collect                                              # run 1
+cody apex collect --out outputs/apex_data/solana-run2.json.gz \
+    --exclude-from outputs/apex_data/solana.json.gz            # run 2, new tokens
+cody apex backtest --data outputs/apex_data/solana.json.gz \
+    outputs/apex_data/solana-run2.json.gz [--gas 0.05]         # pooled
+```
+
+A new collection samples different pools, so the numbers will move. The
+pattern is what to check.
 
 ## What "Win Probability" means here
 
@@ -167,7 +197,7 @@ the first live scan (6 Dec 2026, 8 Solana micro-caps), win probabilities ran
 from 0% to 49%. Two tokens were rejected outright: one had an insider network
 holding 18.5% of supply, and in the other the top 10 holders had 33%. Nothing
 was bought. That is the system working. The prompt's 85% floor is a promise
-that very few real setups can keep. The backtest below found none in 49,243
+that very few real setups can keep. The backtest above found none in 70,861
 token-minutes.
 
 ## Contradictions in the prompt, and how the code settles them
