@@ -99,3 +99,21 @@ live:
   max_order_usd: 250
   dry_run: true
   require_confirm: true
+
+# The night desk: the overnight paper bot from the Block0 article.
+# PAPER MONEY on live Solana prices. Nothing here can send a real order.
+# Every other setting has a default in src/cody/config.py (NightConfig).
+night:
+  start_balance_usd: 50
+  until: "07:00"                 # local wake-up time: everything is sold by then
+  tracked_wallets: []            # rule 1: wallets to follow; empty = momentum scan
+  min_volume_spike: 2.0          # rule 2: 1-minute volume >= 2x the average
+  size_min_pct: 0.40             # rule 4: 40-60% of the balance per trade
+  size_max_pct: 0.60
+  stop_loss_pct: 0.12            # rule 6: stop guard at -12%
+  take_profit_mult: 2.0          # rule 7: sell half at 2x, trail the rest
+  trail_pct: 0.25
+  block0_max_linked_pct: 0.10    # the article's [X]: "set X yourself"
+  paranoid_from: "2026-12-04"    # half the size cap for two weeks after this
+  fee_pct: 0.01                  # per side; FOMO says 0.5%, pump.fun ~1%
+  rpc_url: "https://api.mainnet-beta.solana.com"   # a free Helius key is faster

@@ -36,11 +36,12 @@ src/cody/
     metrics.py           Sharpe, Sortino, max DD, Calmar, profit factor, expectancy
   signals.py             the Gambler rule + contract gate, written once
   integrations/          backtesting.py, vectorbt and freqtrade bridges
+  night/                 the night desk: Bull, Bear (9 layers), Judge, on live data
   report.py              self-contained dark HTML dashboard + JSON + CSV
-  cli.py                 backtest / fmea / doctor / crosscheck / sweep / live
+  cli.py                 backtest / fmea / doctor / crosscheck / sweep / live / night
 freqtrade_user_data/     the Gambler as a freqtrade strategy + paper config
 config/sweep.yaml        the settings `cody sweep` tests
-tests/                   49 tests, each mapped to a failure mode or invariant
+tests/                   tests, each failure mode in the FMEA sheet names one
 ```
 
 Dependencies are deliberately thin: Python 3.11 standard library plus `PyYAML`
@@ -313,6 +314,77 @@ what the backtest promised. Expect the latency gap from the table above to
 show up.
 
 ---
+
+## The night desk: the bot from the Block0 article
+
+`cody night` is the overnight bot described in the "Pump.fun Didn't Kill the
+Snipers" article and the "Grok Bot" post before it: one bot makes the case
+for buying (the **Bull**), one tries to kill it (the **Bear**, nine layers,
+veto is final), and a third decides and sizes (the **Judge**). It runs on
+**live Solana prices with a paper balance**. Nothing in `src/cody/night/` can
+sign a transaction or move real money.
+
+| the article says | the code does | file |
+|---|---|---|
+| "Scanner: only follows a coin if a tracked wallet buys it first" | follows `night.tracked_wallets`; with none set it scans new and trending pools by volume and momentum, and says so in the log | `session.py`, `live.py` |
+| "Volume: waits until the 1 minute volume is at least 2x the average" | last finished minute vs the average minute since the pool opened, from 1-minute candles | `desk.py` `volume_spike` |
+| "Rug check: dev holds too much, liquidity is thin, or the contract looks copied" | Bear layers 1-8: contract, liquidity, holders, dev bag, dev sold, copycat, decoys, sellable | `desk.py` |
+| "9. BLOCK0 CHECK ... FAIL if the total is above [X]% ... one transaction to many wallets ... unverified" | reads the creation block and the next 3 from the chain, traces who funded the early buyers, fails on any of the three | `block0.py` |
+| "Sizer: 40 to 60 percent of the balance per trade" | 40-60% of free cash, scaled by the Bull's score; never by the last result | `desk.py` `judge` |
+| "Tokens created after December 4 get max half the normal position cap for their first 2 weeks" | half cap (30%) for new tokens from Dec 4 to Dec 18, 2026 | `desk.py` `in_paranoid_window` |
+| "Executor: only buys after the other agents agree" | the paper book only accepts a Judge BUY, fills at the next price check, cancels if the price ran 15% first | `book.py`, `session.py` |
+| "Stop guard: -12%" / "Take profit: sells into the pump" | sell all at -12%; sell half at 2x and trail the rest by 25%; rug guard on a draining pool | `book.py` |
+| "Logger: one line per trade" | `trades.log`, plus every decision with all nine layers in `decisions.jsonl` | `session.py` |
+| "Watch for decoys: three similar tickers from linked wallets in a day" | a third launch in 24 hours from the same creator or the same funder fails | `desk.py` layer 7 |
+
+Data comes from free public sources: DexScreener (prices), GeckoTerminal (new
+pools and 1-minute candles), RugCheck (holders, authorities, copycat flag) and
+the public Solana RPC (block 0). Anything that cannot be checked fails as
+**unverified**, so a data outage means no buys, never a guess.
+
+### Running it
+
+On a PC with Docker Desktop (the Windows package): double-click
+`paper\night.bat` before bed. Or with Python 3.11+:
+
+```bash
+PYTHONPATH=src python -m cody night                    # $50 paper, sells all at 07:00
+PYTHONPATH=src python -m cody night --balance 34 --until 06:30
+PYTHONPATH=src python -m cody night --wallet <address> --wallet <address>
+PYTHONPATH=src python -m cody night --minutes 20        # a short test run
+```
+
+Each night writes a folder `outputs/night/<date>/` with `report.html` and
+`report.txt` (the morning report), `trades.log` (one line per trade, with
+why), `decisions.jsonl` (every Bull, Bear and Judge call), `night.log`,
+`state.json` and `tape.jsonl.gz`. If the computer restarts, run the same
+command again and it picks the night back up. Keep the PC from sleeping.
+
+The article's author would not share their [X]; set yours in
+`config/default.yaml` (`night.block0_max_linked_pct`, 10% by default).
+
+### Testing it honestly: record and replay
+
+Free data sources cannot give an honest historical backtest: today's rug
+reports already know which coins rugged, and old candles exist only for coins
+that survived. So every live night is recorded to `tape.jsonl.gz`, and
+
+```bash
+PYTHONPATH=src python -m cody --config my-settings.yaml night-replay outputs/night/<date>/tape.jsonl.gz
+```
+
+reruns that night with any settings. A replay serves each answer only at or
+after the moment it was recorded, and a coin the live run never checked
+fails as unverified. With unchanged settings a replay makes exactly the
+trades the live night made; a test holds it to that.
+
+### What to expect
+
+The posts show their best nights. Paper trading shows yours. Fees and
+slippage cost about 4% of each round trip, the stop guard fills at whatever
+price the next check sees (a rug gaps straight through -12%), and most
+nights the Bear says no to almost everything. Judge the bot on weeks of
+paper nights, not on one, and not on anyone's screenshots.
 
 ## Live trading
 

@@ -373,6 +373,62 @@ FMEA_SHEET: list[FailureMode] = [
         mitigation="Wallet score requires >=5 trades and penalises drawdown; "
                    "top-N cap.",
         test="test_wallet_score_penalises_drawdown"),
+    # --- Night desk (the Block0 article's bot, paper money, live data) ---
+    FailureMode(
+        StrategyId.NIGHT, "Buying a bundled launch: you are the exit",
+        severity=10, likelihood=8, detectability=6,
+        mitigation="BLOCK0 CHECK reads the creation block and the next 3; "
+                   "fails on one transaction to many wallets or creator + "
+                   "linked wallets above X%.",
+        test="test_real_bundled_launch_fails_all_three_ways"),
+    FailureMode(
+        StrategyId.NIGHT, "Bundle hidden in blocks 1-2 or creator-funded wallets",
+        severity=9, likelihood=8, detectability=7,
+        mitigation="Window covers blocks 0-3; fresh buyers' funders are "
+                   "traced; one funder behind 3+ early buyers is one person.",
+        test="test_dodge5_fresh_wallets_funded_by_the_creator"),
+    FailureMode(
+        StrategyId.NIGHT, "Decoy launches: three tickers, one gets the push",
+        severity=7, likelihood=6, detectability=7,
+        mitigation="Launches by the same creator or its funder are kept for "
+                   "24h; the third one fails the DECOYS layer.",
+        test="test_decoys_three_linked_launches_in_a_day"),
+    FailureMode(
+        StrategyId.NIGHT, "Rug gaps straight through the -12% stop",
+        severity=9, likelihood=7, detectability=4,
+        mitigation="The Bear vetoes first; the rug guard sells when the pool "
+                   "drains; the paper fill takes the gap, not the stop price.",
+        test="test_stop_guard_fills_at_the_price_it_sees_even_through_a_gap"),
+    FailureMode(
+        StrategyId.NIGHT, "40-60% sizing: two bad trades halve the balance",
+        severity=8, likelihood=6, detectability=2,
+        mitigation="Fixed fraction of current cash, never of the last result; "
+                   "night stops buying after a 40% drop or 3 losses in a row.",
+        test="test_drawdown_stops_new_buys_for_the_night"),
+    FailureMode(
+        StrategyId.NIGHT, "Fees leak the edge over 10-12 trades a night",
+        severity=6, likelihood=9, detectability=5,
+        mitigation="Every paper fill pays a fee, a network fee and slippage; "
+                   "at most 12 buys a night.",
+        test="test_a_round_trip_at_the_same_price_loses_the_costs"),
+    FailureMode(
+        StrategyId.NIGHT, "Chasing a pump that already ran",
+        severity=7, likelihood=8, detectability=4,
+        mitigation="Orders fill at the next price check and are cancelled if "
+                   "the price ran more than 15% first.",
+        test="test_order_cancelled_when_the_price_runs_away_first"),
+    FailureMode(
+        StrategyId.NIGHT, "A data source is down and the bot guesses",
+        severity=8, likelihood=6, detectability=3,
+        mitigation="Anything that can't be checked fails as unverified, and "
+                   "the Bear's veto is final.",
+        test="test_rugcheck_down_means_no_buys"),
+    FailureMode(
+        StrategyId.NIGHT, "A backtest that knows how the story ended",
+        severity=8, likelihood=7, detectability=8,
+        mitigation="No historical rug reports; live nights are recorded and "
+                   "replayed, each answer served only after it was recorded.",
+        test="test_replay_never_sees_the_future"),
 ]
 
 

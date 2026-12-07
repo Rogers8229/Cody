@@ -13,11 +13,13 @@ COLORS = {
     StrategyId.GAMBLER: "#f5a524",
     StrategyId.HOUSE: "#a78bfa",
     StrategyId.SPY: "#22d3ee",
+    StrategyId.NIGHT: "#3fb950",
 }
 LABELS = {
     StrategyId.GAMBLER: "Gambler",
     StrategyId.HOUSE: "House",
     StrategyId.SPY: "Spy",
+    StrategyId.NIGHT: "Night desk",
 }
 
 

@@ -20,6 +20,7 @@ class StrategyId(str, Enum):
     GAMBLER = "gambler"
     HOUSE = "house"
     SPY = "spy"
+    NIGHT = "night"
 
 
 class ExitReason(str, Enum):

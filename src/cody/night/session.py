@@ -116,6 +116,10 @@ class NightSession:
             if not self.cfg.tracked_wallets:
                 self._log("scanner: no tracked wallets set, so it scans by "
                           "volume and momentum (rule 1 is off)", now)
+            if now >= self.cutoff_ts:
+                self._log("starting inside the last "
+                          f"{self.cfg.stop_entries_min_before:.0f} minutes before "
+                          "the wake-up time: no new buys tonight", now)
         next_manage = next_scan = now
         while True:
             now = self.clock()

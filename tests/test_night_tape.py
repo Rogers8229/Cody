@@ -1,0 +1,96 @@
+"""Record a night, replay it: same settings give the same trades, different
+settings give an honest what-if, and nothing from later leaks in."""
+import gzip
+import json
+
+import pytest
+
+from cody.config import NightConfig
+from cody.night.http import FeedError
+from cody.night.session import NightSession
+from cody.night.tape import (
+    RecordingFeeds,
+    TapeFeeds,
+    evidence_from_dict,
+    evidence_to_dict,
+    replay_night,
+    rug_from_dict,
+    rug_to_dict,
+    start_tape,
+)
+from tests.test_night_session import END, START, Clock, FakeFeeds
+
+
+def record_night(tmp_path, cfg=None):
+    clock = Clock(START)
+    tape = tmp_path / "tape.jsonl.gz"
+    writer = start_tape(tape, START, END, {})
+    feeds = RecordingFeeds(FakeFeeds(clock), writer, clock)
+    session = NightSession(cfg or NightConfig(), feeds, tmp_path / "live", START,
+                           END, clock=clock, sleep=clock.sleep, echo=lambda _: None)
+    session.run()
+    writer.close()
+    return tape, session
+
+
+def test_replay_with_the_same_settings_makes_the_same_trades(tmp_path):
+    tape, live = record_night(tmp_path)
+    result = replay_night(tape, NightConfig(), tmp_path / "replay", echo=lambda _: None)
+    live_log = (tmp_path / "live" / "trades.log").read_text()
+    replay_log = (tmp_path / "replay" / "trades.log").read_text()
+    assert live_log and replay_log == live_log
+    assert result["end_balance"] == pytest.approx(live.summary()["end_balance"])
+
+
+def test_replay_with_other_settings_is_a_what_if(tmp_path):
+    tape, _ = record_night(tmp_path)
+    strict = NightConfig(min_volume_spike=5.0)  # the tape's spikes are 4x
+    result = replay_night(tape, strict, tmp_path / "strict", echo=lambda _: None)
+    assert result["buys"] == 0
+    assert result["end_balance"] == pytest.approx(50.0)
+
+
+def test_replay_never_sees_the_future(tmp_path):
+    tape, _ = record_night(tmp_path)
+    clock = Clock(START - 1)
+    feeds = TapeFeeds(tape, clock)
+    assert feeds.markets(["GOOD"], START - 1) == {}
+    first = feeds.markets(["GOOD"], START)["GOOD"]
+    later = feeds.markets(["GOOD"], START + 1800)["GOOD"]
+    assert first.ts == START and later.ts <= START + 1800
+    assert later.price_usd > first.price_usd
+
+
+def test_a_coin_the_live_run_never_checked_is_unverified(tmp_path):
+    tape, _ = record_night(tmp_path)
+    feeds = TapeFeeds(tape, Clock(START + 60))
+    with pytest.raises(FeedError, match="not on the tape"):
+        feeds.rug_report("NEVER-SEEN")
+    assert not feeds.block0("NEVER-SEEN", None, []).complete
+
+
+def test_a_tape_cut_off_by_a_crash_still_replays(tmp_path):
+    tape, _ = record_night(tmp_path)
+    with gzip.open(tape, "at", encoding="utf-8") as fh:
+        fh.write('{"kind": "markets", "t": 17')  # half a line
+    feeds = TapeFeeds(tape, Clock(START))
+    assert feeds.header["end_ts"] == END
+
+
+def test_models_survive_the_round_trip(tmp_path):
+    feeds = FakeFeeds(Clock(START))
+    rug = feeds.rug_report("GOOD")
+    assert rug_from_dict(json.loads(json.dumps(rug_to_dict(rug)))) == rug
+    ev = feeds.block0("BUNDLED", rug, [])
+    back = evidence_from_dict(json.loads(json.dumps(evidence_to_dict(ev))))
+    assert back.early_txs == ev.early_txs
+    assert back.pool_owners == ev.pool_owners
+
+
+def test_every_failure_mode_names_a_test_that_exists():
+    """The FMEA sheet promises a test per failure mode; hold it to that."""
+    from pathlib import Path
+    from cody.risk import FMEA_SHEET
+    source = "\n".join(p.read_text() for p in Path(__file__).parent.glob("test_*.py"))
+    missing = [f.test for f in FMEA_SHEET if f"def {f.test}(" not in source]
+    assert not missing

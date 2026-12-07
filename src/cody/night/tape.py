@@ -196,7 +196,7 @@ class TapeFeeds:
         for row in read_tape(path):
             kind, t = row.get("kind"), float(row.get("t", 0.0))
             if kind == "night":
-                self.header = row
+                self.header = self.header or row  # a resumed night adds another
             elif kind == "discover":
                 self.discoveries.append((t, row.get("data") or []))
             elif kind == "tracked":

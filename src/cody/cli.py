@@ -6,12 +6,19 @@
     python -m cody live --confirm      # guarded, refuses without a signer
     python -m cody crosscheck          # Gambler through backtesting.py  [lab]
     python -m cody sweep               # vectorbt sweep + out-of-sample  [lab]
+    python -m cody night               # overnight paper bot on live data
+    python -m cody night-report DIR    # rebuild a night's morning report
+    python -m cody night-replay TAPE   # rerun a recorded night, any settings
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
+import time
+from dataclasses import asdict
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from .backtest.simulator import Simulator
@@ -97,7 +104,116 @@ def cmd_doctor(args) -> int:
     print("gates          : contract, chase, feed_lag, exposure")
     print("breakers       : consecutive_loss, drawdown, daily_loss, "
           "feed_lag, liquidity_drop")
+    n = cfg.night
+    print(f"night desk     : ${n.start_balance_usd:,.2f} paper, sells all at "
+          f"{n.until}, size {n.size_min_pct:.0%}-{n.size_max_pct:.0%}, "
+          f"stop -{n.stop_loss_pct:.0%}, Block0 X = {n.block0_max_linked_pct:.0%}")
+    print(f"tracked wallets: {len(n.tracked_wallets) or 'none (momentum scan)'}")
     return 0
+
+
+def apply_utc_offset_env() -> None:
+    """Inside Docker the clock is UTC. The Windows launcher passes the PC's
+    offset (minutes east of UTC) so "07:00" means 7 AM where you sleep."""
+    raw = os.environ.get("CODY_UTC_OFFSET_MIN", "").strip()
+    if not raw or not hasattr(time, "tzset"):
+        return
+    try:
+        offset = int(float(raw))
+    except ValueError:
+        return
+    sign = "-" if offset > 0 else "+"  # POSIX TZ counts west of UTC as positive
+    offset = abs(offset)
+    os.environ["TZ"] = f"LOCAL{sign}{offset // 60}:{offset % 60:02d}"
+    time.tzset()
+
+
+def next_local_time(hhmm: str, now: float) -> float:
+    """The next time the local clock shows hh:mm (today or tomorrow)."""
+    hh, mm = (int(x) for x in hhmm.split(":"))
+    current = datetime.fromtimestamp(now)
+    target = current.replace(hour=hh, minute=mm, second=0, microsecond=0)
+    if target.timestamp() <= now + 60:
+        target += timedelta(days=1)
+    return target.timestamp()
+
+
+def cmd_night(args) -> int:
+    from .night.live import LiveFeeds
+    from .night.session import NightSession
+    from .night.tape import RecordingFeeds, start_tape
+
+    cfg = _load_config(args.config)
+    n = cfg.night
+    if args.balance:
+        n.start_balance_usd = args.balance
+    if args.until:
+        n.until = args.until
+    if args.wallet:
+        n.tracked_wallets = list(args.wallet)
+    if args.out:
+        n.output_dir = args.out
+    cfg.validate()
+
+    now = time.time()
+    if args.minutes:
+        end = now + args.minutes * 60
+        name = datetime.fromtimestamp(now).strftime("%Y-%m-%d-test-%H%M")
+        # a short test still gets time to buy: stop buying in its last quarter
+        n.stop_entries_min_before = min(n.stop_entries_min_before,
+                                        args.minutes * 0.25)
+    else:
+        end = next_local_time(n.until, now)
+        name = datetime.fromtimestamp(end).strftime("%Y-%m-%d")
+    night_dir = Path(n.output_dir) / name
+
+    print("Cody night desk - PAPER MONEY on live prices. No real orders.")
+    print(f"  balance  : ${n.start_balance_usd:,.2f}")
+    print(f"  sells all: {datetime.fromtimestamp(end):%a %H:%M}")
+    print(f"  output   : {night_dir}")
+    print("  stop it with Ctrl+C; run the same command again to pick the "
+          "night back up.\n")
+
+    feeds = LiveFeeds(n)
+    writer = None
+    if not args.no_tape:
+        writer = start_tape(night_dir / "tape.jsonl.gz", now, end, asdict(n))
+        feeds = RecordingFeeds(feeds, writer, time.time)
+    session = NightSession(n, feeds, night_dir, now, end)
+    try:
+        result = session.run()
+    except KeyboardInterrupt:
+        session.save()
+        print("\nstopped. Run the same command again to pick the night back up.")
+        return 130
+    finally:
+        if writer:
+            writer.close()
+    return 0 if result["errors"] == 0 else 1
+
+
+def cmd_night_report(args) -> int:
+    from .night.report import write_night_report
+
+    state_path = Path(args.dir) / "state.json"
+    if not state_path.exists():
+        print(f"no state.json in {args.dir}")
+        return 1
+    paths = write_night_report(json.loads(state_path.read_text()), args.dir)
+    print(paths["txt"].read_text())
+    print("report:", paths["html"])
+    return 0
+
+
+def cmd_night_replay(args) -> int:
+    from .night.tape import replay_night
+
+    cfg = _load_config(args.config)
+    tape = Path(args.tape)
+    out = Path(args.out) if args.out else tape.parent / "replay"
+    print(f"replaying {tape} with the settings in {args.config} -> {out}\n")
+    result = replay_night(tape, cfg.night, out, echo=print)
+    return 0 if result["errors"] == 0 else 1
 
 
 def cmd_live(args) -> int:
@@ -229,10 +345,31 @@ def build_parser() -> argparse.ArgumentParser:
     l = sub.add_parser("live", help="guarded live mode")
     l.add_argument("--confirm", action="store_true")
     l.set_defaults(func=cmd_live)
+
+    n = sub.add_parser("night", help="overnight paper bot on live Solana data")
+    n.add_argument("--balance", type=float, help="paper dollars to start with")
+    n.add_argument("--until", help="local wake-up time, e.g. 07:00")
+    n.add_argument("--minutes", type=float, help="short test run instead")
+    n.add_argument("--wallet", action="append",
+                   help="a wallet to follow (repeat for more)")
+    n.add_argument("--out", help="folder for nights (default outputs/night)")
+    n.add_argument("--no-tape", action="store_true",
+                   help="do not record the night for replays")
+    n.set_defaults(func=cmd_night)
+
+    nr = sub.add_parser("night-report", help="rebuild a night's report")
+    nr.add_argument("dir")
+    nr.set_defaults(func=cmd_night_report)
+
+    rp = sub.add_parser("night-replay", help="rerun a recorded night")
+    rp.add_argument("tape")
+    rp.add_argument("--out")
+    rp.set_defaults(func=cmd_night_replay)
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
+    apply_utc_offset_env()
     parser = build_parser()
     args = parser.parse_args(argv)
     if not getattr(args, "func", None):
