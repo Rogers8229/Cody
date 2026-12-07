@@ -19,7 +19,8 @@ from pathlib import Path
 from . import feeds
 from .config import ApexConfig, ApexConfigError
 from .backtest import VARIANTS, calibration, run_backtest, write_outputs
-from .history import collect_geckoterminal, load_dataset, synthetic_tokens
+from .history import (collect_geckoterminal, dataset_addresses, load_datasets,
+                      synthetic_tokens)
 from .intel import TokenIntel
 from .judge import judge_tick
 from .ledger import Ledger
@@ -27,6 +28,7 @@ from .pipeline import Decision, analyze, decision_matrix, trade_memo
 
 DEFAULT_CONFIG = "config/apex.yaml"
 DEFAULT_LEDGER = "outputs/apex_ledger.json"
+DEFAULT_DATA = "outputs/apex_data/solana.json.gz"
 
 
 def _cfg(args) -> ApexConfig:
@@ -170,9 +172,12 @@ def cmd_review(args) -> int:
 
 
 def cmd_collect(args) -> int:
+    exclude: set[str] = set()
+    for path in args.exclude_from or []:
+        exclude |= dataset_addresses(path)
     collect_geckoterminal(args.out, max_pools=args.pools, max_hours=args.hours,
                           min_age_h=args.min_age, max_age_h=args.max_age,
-                          interval_s=args.interval, fresh=args.fresh)
+                          interval_s=args.interval, fresh=args.fresh, exclude=exclude)
     return 0
 
 
@@ -191,20 +196,28 @@ def cmd_backtest(args) -> int:
                                "buyer-count condition off"}
         out = args.out or "outputs/apex_backtest/synthetic"
     else:
-        if not Path(args.data).exists():
-            raise SystemExit(f"no dataset at {args.data}. Run `cody apex collect` first, "
-                             f"or use --synthetic.")
-        tokens, leader, dmeta = load_dataset(args.data)
-        meta = {"source": f"{dmeta.get('source', '?')} 1-minute candles, "
-                          f"{dmeta.get('network', '?')}, collected "
-                          f"{dmeta.get('collected_at', '?')}",
-                "selection": dmeta.get("selection", ""),
+        missing = [d for d in args.data if not Path(d).exists()]
+        if missing:
+            raise SystemExit(f"no dataset at {', '.join(missing)}. Run `cody apex "
+                             f"collect` first, or use --synthetic.")
+        tokens, leader, metas = load_datasets(args.data)
+        collected = ", ".join(m.get("collected_at", "?") for m in metas)
+        meta = {"source": f"{metas[0].get('source', '?')} 1-minute candles, "
+                          f"{metas[0].get('network', '?')}, "
+                          f"{len(metas)} dataset(s) collected {collected}",
+                "selection": " | ".join(m.get("selection", "") for m in metas),
                 "assumptions": "forensic gates assumed passed with rug risk 10; "
                                "buyer-count condition off; no social data; "
                                "liquidity scaled from today's depth as sqrt(price); "
                                "entries fill at the next candle's open; stops before "
                                "take-profits inside a candle"}
-        out = args.out or "outputs/apex_backtest/real"
+        if args.out:
+            out = args.out
+        elif args.data == [DEFAULT_DATA]:
+            out = "outputs/apex_backtest/real"
+        else:
+            out = "outputs/apex_backtest/" + "+".join(
+                Path(d).name.split(".")[0] for d in args.data)
     if not tokens:
         raise SystemExit("dataset has no tokens")
     t_lo = min(t.t0 for t in tokens)
@@ -269,11 +282,14 @@ def add_parser(sub) -> None:
                     help="seconds between requests (GeckoTerminal rate-limits hard)")
     co.add_argument("--fresh", action="store_true",
                     help="ignore the download cache and list pools again")
+    co.add_argument("--exclude-from", nargs="*", metavar="DATASET",
+                    help="skip every token in these earlier datasets")
     co.set_defaults(func=cmd_collect)
 
     bt = asub.add_parser("backtest", parents=[common],
                          help="replay candles through the six agents and the Judge")
-    bt.add_argument("--data", default="outputs/apex_data/solana.json.gz")
+    bt.add_argument("--data", nargs="+", default=[DEFAULT_DATA],
+                    help="one or more datasets from `apex collect`; several are pooled")
     bt.add_argument("--synthetic", action="store_true",
                     help="use Cody's synthetic market instead of real candles")
     bt.add_argument("--days", type=int, default=30)

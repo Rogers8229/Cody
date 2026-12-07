@@ -120,6 +120,12 @@ def gap_fill(rows: list[list[float]]) -> tuple[int, list[float], list[float],
 # ---------------------------------------------------------------------------
 # Dataset file
 # ---------------------------------------------------------------------------
+def dataset_addresses(path: str | Path) -> set[str]:
+    """Token addresses in a saved dataset."""
+    with gzip.open(Path(path), "rt", encoding="utf-8") as fh:
+        return {t["address"] for t in json.load(fh)["tokens"]}
+
+
 def save_dataset(path: str | Path, data: dict[str, Any]) -> None:
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -128,11 +134,35 @@ def save_dataset(path: str | Path, data: dict[str, Any]) -> None:
 
 
 def load_dataset(path: str | Path) -> tuple[list[TokenBars], Optional[TokenBars], dict]:
-    with gzip.open(Path(path), "rt", encoding="utf-8") as fh:
-        data = json.load(fh)
-    tokens = [bars_from_record(r) for r in data["tokens"] if r.get("bars")]
-    leader = bars_from_record(data["leader"]) if data.get("leader") else None
-    return tokens, leader, data.get("meta", {})
+    tokens, leader, metas = load_datasets([path])
+    return tokens, leader, metas[0]
+
+
+def load_datasets(paths: list[str | Path]
+                  ) -> tuple[list[TokenBars], Optional[TokenBars], list[dict]]:
+    """Load and pool several datasets. A token that appears in more than one is
+    kept once (first file wins). The leader's candles are merged by minute."""
+    tokens: list[TokenBars] = []
+    metas: list[dict] = []
+    seen: set[str] = set()
+    leader_rec: Optional[dict[str, Any]] = None
+    leader_rows: list[list[float]] = []
+    for path in paths:
+        with gzip.open(Path(path), "rt", encoding="utf-8") as fh:
+            data = json.load(fh)
+        for r in data["tokens"]:
+            if r.get("bars") and r.get("address") not in seen:
+                seen.add(r.get("address"))
+                tokens.append(bars_from_record(r))
+        lead = data.get("leader")
+        if lead and lead.get("bars"):
+            leader_rec = leader_rec or dict(lead)
+            leader_rows += lead["bars"]
+        metas.append(data.get("meta", {}))
+    leader = None
+    if leader_rec is not None:
+        leader = bars_from_record({**leader_rec, "bars": leader_rows})
+    return tokens, leader, metas
 
 
 def bars_from_record(r: dict[str, Any]) -> TokenBars:
@@ -242,10 +272,13 @@ def collect_geckoterminal(out: str | Path, network: str = "solana", max_pools: i
                           max_age_h: float = 72.0, top_pages: int = 4,
                           dex_pages: Optional[dict[str, int]] = None,
                           interval_s: float = 7.0, log: Callable[[str], None] = print,
-                          fetch=None, fresh: bool = False) -> dict[str, Any]:
+                          fetch=None, fresh: bool = False,
+                          exclude: Optional[set[str]] = None) -> dict[str, Any]:
     """Resumable: the pool list and each pool's candles are cached next to
     ``out`` (``<name>.cache/``) as they arrive, so an interrupted run picks up
-    where it stopped. ``fresh=True`` starts over with a new pool list."""
+    where it stopped. ``fresh=True`` starts over with a new pool list.
+    ``exclude`` is a set of token addresses to skip, e.g. every token in an
+    earlier dataset, so a second sample shares no tokens with the first."""
     dex_pages = dex_pages if dex_pages is not None else {
         "pumpswap": 5, "meteora-damm-v2": 2, "raydium": 2}
     throttle = Throttle(interval_s)
@@ -264,7 +297,7 @@ def collect_geckoterminal(out: str | Path, network: str = "solana", max_pools: i
     else:
         now = int(time.time())
         chosen = _list_pools(network, now, max_pools, min_age_h, max_age_h, top_pages,
-                             dex_pages, throttle, log, fetch)
+                             dex_pages, throttle, log, fetch, exclude or set())
         _write_json(pools_file, {"listed_at": now, "pools": chosen})
     return _download(out, cache, network, now, chosen, max_hours, min_age_h, max_age_h,
                      throttle, log, fetch)
@@ -272,7 +305,8 @@ def collect_geckoterminal(out: str | Path, network: str = "solana", max_pools: i
 
 def _list_pools(network: str, now: int, max_pools: int, min_age_h: float,
                 max_age_h: float, top_pages: int, dex_pages: dict[str, int],
-                throttle: Throttle, log: Callable[[str], None], fetch) -> list[dict]:
+                throttle: Throttle, log: Callable[[str], None], fetch,
+                exclude: set[str]) -> list[dict]:
     urls = [f"{GT}/networks/{network}/pools?page={p}&sort=h24_tx_count_desc"
             for p in range(1, top_pages + 1)]
     for dex, pages in dex_pages.items():
@@ -288,7 +322,7 @@ def _list_pools(network: str, now: int, max_pools: int, min_age_h: float,
             continue
         for p in (data or {}).get("data") or []:
             row = _pool_row(p)
-            if row is None or row["address"] in MAJORS:
+            if row is None or row["address"] in MAJORS or row["address"] in exclude:
                 continue
             age_h = (now - row["created"]) / 3600.0
             if not (min_age_h <= age_h <= max_age_h) or row["fdv_usd_now"] > 1e9:
@@ -299,7 +333,9 @@ def _list_pools(network: str, now: int, max_pools: int, min_age_h: float,
             if prev is None or row["reserve_usd_now"] > prev["reserve_usd_now"]:
                 best[row["address"]] = row
     chosen = [best[a] for a in order][:max_pools]
-    log(f"{len(best)} young pools found; downloading candles for {len(chosen)}")
+    log(f"{len(best)} young pools found"
+        + (f" (after skipping {len(exclude)} known tokens)" if exclude else "")
+        + f"; downloading candles for {len(chosen)}")
     return chosen
 
 

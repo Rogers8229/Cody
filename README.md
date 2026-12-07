@@ -41,7 +41,7 @@ src/cody/
   apex/                  APEX-MICRO $150 desk: six agents, feeds, Judge, ledger
 freqtrade_user_data/     the Gambler as a freqtrade strategy + paper config
 config/sweep.yaml        the settings `cody sweep` tests
-tests/                   108 tests, each mapped to a failure mode or invariant
+tests/                   110 tests, each mapped to a failure mode or invariant
 ```
 
 Dependencies are deliberately thin: Python 3.11 standard library plus `PyYAML`

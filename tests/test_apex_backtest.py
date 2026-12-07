@@ -9,7 +9,8 @@ from cody.apex.backtest import (first_touch, calibration, reason_key, run_backte
                                 variant_config)
 from cody.apex.config import ApexConfig
 from cody.apex.history import (TokenBars, bars_from_record, collect_geckoterminal,
-                               gap_fill, load_dataset, synthetic_tokens)
+                               dataset_addresses, gap_fill, load_dataset,
+                               load_datasets, save_dataset, synthetic_tokens)
 from cody.apex.judge import PaperPosition, judge_bar
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -253,3 +254,54 @@ def test_collector_resumes_from_cache(tmp_path, monkeypatch):
     assert len(calls) == first                         # everything came from cache
     collect_geckoterminal(out, interval_s=0, fetch=fetch, log=lambda m: None, fresh=True)
     assert len(calls) > first
+
+
+def _fake_market(now):
+    calls: list[str] = []
+
+    def fetch(url):
+        calls.append(url)
+        if "/ohlcv/minute" in url:
+            before = int(url.split("before_timestamp=")[1])
+            rows = [[t, 1.0, 1.0, 1.0, 1.0, 5.0]
+                    for t in range(before - 60, max(before - 60 * 300, now - 5 * 3600), -60)]
+            return {"data": {"attributes": {"ohlcv_list": rows}}}
+        if "/tokens/" in url:
+            return {"data": [_pool("WIFPOOL", "$WIF", now - 900 * 86400, "WIF")]}
+        if "/networks/solana/pools?page=1" in url:
+            return {"data": [_pool("P1", "AAA", now - 5 * 3600, "TokA"),
+                             _pool("P2", "BBB", now - 6 * 3600, "TokB")]}
+        return {"data": []}
+    return fetch, calls
+
+
+def test_collector_can_skip_tokens_from_an_earlier_sample(tmp_path):
+    import time as _time
+    fetch, _ = _fake_market(int(_time.time()))
+    first = tmp_path / "one.json.gz"
+    collect_geckoterminal(first, interval_s=0, fetch=fetch, log=lambda m: None,
+                          max_pools=1)
+    assert dataset_addresses(first) == {"TokA"}
+    second = tmp_path / "two.json.gz"
+    collect_geckoterminal(second, interval_s=0, fetch=fetch, log=lambda m: None,
+                          max_pools=1, exclude=dataset_addresses(first))
+    assert dataset_addresses(second) == {"TokB"}
+
+
+def test_load_datasets_pools_and_dedupes(tmp_path):
+    def rec(addr, t0):
+        return {"symbol": addr, "address": addr, "pool": addr, "price_usd_now": 1.0,
+                "fdv_usd_now": 1e5, "reserve_usd_now": 1e4,
+                "bars": [[t0 + 60 * k, 1, 1, 1, 1, 1] for k in range(10)]}
+    lead_a = {**rec("WIF", 0), "bars": [[60 * k, 2, 2, 2, 2, 1] for k in range(10)]}
+    lead_b = {**rec("WIF", 0), "bars": [[60 * k, 2, 2, 2, 2, 1] for k in range(5, 20)]}
+    save_dataset(tmp_path / "a.json.gz", {"meta": {"collected_at": "A"},
+                                          "tokens": [rec("X", 0), rec("Y", 0)],
+                                          "leader": lead_a})
+    save_dataset(tmp_path / "b.json.gz", {"meta": {"collected_at": "B"},
+                                          "tokens": [rec("Y", 600), rec("Z", 0)],
+                                          "leader": lead_b})
+    tokens, leader, metas = load_datasets([tmp_path / "a.json.gz", tmp_path / "b.json.gz"])
+    assert [t.symbol for t in tokens] == ["X", "Y", "Z"]
+    assert tokens[1].t0 == 0                            # first file wins
+    assert len(leader) == 20 and [m["collected_at"] for m in metas] == ["A", "B"]
