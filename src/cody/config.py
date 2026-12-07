@@ -182,6 +182,7 @@ class NightConfig:
     # --- rule 2, volume, and the Bull's other conditions ---
     min_volume_spike: float = 2.0   # last 1-minute volume vs the average minute
     volume_lookback_min: int = 30
+    candle_settle_s: float = 90.0   # candles arrive late; use minutes this old
     min_buy_share: float = 0.55     # share of 5-minute trades that are buys
     min_change_m5: float = 0.0      # price must be rising over 5 minutes
     min_age_min: float = 10.0       # never trade the first blocks

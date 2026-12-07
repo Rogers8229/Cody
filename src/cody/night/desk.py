@@ -129,13 +129,22 @@ class LaunchRegistry:
 # ---------------------------------------------------------------------------
 # The Bull
 # ---------------------------------------------------------------------------
+def last_settled_minute(now: float, settle_s: float) -> int:
+    """Start of the newest one-minute candle that ended at least ``settle_s``
+    ago. GeckoTerminal publishes candles a minute or two late, and the newest
+    ones are still filling in: seen live, one minute read $14 and then $1,180
+    fifty seconds later. A half-filled minute is not a quiet minute."""
+    return int((now - settle_s) // 60) * 60 - 60
+
+
 def volume_spike(candles: list[tuple[int, float]], now: float, lookback_min: int,
-                 created_ts: Optional[float] = None) -> Optional[float]:
-    """Last finished minute's volume divided by the average minute before it.
+                 created_ts: Optional[float] = None,
+                 settle_s: float = 90.0) -> Optional[float]:
+    """Newest settled minute's volume divided by the average minute before it.
     Minutes with no trades count as zero. None if there is not enough history
     (fewer than 5 minutes) to call anything a spike."""
     by_minute = dict(candles or [])
-    last = int(now // 60) * 60 - 60
+    last = last_settled_minute(now, settle_s)
     start = last - 60 * lookback_min
     if created_ts is not None:
         start = max(start, int(created_ts // 60) * 60)
@@ -163,7 +172,7 @@ def bull_case(d: Dossier, candles: Optional[list[tuple[int, float]]],
         against.append("no 1-minute volume data")
     else:
         spike = volume_spike(candles, now, cfg.volume_lookback_min,
-                             mv.pair_created_ts)
+                             mv.pair_created_ts, cfg.candle_settle_s)
         if spike is None:
             against.append("too new for a 1-minute volume average")
         elif spike < cfg.min_volume_spike:

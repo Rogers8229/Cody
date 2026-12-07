@@ -76,7 +76,8 @@ class FakeFeeds:
                 if m in self.coins and now >= self.coins[m].get("created", 0)}
 
     def minute_candles(self, pool):
-        last = int(self.clock() // 60) * 60 - 60
+        from cody.night.desk import last_settled_minute
+        last = last_settled_minute(self.clock(), 90.0)
         return [(last - 60 * i, 100.0) for i in range(1, 31)] + [(last, 400.0)]
 
     def rug_report(self, mint):

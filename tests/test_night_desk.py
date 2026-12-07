@@ -13,6 +13,7 @@ from cody.night.desk import (
     bull_case,
     in_paranoid_window,
     judge,
+    last_settled_minute,
     layer_dev_sold,
     similar_symbols,
     volume_spike,
@@ -70,7 +71,7 @@ def clean_evidence(dev_buy_pct=0.01) -> Block0Evidence:
 
 
 def candles(base_vol=100.0, last_vol=300.0, minutes=30, now=NOW):
-    last = int(now // 60) * 60 - 60
+    last = last_settled_minute(now, 90.0)
     rows = [(last - 60 * i, base_vol) for i in range(1, minutes + 1)]
     return rows + [(last, last_vol)]
 
@@ -83,9 +84,20 @@ def test_volume_spike_compares_last_minute_to_average():
 
 
 def test_quiet_minutes_count_as_zero_volume():
-    last = int(NOW // 60) * 60 - 60
+    last = last_settled_minute(NOW, 90.0)
     sparse = [(last - 600, 600.0), (last, 100.0)]  # one busy minute in 30
     assert volume_spike(sparse, NOW, 30) == pytest.approx(100 / 20)
+
+
+def test_a_half_filled_minute_is_not_read_as_quiet():
+    """Seen live: the newest candles are late and still filling in. The spike
+    is measured on the newest minute that ended at least 90 seconds ago."""
+    now = NOW + 50  # 50 seconds into a minute
+    settled = last_settled_minute(now, 90.0)
+    rows = [(settled - 60 * i, 100.0) for i in range(1, 31)] + [(settled, 300.0)]
+    rows += [(settled + 60, 14.0), (settled + 120, 2.0)]  # still filling in
+    assert volume_spike(rows, now, 30) == pytest.approx(3.0)
+    assert int(now) - (settled + 60) >= 90
 
 
 def test_too_new_for_a_volume_average():
