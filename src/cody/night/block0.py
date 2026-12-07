@@ -26,6 +26,7 @@ from ..config import NightConfig
 from .feeds import SolanaRpc
 from .http import FeedError
 from .models import Block0Evidence, EarlyTx, LayerResult, RugReport, Status
+from .solana_keys import pump_bonding_curve
 
 LAYER = 9
 NAME = "BLOCK0 CHECK"
@@ -112,11 +113,13 @@ def infer_pool_owners(txs: Iterable[EarlyTx], supply_raw: int) -> set[str]:
     for t in txs:
         if t.is_create and supply_raw > 0:
             for owner, amount in t.credits.items():
-                if amount > supply_raw * 0.5:
+                # a curve is a program address and cannot sign; a creator who
+                # buys out the whole curve at launch is a person, not a pool
+                if amount > supply_raw * 0.5 and owner not in t.signers:
                     pools.add(owner)
     others = [t for t in txs if not t.is_create]
     if len(others) >= 2:
-        paid_out = Counter(o for t in others for o in t.debits)
+        paid_out = Counter(o for t in others for o in t.debits if o not in t.signers)
         for owner, n in paid_out.items():
             if n >= max(2, len(others) // 2):
                 pools.add(owner)
@@ -140,6 +143,45 @@ def wallet_funding(rpc: SolanaRpc, wallet: str, fresh_max_txs: int
             if funder:
                 return True, funder
     return True, None
+
+
+def oldest_signatures(rpc: SolanaRpc, address: str, max_pages: int
+                      ) -> Optional[list[dict]]:
+    """The oldest two pages of an address's history, or None if it is longer
+    than ``max_pages`` pages (or empty)."""
+    pages: list[list[dict]] = []
+    before = None
+    for _ in range(max_pages):
+        page = rpc.signatures(address, limit=1000, before=before)
+        if not page:
+            break
+        pages.append(page)
+        if len(page) < 1000:
+            break
+        before = page[-1]["signature"]
+    else:
+        return None
+    if not pages:
+        return None
+    return (pages[-2] if len(pages) > 1 else []) + pages[-1]
+
+
+def launch_history_tail(rpc: SolanaRpc, mint: str, max_pages: int
+                        ) -> tuple[list[dict], Optional[str]]:
+    """Where the launch's first blocks can be read from, cheapest first.
+
+    A pump.fun coin's bonding curve goes quiet when the coin graduates, so its
+    history is short and starts at the creation block; a busy coin's own
+    history can be too long to page back through. Coins from other launchpads
+    have no pump.fun curve and fall through to the coin's own history.
+    """
+    for address in (pump_bonding_curve(mint), mint):
+        if address:
+            tail = oldest_signatures(rpc, address, max_pages)
+            if tail:
+                return tail, None
+    return [], (f"more than {max_pages * 1000:,} transactions; block 0 is out "
+                "of reach (a faster RPC with more pages would reach it)")
 
 
 def holdings_from_report(rug: RugReport) -> tuple[dict[str, float], float]:
@@ -167,39 +209,42 @@ def gather_block0_evidence(rpc: SolanaRpc, mint: str, cfg: NightConfig,
         pool_owners=set(pool_hints) | set(rug.pool_owners if rug else ()),
     )
     try:
-        pages: list[list[dict]] = []
-        before = None
-        for _ in range(cfg.block0_max_pages):
-            page = rpc.signatures(mint, limit=1000, before=before)
-            if not page:
-                break
-            pages.append(page)
-            if len(page) < 1000:
-                break
-            before = page[-1]["signature"]
-        else:
-            return _unverified(ev, f"more than {cfg.block0_max_pages * 1000:,} "
-                                   "transactions; block 0 is out of reach")
-        if not pages:
-            return _unverified(ev, "no transactions found for this token")
+        tail, problem = launch_history_tail(rpc, mint, cfg.block0_max_pages)
+        if problem:
+            return _unverified(ev, problem)
+        curve = pump_bonding_curve(mint)
+        if curve:
+            ev.pool_owners.add(curve)
+        first = min(int(s["slot"]) for s in tail)
 
-        tail = (pages[-2] if len(pages) > 1 else []) + pages[-1]
-        s0 = min(int(s["slot"]) for s in tail)
-        early = sorted((s for s in tail if int(s["slot"]) <= s0 + cfg.block0_slots),
-                       key=lambda s: int(s["slot"]))
-        if len(early) > cfg.block0_max_early_txs:
-            return _unverified(ev, f"{len(early)} transactions in the first "
-                                   f"{cfg.block0_slots + 1} blocks; too many to check")
-        ev.creation_slot = s0
-        for s in early:
-            if s.get("err") is not None:
-                ev.early_txs.append(EarlyTx(s["signature"], int(s["slot"]), "",
-                                            (), False, True))
-                continue
-            tx = rpc.transaction(s["signature"])
-            if not tx:
-                return _unverified(ev, f"transaction {s['signature'][:8]} unavailable")
-            ev.early_txs.append(parse_early_tx(s["signature"], tx, mint))
+        def read(lo: int, hi: int) -> Optional[str]:
+            sigs = sorted((s for s in tail if lo <= int(s["slot"]) <= hi),
+                          key=lambda s: int(s["slot"]))
+            if len(ev.early_txs) + len(sigs) > cfg.block0_max_early_txs:
+                return (f"more than {cfg.block0_max_early_txs} transactions in "
+                        f"the first {cfg.block0_slots + 1} blocks; too many to check")
+            for s in sigs:
+                if s.get("err") is not None:
+                    ev.early_txs.append(EarlyTx(s["signature"], int(s["slot"]), "",
+                                                (), False, True))
+                    continue
+                tx = rpc.transaction(s["signature"])
+                if not tx:
+                    return f"transaction {s['signature'][:8]} unavailable"
+                ev.early_txs.append(parse_early_tx(s["signature"], tx, mint))
+            return None
+
+        problem = read(first, first + cfg.block0_slots)
+        if problem:
+            return _unverified(ev, problem)
+        # snipers' failed transactions can reach the curve before the coin
+        # exists: block 0 is the block with the create transaction
+        create = next((t for t in ev.early_txs if t.is_create), None)
+        ev.creation_slot = create.slot if create else first
+        if create and create.slot > first:
+            problem = read(first + cfg.block0_slots + 1, create.slot + cfg.block0_slots)
+            if problem:
+                return _unverified(ev, problem)
 
         if not ev.creator:
             create = next((t for t in ev.early_txs if t.is_create), None)

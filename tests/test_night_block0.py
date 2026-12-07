@@ -293,3 +293,89 @@ def test_holdings_exclude_pools_and_include_the_creator():
     assert not set(held) & set(rug.pool_owners)
     assert held[rug.creator] == pytest.approx(0.1109, abs=0.0001)
     assert floor > 0
+
+
+# ---------------------------------------------------------------------------
+# Busy coins: block 0 through the pump.fun bonding curve
+# ---------------------------------------------------------------------------
+FIGHT = "7HKSnZNt2sygiBJ4FijmafBcBv4cPGHZqBjJ9cKvpump"
+FIGHT_CURVE = "BxW7PJST93NrxMCsJHajvtCwpw78wyvrQ7qVZEfEyS1L"
+
+
+def test_bonding_curve_address_matches_the_chain():
+    from cody.night.solana_keys import b58decode, b58encode, pump_bonding_curve
+    assert pump_bonding_curve(FIGHT) == FIGHT_CURVE
+    assert pump_bonding_curve("8XhWDbnCNTJ95trNNzhNVKpP1onvZrdGD1Thr6Atpump") == \
+        "7tLzjLbmmpeJ7Uux2AdqYuE1L81FJXKcjUhoeGsiwe2a"
+    assert pump_bonding_curve("not-a-key!") is None
+    sol = "So11111111111111111111111111111111111111112"
+    assert b58encode(b58decode(sol)) == sol
+
+
+class BusyCoinRpc:
+    """The coin's own history is endless; its bonding curve's is short."""
+
+    def __init__(self):
+        data = json.loads((FIX / "rpc_bundled_launch.json").read_text())
+        self.curve_sigs = list(reversed(sorted(
+            data["oldest_signatures"], key=lambda s: s["slot"])))
+        self.txs = data["transactions"]
+        self.mint_pages = 0
+
+    def signatures(self, address, limit=1000, before=None):
+        if address == FIGHT:
+            self.mint_pages += 1
+            return [{"signature": f"x{self.mint_pages}-{i}", "slot": 10**9 - i,
+                     "err": None} for i in range(limit)]
+        if address == FIGHT_CURVE:
+            return self.curve_sigs[:limit]
+        return []  # buyers' wallets: fresh, funder unknown
+
+    def transaction(self, sig):
+        return self.txs.get(sig)
+
+    def call(self, method, params):
+        return {"value": {"amount": str(SUPPLY)}}
+
+
+def test_busy_coin_is_read_through_its_bonding_curve():
+    rug = parse_rugcheck(json.loads((FIX / "rugcheck_copycat_bundled.json").read_text()))
+    rpc = BusyCoinRpc()
+    ev = gather_block0_evidence(rpc, FIGHT, NightConfig(block0_max_pages=3), rug)
+    assert ev.complete, ev.problems
+    assert rpc.mint_pages == 0  # never had to page through the busy history
+    res = analyze_block0(ev, CFG)
+    assert res.status is Status.FAIL
+    assert "one transaction to 6 wallets (block +0" in res.reason
+
+
+def test_creator_who_buys_out_the_curve_is_not_mistaken_for_the_curve():
+    """Seen live on 2026-12-07: the creator bought 79.4% in the create
+    transaction and the curve kept 20.7%. A signer is a person, never a pool."""
+    create = tx("create", S0, {CURVE: int(20.7 * PCT), CREATOR: int(79.3 * PCT)},
+                [CREATOR, MINT], create=True)
+    assert infer_pool_owners([create], SUPPLY) == set()
+    res = analyze_block0(evidence([create]), CFG)
+    assert res.status is Status.FAIL
+    assert "creator and 0 wallets tied to it hold 79.3%" in res.reason
+
+
+def test_block_zero_starts_at_the_create_transaction():
+    """Snipers' failed transactions can hit the curve address a slot or two
+    before the coin exists; the window must start at the create."""
+    early_fail = {"signature": "f1", "slot": S0 - 2, "err": {"x": 1}}
+    txs = {
+        "s_create": _rpc_tx(S0, {CURVE: SUPPLY - PCT, CREATOR: PCT},
+                            [CREATOR, MINT], create=True),
+        "s_bundle": _rpc_tx(S0 + 3, {f"B{i}": 2 * PCT for i in range(4)},
+                            [f"B{i}" for i in range(4)],
+                            debits={CURVE: 8 * PCT}),
+    }
+    sigs = [{"signature": "s_bundle", "slot": S0 + 3, "err": None},
+            {"signature": "s_create", "slot": S0, "err": None}, early_fail]
+    ev = gather_block0_evidence(FakeRpc(sigs, txs), MINT, CFG)
+    assert ev.complete, ev.problems
+    assert ev.creation_slot == S0
+    res = analyze_block0(ev, CFG)
+    assert res.status is Status.FAIL  # the bundle at block +3 is inside the window
+    assert "block +3" in res.reason
