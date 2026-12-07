@@ -1,0 +1,77 @@
+{
+ "slot": 478432238,
+ "blockTime": 1796613592,
+ "meta": {
+  "err": null,
+  "preBalances": [
+   28877471475,
+   0,
+   0,
+   0,
+   1,
+   3389712899,
+   1,
+   1938999914401,
+   241230698
+  ],
+  "postBalances": [
+   0,
+   0,
+   28877461475,
+   0,
+   1,
+   3389712899,
+   1,
+   1938999914401,
+   241230698
+  ],
+  "preTokenBalances": [],
+  "postTokenBalances": [],
+  "logMessages": []
+ },
+ "transaction": {
+  "message": {
+   "accountKeys": [
+    {
+     "pubkey": "2mWHe9jZj6BnpmCEjKbtvdCzLr3FjWKQ9ruBMVBaD8t9",
+     "signer": true
+    },
+    {
+     "pubkey": "F2UEdxy56XuSbwnhrkHdqZGZZCwTM3HDw6UQFX1MfcVd",
+     "signer": true
+    },
+    {
+     "pubkey": "G5GU6BfwvRXfsNfvUX1Fsa1LS2Z3aXFmqt4TFaog59Db",
+     "signer": false
+    },
+    {
+     "pubkey": "Zq4kRwsp2FhM3JcJ1gsVABFsnwcsYDBfKRVgG2sQ7No",
+     "signer": false
+    },
+    {
+     "pubkey": "11111111111111111111111111111111",
+     "signer": false
+    },
+    {
+     "pubkey": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+     "signer": false
+    },
+    {
+     "pubkey": "ComputeBudget111111111111111111111111111111",
+     "signer": false
+    },
+    {
+     "pubkey": "So11111111111111111111111111111111111111112",
+     "signer": false
+    },
+    {
+     "pubkey": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+     "signer": false
+    }
+   ]
+  },
+  "signatures": [
+   "3zbbrbUGD2Te1s87CnotWF5ZB8tkiCiDTHynUcDEizR5kUUEnmFWjdYamKrH32Cw2jyHL1xYmDy48E7bAaiE842Z"
+  ]
+ }
+}

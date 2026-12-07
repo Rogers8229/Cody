@@ -1,0 +1,168 @@
+[
+ {
+  "chainId": "solana",
+  "dexId": "pumpfun",
+  "url": "https://dexscreener.com/solana/7tlzjlbmmpej7uux2adqyue1l81fjxkcjuhoegsiwe2a",
+  "pairAddress": "7tLzjLbmmpeJ7Uux2AdqYuE1L81FJXKcjUhoeGsiwe2a",
+  "baseToken": {
+   "address": "8XhWDbnCNTJ95trNNzhNVKpP1onvZrdGD1Thr6Atpump",
+   "name": "Self-Fulfilling Prophecy",
+   "symbol": "Prophecy"
+  },
+  "quoteToken": {
+   "address": "So11111111111111111111111111111111111111112",
+   "name": "Wrapped SOL",
+   "symbol": "SOL"
+  },
+  "priceNative": "0.0000001285",
+  "priceUsd": "0.000007905",
+  "txns": {
+   "m5": {
+    "buys": 147,
+    "sells": 130
+   },
+   "h1": {
+    "buys": 426,
+    "sells": 437
+   },
+   "h6": {
+    "buys": 426,
+    "sells": 437
+   },
+   "h24": {
+    "buys": 426,
+    "sells": 437
+   }
+  },
+  "volume": {
+   "h24": 23582.17,
+   "h6": 23582.17,
+   "h1": 23582.17,
+   "m5": 7066.61
+  },
+  "priceChange": {
+   "m5": 32.54,
+   "h1": 199,
+   "h6": 199,
+   "h24": 199
+  },
+  "fdv": 7905.52,
+  "marketCap": 7905.52,
+  "pairCreatedAt": 1796612953000
+ },
+ {
+  "chainId": "solana",
+  "dexId": "pumpswap",
+  "url": "https://dexscreener.com/solana/d2jerxge7j2fwf3feflfbl6qerj74ltluhwpk9osm2ra",
+  "pairAddress": "D2jERXGE7J2FwF3feFLfBL6qERJ74LtLuhwPK9oSm2rA",
+  "baseToken": {
+   "address": "ZRwAfoMvG82gwEAeB9fEPkYJuRHX4m4TcYpA9agpump",
+   "name": "ADAMTOSHI",
+   "symbol": "ADAMTOSHI"
+  },
+  "quoteToken": {
+   "address": "CiYjMv6g6QvsAExDtdpcHPraCcZPRNu28Fad4ekEETCH",
+   "name": "Bitcoiner",
+   "symbol": "BITCOINER"
+  },
+  "priceNative": "0.06924",
+  "priceUsd": "0.00003516",
+  "txns": {
+   "m5": {
+    "buys": 18,
+    "sells": 15
+   },
+   "h1": {
+    "buys": 58,
+    "sells": 44
+   },
+   "h6": {
+    "buys": 58,
+    "sells": 44
+   },
+   "h24": {
+    "buys": 58,
+    "sells": 44
+   }
+  },
+  "volume": {
+   "h24": 4078.63,
+   "h6": 4078.63,
+   "h1": 4078.63,
+   "m5": 2465.5
+  },
+  "priceChange": {
+   "m5": -11.33,
+   "h1": 61.24,
+   "h6": 61.24,
+   "h24": 61.24
+  },
+  "liquidity": {
+   "base": 198967750,
+   "quote": 9887187,
+   "usd": 12015.95
+  },
+  "fdv": 35160,
+  "marketCap": 35160,
+  "pairCreatedAt": 1796612061000
+ },
+ {
+  "chainId": "solana",
+  "dexId": "pumpswap",
+  "url": "https://dexscreener.com/solana/jcdusenmir6edbcoullxqutlgsbfxs3cl7pthzte9uuf",
+  "pairAddress": "JCdUsEnmiR6EdBcoULLXqutLgSbfxS3cL7ptHZtE9UUf",
+  "baseToken": {
+   "address": "467MibxQuzAGcHPCyCrisDMkgq457Do2fR42E12qpump",
+   "name": "Schrodinger",
+   "symbol": "SCHROD"
+  },
+  "quoteToken": {
+   "address": "So11111111111111111111111111111111111111112",
+   "name": "Wrapped SOL",
+   "symbol": "SOL"
+  },
+  "priceNative": "0.000005655",
+  "priceUsd": "0.0003477",
+  "txns": {
+   "m5": {
+    "buys": 194,
+    "sells": 63
+   },
+   "h1": {
+    "buys": 2640,
+    "sells": 687
+   },
+   "h6": {
+    "buys": 7501,
+    "sells": 1815
+   },
+   "h24": {
+    "buys": 7501,
+    "sells": 1815
+   }
+  },
+  "volume": {
+   "h24": 502411.59,
+   "h6": 502411.59,
+   "h1": 83752.63,
+   "m5": 4317.12
+  },
+  "priceChange": {
+   "m5": -4.73,
+   "h1": 31.09,
+   "h6": 541,
+   "h24": 541
+  },
+  "liquidity": {
+   "base": 58028511,
+   "quote": 308.6809,
+   "usd": 39165.69
+  },
+  "fdv": 347698,
+  "marketCap": 347698,
+  "pairCreatedAt": 1796602469000,
+  "boosts": {
+   "active": 10
+  }
+ }
+]

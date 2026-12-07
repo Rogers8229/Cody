@@ -163,6 +163,127 @@ class LiveConfig:
 
 
 @dataclass
+class NightConfig:
+    """The overnight paper bot from the Block0 article. See README "Night desk"."""
+
+    # --- the night ---
+    start_balance_usd: float = 50.0
+    until: str = "07:00"            # local wake-up time; everything is sold by then
+    stop_entries_min_before: float = 30.0
+    poll_s: float = 20.0            # how often open positions are re-priced
+    scan_s: float = 60.0            # how often new coins are looked for
+    deep_checks_per_scan: int = 4   # Bear checks cost API calls: cap them
+    watch_hours: float = 6.0        # forget a coin that did nothing for this long
+
+    # --- rule 1, scanner: follow tracked wallets (empty list = momentum scan) ---
+    tracked_wallets: list = field(default_factory=list)
+    require_tracked_wallet: bool = False
+
+    # --- rule 2, volume, and the Bull's other conditions ---
+    min_volume_spike: float = 2.0   # last 1-minute volume vs the average minute
+    volume_lookback_min: int = 30
+    min_buy_share: float = 0.55     # share of 5-minute trades that are buys
+    min_change_m5: float = 0.0      # price must be rising over 5 minutes
+    min_age_min: float = 10.0       # never trade the first blocks
+    max_age_h: float = 48.0
+    min_market_cap_usd: float = 20_000.0
+    max_market_cap_usd: float = 5_000_000.0
+    min_volume_h1_usd: float = 10_000.0
+
+    # --- rule 3 and the Bear's nine layers ---
+    min_liquidity_usd: float = 8_000.0
+    max_top10_pct: float = 0.35     # top 10 wallets, pools excluded
+    max_single_holder_pct: float = 0.10
+    min_holders: int = 100
+    max_creator_pct: float = 0.05
+    max_insiders: int = 0
+    min_sells_h1: int = 10          # people must be able to sell
+    max_linked_launches_24h: int = 2  # a third linked launch in a day = decoys
+    block0_slots: int = 3           # the creation block and the next 3
+    block0_max_linked_pct: float = 0.10  # the article's [X]: set it yourself
+    block0_max_early_held_pct: float = 0.20
+    block0_max_wallets_per_tx: int = 1
+    block0_cluster_min: int = 3     # one funder behind 3+ early buyers
+    block0_fresh_max_txs: int = 40
+    block0_max_wallets_checked: int = 25
+    block0_max_pages: int = 25      # x1000 signatures searched for block 0
+    block0_max_early_txs: int = 200
+    unverified_fails: bool = True   # "if it can't be checked, FAIL"
+
+    # --- rule 4, the Judge's sizing ---
+    size_min_pct: float = 0.40
+    size_max_pct: float = 0.60
+    max_open_positions: int = 2
+    min_order_usd: float = 5.0
+    fill_on_next_poll: bool = True  # a real order lands seconds later, not now
+    max_fill_chase_pct: float = 0.15  # cancel if price ran this far first
+    paranoid_from: str = "2026-12-04"  # Block0 fee start date
+    paranoid_days: float = 14.0
+    paranoid_cap_mult: float = 0.5
+
+    # --- rules 6 and 7, exits ---
+    stop_loss_pct: float = 0.12
+    take_profit_mult: float = 2.0
+    take_profit_sell_frac: float = 0.5
+    trail_pct: float = 0.25
+    max_hold_min: float = 240.0
+    rug_liquidity_drop_pct: float = 0.5
+
+    # --- night-level breakers ---
+    max_trades: int = 12
+    max_night_drawdown_pct: float = 0.40
+    loss_streak_pause: int = 3
+    loss_streak_pause_min: float = 30.0
+
+    # --- costs of a trade ---
+    fee_pct: float = 0.01           # per side; FOMO says 0.5%, pump.fun ~1%
+    network_fee_usd: float = 0.02
+    base_slippage_pct: float = 0.01
+    impact_coeff: float = 1.0       # extra slippage per 1.0 of pool taken
+    unknown_liquidity_slippage_pct: float = 0.03
+
+    # --- plumbing ---
+    rpc_url: str = "https://api.mainnet-beta.solana.com"
+    output_dir: str = "outputs/night"
+
+    def validate(self) -> None:
+        for name in ("min_buy_share", "max_top10_pct", "max_single_holder_pct",
+                     "max_creator_pct", "block0_max_linked_pct",
+                     "block0_max_early_held_pct", "size_min_pct",
+                     "size_max_pct", "paranoid_cap_mult", "stop_loss_pct",
+                     "take_profit_sell_frac", "trail_pct",
+                     "rug_liquidity_drop_pct", "max_night_drawdown_pct",
+                     "max_fill_chase_pct"):
+            v = getattr(self, name)
+            _require(0 < v <= 1.0, f"night.{name} must be in (0, 1], got {v}")
+        _require(self.start_balance_usd > 0, "night.start_balance_usd must be > 0")
+        _require(self.size_min_pct <= self.size_max_pct,
+                 "night.size_min_pct cannot exceed size_max_pct")
+        _require(self.take_profit_mult > 1.0, "night.take_profit_mult must be > 1")
+        _require(self.min_volume_spike >= 1.0, "night.min_volume_spike >= 1")
+        _require(self.block0_slots >= 0, "night.block0_slots >= 0")
+        _require(self.block0_max_wallets_per_tx >= 1,
+                 "night.block0_max_wallets_per_tx >= 1")
+        _require(self.max_open_positions >= 1, "night.max_open_positions >= 1")
+        _require(self.poll_s > 0 and self.scan_s > 0, "night poll/scan must be > 0")
+        _require(0 <= self.fee_pct < 0.2, "night.fee_pct must be in [0, 0.2)")
+        _require(isinstance(self.tracked_wallets, list),
+                 "night.tracked_wallets must be a list")
+        _require(not (self.require_tracked_wallet and not self.tracked_wallets),
+                 "night.require_tracked_wallet needs night.tracked_wallets")
+        try:
+            hh, mm = (int(x) for x in str(self.until).split(":"))
+            _require(0 <= hh < 24 and 0 <= mm < 60, "bad time")
+        except (ValueError, ConfigError):
+            raise ConfigError(f"night.until must look like 07:00, got {self.until!r}")
+        try:
+            from datetime import date
+            date.fromisoformat(str(self.paranoid_from))
+        except ValueError:
+            raise ConfigError("night.paranoid_from must be a date like 2026-12-04")
+
+
+@dataclass
 class Config:
     risk: RiskConfig = field(default_factory=RiskConfig)
     gambler: GamblerConfig = field(default_factory=GamblerConfig)
@@ -171,9 +292,11 @@ class Config:
     execution: ExecutionConfig = field(default_factory=ExecutionConfig)
     backtest: BacktestConfig = field(default_factory=BacktestConfig)
     live: LiveConfig = field(default_factory=LiveConfig)
+    night: NightConfig = field(default_factory=NightConfig)
 
     def validate(self) -> None:
         self.risk.validate()
+        self.night.validate()
         total = 0.0
         for s in (self.gambler, self.house, self.spy):
             if s.enabled:
