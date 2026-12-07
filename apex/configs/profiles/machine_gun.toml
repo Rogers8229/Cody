@@ -1,0 +1,77 @@
+# MACHINE_GUN: high frequency, 0.5-2% positions, constant rotation.
+name = "machine_gun"
+description = "High-frequency rotation through small positions"
+
+[sizing]
+kelly_fraction = 0.75
+edge_shrinkage = 0.5
+max_position_pct = 2.0
+min_position_pct = 0.5
+max_concurrent_positions = 25
+max_portfolio_heat_pct = 60.0
+max_correlated_positions = 6
+min_order_sol = 0.005
+
+[[rug_tiers]]
+min_score = 80
+size_multiplier = 1.0
+stop_multiplier = 0.8
+max_hold_secs = 0
+
+[[rug_tiers]]
+min_score = 50
+size_multiplier = 0.5
+stop_multiplier = 1.2
+max_hold_secs = 0
+
+[[rug_tiers]]
+min_score = 20
+size_multiplier = 0.2
+stop_multiplier = 2.0
+max_hold_secs = 300
+
+[[rug_tiers]]
+min_score = 0
+size_multiplier = 0.05
+stop_multiplier = 2.0
+max_hold_secs = 60
+
+[[drawdown]]
+at_pct = 10.0
+size_multiplier = 0.7
+
+[[drawdown]]
+at_pct = 20.0
+size_multiplier = 0.4
+
+[[drawdown]]
+at_pct = 30.0
+size_multiplier = 0.25
+pause_secs = 1800
+
+[execution]
+slippage_bps = 800
+priority_fee_percentile = 75
+max_priority_fee_micro_lamports = 2000000
+jito_tip_lamports = 200000
+use_bundle = false
+require_round_trip_sim = true
+order_deadline_ms = 2000
+
+[exits]
+trailing_stop_pct = 15.0
+hard_stop_pct = 15.0
+max_hold_secs = 900
+lp_pull_exit_pct = 15.0
+
+[[exits.take_profit]]
+at_multiple = 1.5
+sell_fraction = 0.5
+
+[[exits.take_profit]]
+at_multiple = 2.5
+sell_fraction = 0.3
+
+[throughput]
+max_trades_per_day = 600
+target_trades_per_day = 300

@@ -1,0 +1,12 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # the hot path inside compose (profile "app") ...
+  - job_name: apex-hotpath
+    static_configs:
+      - targets: ["hotpath:9464", "host.docker.internal:9464"]   # ... or running on the host
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

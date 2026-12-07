@@ -1,0 +1,77 @@
+# APOCALYPSE: maximum concurrency, micro-stops, lottery-scalp tier on, throughput uncapped.
+name = "apocalypse"
+description = "Maximum concurrency and throughput with micro-stops"
+
+[sizing]
+kelly_fraction = 1.0            # full Kelly is the ceiling: above it, growth turns negative
+edge_shrinkage = 0.6
+max_position_pct = 1.5
+min_position_pct = 0.25
+max_concurrent_positions = 100
+max_portfolio_heat_pct = 80.0
+max_correlated_positions = 15
+min_order_sol = 0.002
+
+[[rug_tiers]]
+min_score = 80
+size_multiplier = 1.0
+stop_multiplier = 0.8
+max_hold_secs = 0
+
+[[rug_tiers]]
+min_score = 50
+size_multiplier = 0.5
+stop_multiplier = 1.2
+max_hold_secs = 0
+
+[[rug_tiers]]
+min_score = 20
+size_multiplier = 0.2
+stop_multiplier = 2.0
+max_hold_secs = 180
+
+[[rug_tiers]]
+min_score = 0
+size_multiplier = 0.05
+stop_multiplier = 2.0
+max_hold_secs = 60
+
+[[drawdown]]
+at_pct = 10.0
+size_multiplier = 0.7
+
+[[drawdown]]
+at_pct = 20.0
+size_multiplier = 0.4
+
+[[drawdown]]
+at_pct = 30.0
+size_multiplier = 0.25
+pause_secs = 1800
+
+[execution]
+slippage_bps = 2500
+priority_fee_percentile = 95
+max_priority_fee_micro_lamports = 10000000
+jito_tip_lamports = 500000
+use_bundle = false
+require_round_trip_sim = true
+order_deadline_ms = 1500
+
+[exits]
+trailing_stop_pct = 8.0
+hard_stop_pct = 8.0
+max_hold_secs = 300
+lp_pull_exit_pct = 10.0
+
+[[exits.take_profit]]
+at_multiple = 1.5
+sell_fraction = 0.5
+
+[[exits.take_profit]]
+at_multiple = 3.0
+sell_fraction = 0.25
+
+[throughput]
+max_trades_per_day = 0          # uncapped
+target_trades_per_day = 1000
