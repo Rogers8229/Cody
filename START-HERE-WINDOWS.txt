@@ -3,8 +3,11 @@ Pretend money, real Kraken prices. No API keys, no real orders.
 
 1. Install Docker Desktop (free): https://www.docker.com/products/docker-desktop/
    Open it and wait until it says "Engine running".
-2. Unzip this folder somewhere, e.g. Documents\Cody.
-3. Open the "paper" folder and double-click start.bat.
+2. Unzip this folder somewhere, e.g. Documents\Cody
+   (right-click the zip, then "Extract All"; do not run it from inside the zip).
+3. In the Cody folder, double-click START (Windows may show it without ".bat").
+   If Windows asks whether to run it, choose Run (or "More info", then
+   "Run anyway"): it is a plain script you can read in Notepad.
    The first run TESTS BEFORE IT TRADES:
      - it downloads the bot (about 1 GB, a few minutes),
      - then 30 days of Kraken prices (10-20 minutes),
@@ -16,10 +19,11 @@ Pretend money, real Kraken prices. No API keys, no real orders.
    Gambler            http://127.0.0.1:8080
    Gambler + TA-Lib   http://127.0.0.1:8081
 
+In the paper folder:
 Scoreboard:  report.bat    (paper results so far vs what the test said)
 Re-test:     backtest.bat  (newest prices; running bots are not touched)
 Live log:    logs.bat
-Stop:        stop.bat      (history is kept; start.bat resumes)
+Stop:        stop.bat      (history is kept; START resumes)
 
 WHAT THE TEST SAID when this package was made
 (Kraken, Nov 11 - Dec 10 2026, six coins, $1,000 paper wallet, $20 a trade,

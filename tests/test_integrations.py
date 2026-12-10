@@ -278,6 +278,19 @@ def test_paper_bots_run_both_strategies_on_exchange_settings():
         assert "--remove-orphans" in text
 
 
+def test_windows_launchers_run_the_start_script():
+    """START.bat sits at the top of the Cody folder, so it is the first
+    thing a Windows user sees; it and paper/start.bat run the same script.
+    cmd.exe needs CRLF line endings in batch files."""
+    for bat, target in ((ROOT / "START.bat", "%~dp0paper\\start.ps1"),
+                        (ROOT / "paper" / "start.bat", "%~dp0start.ps1")):
+        raw = bat.read_bytes()
+        assert b"\r\n" in raw and b"\n" not in raw.replace(b"\r\n", b""), bat
+        text = raw.decode("ascii")
+        assert f'-File "{target}"' in text, bat
+        assert "-ExecutionPolicy Bypass" in text and "pause" in text
+
+
 def test_freqtrade_paper_config_is_paper_only():
     import json
 

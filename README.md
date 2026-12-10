@@ -314,8 +314,8 @@ come from the volatility argument, not from tuning for profit.
 
 **Run it (needs Docker):**
 
-- Windows: unzip `Cody-paper-PC.zip`, open `paper`, double-click `start.bat`
-  (instructions in `START-HERE-WINDOWS.txt`).
+- Windows: unzip `Cody-paper-PC.zip` and double-click `START.bat` in the
+  `Cody` folder (instructions in `START-HERE-WINDOWS.txt`).
 - Mac / Linux: `./paper/start.sh`
 
 The first run **tests before it trades**. It downloads 30 days of Kraken

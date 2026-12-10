@@ -90,5 +90,6 @@ Write-Host "Each bot loads a day of candles first, then checks every 5 minutes. 
 Write-Host "running while Docker Desktop is open, so set Docker Desktop to start when you"
 Write-Host "sign in and keep the PC awake."
 Write-Host ""
-Write-Host "  Scoreboard: report.bat   Re-test: backtest.bat   Live log: logs.bat   Stop: stop.bat"
+Write-Host "In the paper folder:  report.bat (scoreboard)   backtest.bat (re-test)"
+Write-Host "                      logs.bat (live log)       stop.bat (stop the bots)"
 Start-Process "http://127.0.0.1:8080"
