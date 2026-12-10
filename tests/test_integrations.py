@@ -370,6 +370,12 @@ def test_freqtrade_paper_config_is_paper_only():
     assert cfg["exchange"]["key"] == "" and cfg["exchange"]["secret"] == ""
     assert cfg["exchange"]["name"] == "kraken"
     assert cfg["fee"] >= 0.004  # Kraken's real taker fee, not ccxt's old one
+    # Market orders, as the backtest assumes. Limit orders at the bid were
+    # cancelled after 2 minutes on nearly every momentum entry.
+    for kind in ("entry", "exit", "stoploss", "force_entry", "force_exit"):
+        assert cfg["order_types"][kind] == "market", kind
+    assert cfg["entry_pricing"]["price_side"] == "other"
+    assert cfg["exit_pricing"]["price_side"] == "other"
 
 
 def test_paper_webui_config_holds_no_secrets():
