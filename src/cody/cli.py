@@ -6,6 +6,9 @@
     python -m cody live --confirm      # guarded, refuses without a signer
     python -m cody crosscheck          # Gambler through backtesting.py  [lab]
     python -m cody sweep               # vectorbt sweep + out-of-sample  [lab]
+    python -m cody night run           # eight-agent night desk (simulated)
+    python -m cody night status        # is the desk halted?
+    python -m cody night restart --operator NAME
 """
 from __future__ import annotations
 
@@ -191,6 +194,84 @@ def cmd_sweep(args) -> int:
     return 0
 
 
+def _night_cfg(args):
+    from .nightdesk.config import NightConfig
+    cfg = NightConfig.load(args.night_config)
+    if getattr(args, "seed", None) is not None:
+        cfg.session.seed = args.seed
+    if getattr(args, "equity", None):
+        cfg.session.start_equity_usd = args.equity
+    if getattr(args, "signal", None) is not None:
+        cfg.session.signal_strength = args.signal
+    cfg.validate()
+    return cfg
+
+
+def cmd_night_run(args) -> int:
+    from .nightdesk.desk import run_nights
+
+    cfg = _night_cfg(args)
+    ws = args.workspace or cfg.session.workspace
+    results = run_nights(cfg, ws, nights=args.nights, operator=args.operator)
+    print("\nNight Desk — SCOUT > GUARD > WHALE+PULSE > SNIPER > BANKER > BOSS")
+    print("=" * 74)
+    print(f"  {'night':>5} {'status':8} {'P/L':>10} {'book':>11} {'vault':>8} "
+          f"{'arc':>4} {'kill':>4} {'trades':>6} {'trips':>5}")
+    for r in results:
+        print(f"  {r.night:5d} {r.status:8} {r.pnl:10,.2f} {r.end_equity:11,.2f} "
+              f"{r.vault:8,.0f} {r.funnel['green_arc']:4d} "
+              f"{sum(r.kills.values()):4d} {len(r.trades):6d} {r.trip_pauses:5d}")
+    last = results[-1]
+    start = cfg.session.start_equity_usd
+    total = last.end_equity + last.vault
+    print("=" * 74)
+    print(f"  book ${last.end_equity:,.2f} + vault ${last.vault:,.2f} = "
+          f"${total:,.2f}  ({(total / start - 1) * 100:+.2f}% on ${start:,.0f})")
+    print(f"  workspace : {ws}")
+    print(f"  playbook  : {last.report_path}")
+    if last.status != "ok":
+        print(f"\n  WAKE THE OPERATOR: {last.why}")
+        return {"refused": 2, "halted": 3, "broken_tool": 4}.get(last.status, 1)
+    return 0
+
+
+def cmd_night_status(args) -> int:
+    from .nightdesk.config import NightConfig
+    from .nightdesk.workspace import Workspace
+
+    cfg = NightConfig.load(args.night_config)
+    ws = Workspace.open(args.workspace or cfg.session.workspace,
+                        cfg.session.session_start_utc)
+    halt = ws.halted()
+    if halt:
+        print(f"HALTED since {halt['time']}: {halt['why']}")
+        print("only the operator can restart: cody night restart --operator NAME")
+        return 3
+    print("ready: not halted")
+    return 0
+
+
+def cmd_night_restart(args) -> int:
+    from datetime import datetime, timezone
+
+    from .nightdesk.config import NightConfig
+    from .nightdesk.workspace import Workspace
+
+    cfg = NightConfig.load(args.night_config)
+    ws = Workspace.open(args.workspace or cfg.session.workspace,
+                        cfg.session.session_start_utc)
+    halt = ws.halted()
+    if not halt:
+        print("not halted; nothing to restart")
+        return 0
+    now = (datetime.now(timezone.utc) - ws.epoch).total_seconds()
+    ws.record("PLAYBOOK", now, "restart", f"OPERATOR:{args.operator}", {
+        "why": args.reason or f"operator {args.operator} restarted the desk",
+        "halt_was": halt["why"]})
+    print(f"restarted by {args.operator}. Halt was: {halt['why']}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="cody", description="Memecoin trading desk")
     p.add_argument("--config", default="config/default.yaml")
@@ -225,6 +306,28 @@ def build_parser() -> argparse.ArgumentParser:
                    help="fill one bar after the signal (adds latency)")
     s.add_argument("--out", default="outputs")
     s.set_defaults(func=cmd_sweep)
+
+    n = sub.add_parser("night", help="eight-agent night desk")
+    nsub = n.add_subparsers(dest="night_cmd", required=True)
+    for name, fn, hlp in (
+            ("run", cmd_night_run, "run simulated night sessions"),
+            ("status", cmd_night_status, "is the desk halted?"),
+            ("restart", cmd_night_restart, "operator restart after a halt")):
+        x = nsub.add_parser(name, help=hlp)
+        x.add_argument("--night-config", default="config/nightdesk.yaml")
+        x.add_argument("--workspace", help="the NIGHT_DESK folder")
+        x.set_defaults(func=fn)
+        if name == "run":
+            x.add_argument("--nights", type=int, default=1)
+            x.add_argument("--seed", type=int)
+            x.add_argument("--equity", type=float)
+            x.add_argument("--signal", type=float,
+                           help="simulator signal strength (0 = no edge)")
+            x.add_argument("--operator",
+                           help="operator name: restarts after a halt")
+        if name == "restart":
+            x.add_argument("--operator", required=True)
+            x.add_argument("--reason")
 
     l = sub.add_parser("live", help="guarded live mode")
     l.add_argument("--confirm", action="store_true")

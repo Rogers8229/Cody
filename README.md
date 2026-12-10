@@ -1,7 +1,9 @@
 # Cody — a memecoin trading desk that knows how it dies
 
 Cody is a working, test-covered implementation of the three-bot desk described in
-the "Grok Bot" thread: **the Gambler**, **the House**, and **the Spy**. It is not a
+the "Grok Bot" thread: **the Gambler**, **the House**, and **the Spy**. It also
+ships **the Night Desk**: the eight-agent "night desk" prompt (SCOUT, GUARD,
+WHALE, PULSE, SNIPER, BANKER, TRIP, BOSS) built as enforced code. It is not a
 promise of profit. It is a piece of risk engineering: every strategy is built
 around an explicit failure-mode analysis, and the code refuses to trade when the
 economics or the safety gates do not clear.
@@ -40,7 +42,9 @@ src/cody/
   cli.py                 backtest / fmea / doctor / crosscheck / sweep / live
 freqtrade_user_data/     the Gambler as a freqtrade strategy + paper config
 config/sweep.yaml        the settings `cody sweep` tests
-tests/                   49 tests, each mapped to a failure mode or invariant
+src/cody/nightdesk/      the eight-agent Night Desk (see below)
+config/nightdesk.yaml    every number from the night-desk prompt
+tests/                   119 tests, each mapped to a failure mode or invariant
 ```
 
 Dependencies are deliberately thin: Python 3.11 standard library plus `PyYAML`
@@ -311,6 +315,151 @@ with `CODY_CONFIG=config/gambler-sweep-winner.yaml` and its own
 either changes. Leave it in paper mode for weeks and compare its trades with
 what the backtest promised. Expect the latency gap from the table above to
 show up.
+
+---
+
+## The Night Desk — eight agents, one controlled session
+
+`cody night` builds the "eight-agent night desk" prompt as code. The BOSS
+runs a trading session while the operator sleeps. The desk watches,
+filters, sizes and exits on its own. It wakes the operator only when
+something breaks.
+
+The prompt's rules are written as code, not as instructions an LLM is asked
+to follow. Every number in the prompt is in `config/nightdesk.yaml`, and
+every rule has a test in `tests/test_nightdesk.py` that fails the build if
+the rule stops holding.
+
+```
+src/cody/nightdesk/
+  agents.py      the eight agents + the authority table that limits each one
+  desk.py        the BOSS's loop: workflow, TRIP, exits, vault, kill switch
+  world.py       simulated night: deployers, wallets, posts, two RPCs
+  workspace.py   NIGHT_DESK: timestamped, append-only, refuses secrets
+  report.py      the PLAYBOOK morning report
+  config.py      typed, validated config
+```
+
+### The agents
+
+| agent | does | may not |
+|---|---|---|
+| **SCOUT** | pings every new pair in its first 15 min; scores gap, liquidity, speed, whales, pulse; turns them into one distance; passes only pairs inside the green arc | trace, size, buy |
+| **GUARD** | assumes a rug; traces the deployer 3 hops back (one ancestor in the graveyard = KILL); combines flags into P(rug), above 0.35 = KILL with one line why; buries killed deployers | size, buy |
+| **WHALE** | tracks the 140 wallets with the best 30-day hit rate; raises or lowers confidence | approve (its output has no approve field) |
+| **PULSE** | counts people, not posts; more than 4 posts per account = campaign = pulse zero | anything else |
+| **SNIPER** | sizes by edge, `f* = (p·b − q) / b`, quarter Kelly, cap 6% of equity, max 4 open; negative edge = nothing | choose the token: `size()` takes a ticket and has no parameter that names a token |
+| **BANKER** | sells 40% at 1.6x, 30% at 2.4x, 20% at 4x, trails the rest; hard stop −22%; moves every +$1,000 to the vault | buy |
+| **TRIP** | races two RPCs; latency over 900 ms or data older than 2 s pauses entries | pause exits |
+| **BOSS** | approves only complete tickets, re-checks the SNIPER's numbers, buys, runs the kill switch, writes the PLAYBOOK | sell (it closes everything through the BANKER) |
+
+`Authority` enforces these limits: every action is checked against a fixed
+capability table, and an agent that steps outside its role raises
+`AuthorityError`.
+
+### The workflow, enforced
+
+Every token goes **SCOUT → GUARD → WHALE + PULSE → SNIPER → BANKER → BOSS**.
+The BOSS approves a ticket only if it has evidence from all six stages, and
+each stage must have been written by the agent that owns it. If any stage is
+missing, the result is **NO TRADE**. Approved tickets fill on the *next*
+minute's price, so the desk pays latency on every entry.
+
+- **Kill switch.** If book + vault falls 12% below tonight's high, the BANKER
+  closes everything and the BOSS writes a HALT. The desk then refuses to run
+  until the operator restarts it (`cody night restart --operator NAME`).
+- **Broken tools.** A data source that fails 3 times stops the run and writes
+  an ALERT to the PLAYBOOK. It is never retried forever.
+
+### NIGHT_DESK
+
+```
+NIGHT_DESK/LOTS  TRACES  GRAVEYARD  TICKETS  VAULT_LOG  PLAYBOOK
+```
+
+- Every file name starts with the decision's UTC time.
+- Files are opened in exclusive-create mode, so an earlier decision cannot be
+  overwritten.
+- Every payload is scanned before it is written. Anything that looks like a
+  private key, keypair file, seed phrase or one-time code refuses the write.
+- A record's reviewer can never be its author.
+- The graveyard and the SNIPER's track record persist in the folder across
+  runs.
+
+### Running it
+
+```bash
+PYTHONPATH=src python -m cody night run --nights 14            # simulated
+PYTHONPATH=src python -m cody night run --nights 14 --signal 0 # no edge
+PYTHONPATH=src python -m cody night status
+PYTHONPATH=src python -m cody night restart --operator NAME
+```
+
+Exit codes: 0 clean, 2 refused (halted), 3 kill switch, 4 broken tool. A
+cron job or supervisor can page the operator on anything but 0.
+
+### What the simulation says
+
+The world in `world.py` carries the data the prompt needs and Cody's base
+market lacks: who funded each deployer, a roster of 420 wallets with skill,
+posts with the accounts behind them, and two RPCs with outages, stale data
+and congestion. Pumps are heavy-tailed (most fizzle, few run), and candles
+swing ±6% a minute.
+
+One setting decides everything: `session.signal_strength`. It is how much
+skilled wallets and real posters crowd into the pumps that actually run.
+That is the prompt's hidden assumption. If smart money and real crowds do
+not lead price, SCOUT, WHALE and PULSE are reading noise.
+
+**Results: 8 seeds × 14 nights, $10,000, default config**
+
+| `signal_strength` | mean | median | worst | best | seeds up | kill-switch halts |
+|---|---:|---:|---:|---:|---:|---:|
+| 0.6 (default) | +11.8% | +8.2% | −2.5% | +40.7% | 6 / 8 | 1 |
+| 0 (no edge) | −6.9% | −5.0% | −20.6% | +3.3% | 2 / 8 | 5 |
+
+A halted run stops at the halt (no operator was set), so its number is
+book + vault at that point. Reproduce with
+`cody night run --nights 14 --seed N --signal S`.
+
+How to read it:
+
+- **With some signal, the desk makes money, but unevenly.** One seed in
+  eight did a third of the work, and one in eight lost.
+- **With no signal, it loses steadily, and five of eight runs hit the kill
+  switch.** The SNIPER's track-record correction is deliberately slow (the
+  priors count as 30 trades), and it did not stop the bleeding within 14
+  nights. What limited the damage was the kill switch and the operator
+  restart rule, not cleverness. No rule turns noise into an edge.
+
+Three things the build showed that the prompt does not say:
+
+1. **Counts measure age, not quality.** Raw "whales in" and "posts" grow as a
+   pair gets older, so they rewarded buying late (5% win rate vs. 40% for
+   entries in the first 3 minutes). WHALE, PULSE and those two SCOUT
+   dimensions now use per-minute rates.
+2. **The −22% stop never moves.** After the 1.6x rung sells 40%, the other
+   60% still rides down to −22%. Many "first rung hit" trades still close
+   red. The average loss is about −28%, not −22%: a 1-minute tick, slippage
+   and fees all gap through the stop.
+3. **Kelly needs p and b you can trust.** Out of the box the SNIPER's p was
+   10–15 points too high. It now corrects p and b from its own closed trades
+   (`TrackRecord`), shrunk toward the priors until it has a sample.
+
+**These are simulated returns on a synthetic market.** The world is built so
+the rules can be tested, not to predict anything. Real launches add MEV,
+sniping bots that beat a 1-minute loop by seconds, and RPC failures the
+model only approximates. Above all, nobody knows the real signal strength.
+
+### Going live
+
+Not wired, on purpose. A live desk needs feed adapters behind the same tool
+methods `NightWorld` exposes: pair discovery, deployer funding traces, a
+honeypot sell simulator, wallet PnL, social counts, two RPCs. It also needs
+an `Executor` with a signer for the BOSS's buys and the BANKER's sells. The
+key stays in the signer's environment. The workspace will refuse to store
+it. Paper-trade it for weeks first, and compare the PLAYBOOK calibration
+line against reality.
 
 ---
 

@@ -1,0 +1,80 @@
+# Night Desk — eight agents run a controlled session while the operator sleeps.
+# Every number here is from the desk prompt unless marked (added).
+# Validated on load: unknown keys and insane limits fail before any trade.
+
+scout:
+  window_s: 900            # ping every new pair in its first 15 minutes
+  green_arc: 0.45          # pass only tokens whose distance is inside the arc
+  w_gap: 1.0
+  w_liquidity: 1.0
+  w_speed: 1.0
+  w_whales: 1.0
+  w_pulse: 1.0
+
+guard:
+  trace_hops: 3            # trace the deployer 3 hops back
+  kill_p_rug: 0.35         # P(rug) above 0.35 = KILL
+  prior_p_rug: 0.5         # assume every token is a rug until proven otherwise
+  max_top10_holder_pct: 0.25
+  fresh_deployer_age_s: 86400
+
+whale:
+  tracked_wallets: 140     # the 140 wallets with the best 30-day hit rate
+  lookback_s: 2592000      # 30 days
+  min_resolved_trades: 5
+  per_wallet_logit: 0.45
+  expected_wallets: 1.0    # tracked buyers per 5 minutes that counts as neutral
+  max_raise: 1.2
+  max_lower: 0.8
+
+pulse:
+  max_posts_per_account: 4 # ratio above 4 = campaign = pulse zero
+  full_pulse_accounts: 150
+
+sniper:
+  kelly_fraction: 0.25     # quarter Kelly
+  max_position_pct: 0.06   # cap 6% of equity
+  max_open: 4
+  base_p: 0.35             # (added) prior chance a trade closes positive
+  prior_b: 1.6             # (added) prior avg win / avg loss
+  prior_trades: 30         # (added) how fast the track record overrides priors
+  rug_logit_weight: 3.0
+  pulse_logit_weight: 0.9
+  dead_pulse_logit: -1.0
+  min_ticket_usd: 10
+
+banker:
+  ladder:                  # sell 40% at 1.6x, 30% at 2.4x, 20% at 4x
+    - [1.6, 0.40]
+    - [2.4, 0.30]
+    - [4.0, 0.20]
+  trail_pct: 0.30          # (added) how far the rest may fall from its peak
+  trail_after_rung: 3      # trail the rest once the ladder is done
+  hard_stop_pct: 0.22      # hard stop -22%
+  vault_step_usd: 1000     # every +$1,000 goes to the vault
+
+trip:
+  max_latency_ms: 900
+  max_data_age_s: 2
+
+boss:
+  kill_switch_pct: 0.12    # equity down 12% from tonight's high: close everything
+  tool_max_attempts: 3     # a broken tool stops the run instead of retrying forever
+  close_at_session_end: true
+
+session:
+  start_equity_usd: 10000
+  hours: 8
+  step_s: 60
+  seed: 7
+  tokens_per_day: 150
+  history_days: 30
+  signal_strength: 0.6     # (added) simulator only: 0 = evidence carries no edge
+  session_start_utc: "2026-01-05T22:00:00Z"
+  workspace: outputs/NIGHT_DESK
+
+execution:
+  taker_fee_bps: 50
+  base_slippage_bps: 40
+  impact_coeff: 2.0
+  latency_s: 1.0
