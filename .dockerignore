@@ -1,0 +1,5 @@
+# Build context for paper/Dockerfile: it only needs src/ and config/.
+*
+!src/
+!config/
+**/__pycache__

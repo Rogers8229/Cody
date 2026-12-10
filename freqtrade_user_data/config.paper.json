@@ -1,9 +1,10 @@
 {
-    "$comment": "Paper trading only. dry_run stays true until there is a track record. No API keys are needed or wanted here.",
+    "$comment": "Paper trading only: dry_run stays true and there are no API keys. fee is Kraken Pro's entry-tier taker fee (0.40%); ccxt still reports an older, lower fee, and paper results should not look better than real ones. Orders are market orders, as the backtest assumes: every signal fills straight away at the taker fee. (Limit orders at the bid were cancelled after 2 minutes on nearly every momentum entry.)",
     "strategy": "CodyGambler",
     "dry_run": true,
     "dry_run_wallet": 1000,
-    "stake_currency": "USDT",
+    "fee": 0.004,
+    "stake_currency": "USD",
     "stake_amount": "unlimited",
     "tradable_balance_ratio": 0.99,
     "max_open_trades": 8,
@@ -11,22 +12,22 @@
     "trading_mode": "spot",
     "cancel_open_orders_on_exit": true,
     "unfilledtimeout": {"entry": 2, "exit": 2, "unit": "minutes"},
-    "entry_pricing": {"price_side": "same", "use_order_book": true, "order_book_top": 1, "price_last_balance": 0.0},
-    "exit_pricing": {"price_side": "same", "use_order_book": true, "order_book_top": 1},
+    "order_types": {"entry": "market", "exit": "market", "emergency_exit": "market", "force_entry": "market", "force_exit": "market", "stoploss": "market", "stoploss_on_exchange": false},
+    "entry_pricing": {"price_side": "other", "use_order_book": true, "order_book_top": 1, "price_last_balance": 0.0},
+    "exit_pricing": {"price_side": "other", "use_order_book": true, "order_book_top": 1},
     "exchange": {
-        "name": "binance",
+        "name": "kraken",
         "key": "",
         "secret": "",
         "pair_whitelist": [
-            "DOGE/USDT", "SHIB/USDT", "PEPE/USDT", "WIF/USDT",
-            "BONK/USDT", "FLOKI/USDT"
+            "DOGE/USD", "SHIB/USD", "PEPE/USD", "WIF/USD",
+            "BONK/USD", "FLOKI/USD"
         ],
         "pair_blacklist": []
     },
     "pairlists": [{"method": "StaticPairList"}],
     "telegram": {"enabled": false, "token": "", "chat_id": ""},
-    "api_server": {"enabled": false},
-    "bot_name": "cody-gambler-paper",
+    "bot_name": "cody-paper",
     "initial_state": "running",
     "internals": {"process_throttle_secs": 5}
 }

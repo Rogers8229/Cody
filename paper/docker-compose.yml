@@ -1,0 +1,49 @@
+# Two paper-trading bots side by side, both in dry-run (pretend money, real
+# Kraken prices, no API keys), both on the settings in config/exchange.yaml:
+#   gambler    : Cody's Gambler entry rule              -> http://127.0.0.1:8080
+#   gambler-ta : the same rule + TA-Lib confirmation    -> http://127.0.0.1:8081
+# The gap between them is what the TA-Lib filter adds, or costs.
+# Start with paper/start.bat (Windows) or ./paper/start.sh. Dashboards listen
+# on this computer only.
+x-bot: &bot
+  build:
+    context: ..
+    dockerfile: paper/Dockerfile
+  image: cody-freqtrade:latest
+  restart: unless-stopped
+  env_file: .env
+  volumes:
+    - ../freqtrade_user_data:/freqtrade/user_data
+
+services:
+  gambler:
+    <<: *bot
+    container_name: cody-paper-gambler
+    environment:
+      CODY_CONFIG: /cody/config/exchange.yaml
+      FREQTRADE__BOT_NAME: cody-paper-gambler
+    ports:
+      - "127.0.0.1:8080:8080"
+    command: >
+      trade
+      --strategy CodyGambler
+      --config /freqtrade/user_data/config.paper.json
+      --config /freqtrade/user_data/config.webui.json
+      --db-url sqlite:////freqtrade/user_data/paper-gambler.sqlite
+      --logfile /freqtrade/user_data/logs/paper-gambler.log
+
+  gambler-ta:
+    <<: *bot
+    container_name: cody-paper-gambler-ta
+    environment:
+      CODY_CONFIG: /cody/config/exchange.yaml
+      FREQTRADE__BOT_NAME: cody-paper-gambler-ta
+    ports:
+      - "127.0.0.1:8081:8080"
+    command: >
+      trade
+      --strategy CodyGamblerTA
+      --config /freqtrade/user_data/config.paper.json
+      --config /freqtrade/user_data/config.webui.json
+      --db-url sqlite:////freqtrade/user_data/paper-gambler-ta.sqlite
+      --logfile /freqtrade/user_data/logs/paper-gambler-ta.log

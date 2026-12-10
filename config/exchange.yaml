@@ -1,0 +1,19 @@
+# Cody on an exchange (Kraken 5m candles) — the settings both paper bots use.
+#
+# default.yaml is built for launch-minute memecoins on-chain: it wants a +3%
+# move inside one 5-minute candle. Exchange-listed coins almost never do
+# that: on Kraken 5m candles (Dec 2026) the 99th-percentile 5-minute move of
+# SOL, PEPE, WIF and BONK was under 1%, so the default rule fired zero times
+# and the paper bots could sit for weeks without a trade.
+#
+# This file scales the entry move and the exits to exchange volatility.
+# These values were picked from that volatility argument, not tuned for
+# profit, and they are not proven to make money. paper/backtest tests them
+# on recent Kraken prices; paper trading tests them again, live.
+# Only the keys below differ from Cody's built-in defaults.
+gambler:
+  min_change_5m: 0.004     # +0.4% in one 5m candle (default 3%)
+risk:
+  stop_loss_pct: 0.02      # default 25%
+  trailing_stop_pct: 0.02  # default 20%
+  take_profit_pct: 0.04    # default 60%

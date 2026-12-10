@@ -19,6 +19,7 @@ Cody is built out of gates.
 
 ```
 config/default.yaml      one validated config, no hidden defaults
+config/exchange.yaml     the Gambler scaled to exchange candles (the paper bots)
 src/cody/
   models.py              tokens, signals, orders, fills, positions, failure modes
   config.py              typed config + strict validation (unknown keys rejected)
@@ -38,9 +39,10 @@ src/cody/
   integrations/          backtesting.py, vectorbt and freqtrade bridges
   report.py              self-contained dark HTML dashboard + JSON + CSV
   cli.py                 backtest / fmea / doctor / crosscheck / sweep / live
-freqtrade_user_data/     the Gambler as a freqtrade strategy + paper config
+freqtrade_user_data/     the Gambler (+ a TA-Lib variant) as freqtrade strategies
+paper/                   Docker: backtest first, then two paper bots + dashboards
 config/sweep.yaml        the settings `cody sweep` tests
-tests/                   49 tests, each mapped to a failure mode or invariant
+tests/                   55 tests, each mapped to a failure mode or invariant
 ```
 
 Dependencies are deliberately thin: Python 3.11 standard library plus `PyYAML`
@@ -277,8 +279,16 @@ side by side before you believe either.
 
 ### freqtrade: paper trading on a real exchange
 
-`freqtrade_user_data/strategies/CodyGambler.py` is the Gambler as a freqtrade
-strategy. Entry rule, sizing and exits are imported from Cody:
+`freqtrade_user_data/strategies/CodyGambler.py` holds two freqtrade
+strategies that differ only in their entry:
+
+| strategy | enters when |
+|----------|-------------|
+| `CodyGambler` | Cody's Gambler rule (`signals.gambler_entry`) fires |
+| `CodyGamblerTA` | the Gambler rule fires **and** TA-Lib agrees: RSI(14) ≤ 75, MACD histogram > 0, close above EMA(50) |
+
+The TA-Lib filter can only remove entries. Entry rule, sizing and exits are
+imported from Cody, not copied:
 
 | Cody | freqtrade |
 |------|-----------|
@@ -295,22 +305,84 @@ builds stand-ins with the same meaning and scale. Buy pressure is where candles
 closed inside their range. Volume surge is the last 5 minutes of volume against
 the 24-hour average. Liquidity is 24-hour volume.
 
+**Settings: `config/exchange.yaml`.** `default.yaml` is tuned for on-chain
+launches and wants a +3% move inside one 5-minute candle. Coins listed on
+Kraken almost never move that much in 5 minutes, so the default rule would
+leave a paper bot idle for weeks. `exchange.yaml` scales the move to +0.4%
+and the exits to a 2% stop, 2% trailing stop and 4% take profit. Those values
+come from the volatility argument, not from tuning for profit.
+
+**Run it (needs Docker):**
+
+- Windows: unzip `Cody-paper-PC.zip` and double-click `START.bat` in the
+  `Cody` folder (instructions in `START-HERE-WINDOWS.txt`).
+- Windows without Docker (or when Docker Desktop will not start): double-click
+  `START-WITHOUT-DOCKER.bat` instead. It installs Python if needed (through
+  winget, for this user only), puts Freqtrade in `.venv`, and runs the same
+  test and the same two bots, each in a minimized window. `paper/native.ps1`
+  does the work.
+- Mac / Linux: `./paper/start.sh`
+
+The first run **tests before it trades**. It downloads 30 days of Kraken
+trades and backtests both strategies with freqtrade, charging Kraken's 0.40%
+fee on both sides. Kraken serves no long candle history, so freqtrade
+rebuilds candles from raw trades, which takes 10–20 minutes. The script
+prints the comparison and then starts two bots in Docker. Both run in dry-run
+mode: pretend money, real Kraken prices, no API keys.
+
+| bot | strategy | dashboard |
+|-----|----------|-----------|
+| `gambler` | `CodyGambler` | http://127.0.0.1:8080 |
+| `gambler-ta` | `CodyGamblerTA` | http://127.0.0.1:8081 |
+
+The first run creates `paper/.env` with a random dashboard password (user
+`cody`) and prints it. That file is git-ignored. Each bot starts with a
+$1,000 paper wallet and trades DOGE, SHIB, PEPE, WIF, BONK and FLOKI against
+USD. The bots restart on their own after a reboot. Commands:
+
 ```bash
-pip install freqtrade
-pip install -e /path/to/Cody          # into the same environment
-freqtrade trade \
-  --userdir freqtrade_user_data \
-  --config freqtrade_user_data/config.paper.json
+python3 paper/report.py            # scoreboard: each bot's paper P/L vs the latest backtest
+./paper/start.sh --backtest-only   # re-test on the newest prices (Windows: backtest.bat)
+./paper/stop.sh                    # stop; trade history is kept
 ```
 
-To paper trade the sweep winner alongside the defaults, run a second bot
-with `CODY_CONFIG=config/gambler-sweep-winner.yaml` and its own
-`--db-url sqlite:///tradesv3.winner.sqlite`.
+**What the test said** when this was built:
 
-`config.paper.json` has `dry_run: true` and no API keys. A test fails if
-either changes. Leave it in paper mode for weeks and compare its trades with
-what the backtest promised. Expect the latency gap from the table above to
-show up.
+| strategy | trades | win rate | P/L on $1,000 | before fees | max drawdown |
+|----------|-------:|---------:|--------------:|------------:|-------------:|
+| `CodyGambler` | 632 (≈22 a day) | 15% | **−$112 (−11.2%)** | −$18 | 11.2% |
+| `CodyGamblerTA` | 262 (≈9 a day) | 16% | **−$44 (−4.4%)** | −$3 | 4.4% |
+
+Kraken, Nov 11 – Dec 10 2026, six coins, $1,000 paper wallet, $20 a trade,
+0.40% fee each way. The six coins fell 30% over that month.
+
+Both strategies lost, and fees did most of the damage. Before fees the
+average trade moved −0.15% (Gambler) and −0.07% (with TA-Lib), close to
+nothing, while the fees cost 0.80% a round trip. The momentum the Gambler
+buys did not carry on: 472 of the 632 trades ended at the one-hour time
+limit, and only 4 reached the 4% target. The TA-Lib filter skipped 59% of the
+trades and so cut the loss by 61%. Every coin lost money under both
+strategies.
+
+None of this argues for real money. The paper bots check whether live prices
+behave like the test, and `paper/report.py` prints each bot's pace next to
+the latest backtest.
+
+Optional phone alerts: fill in the Telegram lines in `paper/.env` and run
+`./paper/start.sh` again.
+
+Kraken was chosen because it serves the US and the UK, where Binance does
+not. To use another exchange, change `exchange.name` and the pair list in
+`freqtrade_user_data/config.paper.json`.
+
+Without Docker: `pip install "freqtrade[hyperopt]"`, then run with `src/` on
+`PYTHONPATH`:
+`CODY_CONFIG=config/exchange.yaml freqtrade trade --strategy CodyGamblerTA
+--userdir freqtrade_user_data --config freqtrade_user_data/config.paper.json`.
+
+`config.paper.json` has `dry_run: true`, no API keys, and `fee: 0.004`.
+ccxt still reports Kraken's older 0.26% fee, and paper results should not
+look better than real ones. A test fails if any of the three changes.
 
 ---
 

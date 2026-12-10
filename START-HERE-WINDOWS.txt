@@ -1,0 +1,58 @@
+CODY PAPER TRADING ON YOUR PC (Windows)
+Pretend money, real Kraken prices. No API keys, no real orders.
+
+1. Install Docker Desktop (free): https://www.docker.com/products/docker-desktop/
+   You do not have to open it yourself: START opens it and waits for it.
+2. Unzip this folder somewhere, e.g. Documents\Cody
+   (right-click the zip, then "Extract All"; do not run it from inside the zip).
+3. In the Cody folder, double-click START (Windows may show it without ".bat").
+   If Windows asks whether to run it, choose Run (or "More info", then
+   "Run anyway"): it is a plain script you can read in Notepad.
+   The first run TESTS BEFORE IT TRADES:
+     - it downloads the bot (about 1 GB, a few minutes),
+     - then 30 days of Kraken prices (10-20 minutes),
+     - then backtests both strategies and prints a STRATEGY SUMMARY table.
+   Then it starts both paper bots and your browser opens the dashboard.
+   The window shows the login (username: cody, plus a password made just
+   for you).
+
+   Gambler            http://127.0.0.1:8080
+   Gambler + TA-Lib   http://127.0.0.1:8081
+
+In the paper folder:
+Scoreboard:  report.bat    (paper results so far vs what the test said)
+Re-test:     backtest.bat  (newest prices; running bots are not touched)
+Live log:    logs.bat
+Stop:        stop.bat      (history is kept; START resumes)
+
+NO DOCKER? (or Docker Desktop never gets past "Starting the Docker Engine")
+Double-click START-WITHOUT-DOCKER in the Cody folder instead. It needs no
+Docker at all: it installs Python if this PC has none, puts Freqtrade in
+Cody\.venv, runs the same test and starts the same two bots and dashboards.
+The bots run in two small minimized windows on the taskbar: leave them open
+(closing one stops that bot). After the PC restarts, run it again.
+In the paper folder:
+Scoreboard:  report-without-docker
+Re-test:     backtest-without-docker
+Stop:        stop-without-docker
+
+WHAT THE TEST SAID when this package was made
+(Kraken, Nov 11 - Dec 10 2026, six coins, $1,000 paper wallet, $20 a trade,
+0.40% fee each way; the coins themselves fell 30% that month):
+
+   Gambler            632 trades   lost $112 (-11.2%)
+   Gambler + TA-Lib   262 trades   lost  $44  (-4.4%)
+
+Both lost. Before fees the trades were about break-even; Kraken's fees
+(0.80% a round trip) did most of the damage. This is pretend money: the
+bots show whether live prices agree with the test. Do not switch to real
+money unless a bot stays profitable for several weeks, after fees.
+
+Updating from the older Cody package? Just run start.bat from this folder:
+it removes the old "defaults" and "winner" bots, which used the same
+dashboard ports. The old bots could not trade on Kraken (their entry rule
+wanted a +3% jump inside 5 minutes) and their 1-hour time exit never fired.
+
+The bots run only while the PC is on and Docker Desktop is open.
+In Docker Desktop settings, turn on "Start Docker Desktop when you sign in",
+and in Windows power settings stop the PC from sleeping.

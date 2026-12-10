@@ -1,0 +1,14 @@
+{
+    "api_server": {
+        "enabled": true,
+        "listen_ip_address": "0.0.0.0",
+        "listen_port": 8080,
+        "verbosity": "error",
+        "enable_openapi": false,
+        "jwt_secret_key": "set-by-FREQTRADE__API_SERVER__JWT_SECRET_KEY",
+        "ws_token": "set-by-FREQTRADE__API_SERVER__WS_TOKEN",
+        "CORS_origins": [],
+        "username": "cody",
+        "password": "set-by-FREQTRADE__API_SERVER__PASSWORD"
+    }
+}
