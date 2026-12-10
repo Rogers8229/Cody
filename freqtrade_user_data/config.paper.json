@@ -1,9 +1,8 @@
 {
-    "$comment": "Paper trading only. dry_run stays true until there is a track record. No API keys are needed or wanted here.",
     "strategy": "CodyGambler",
     "dry_run": true,
     "dry_run_wallet": 1000,
-    "stake_currency": "USDT",
+    "stake_currency": "USD",
     "stake_amount": "unlimited",
     "tradable_balance_ratio": 0.99,
     "max_open_trades": 8,
@@ -14,18 +13,17 @@
     "entry_pricing": {"price_side": "same", "use_order_book": true, "order_book_top": 1, "price_last_balance": 0.0},
     "exit_pricing": {"price_side": "same", "use_order_book": true, "order_book_top": 1},
     "exchange": {
-        "name": "binance",
+        "name": "kraken",
         "key": "",
         "secret": "",
         "pair_whitelist": [
-            "DOGE/USDT", "SHIB/USDT", "PEPE/USDT", "WIF/USDT",
-            "BONK/USDT", "FLOKI/USDT"
+            "DOGE/USD", "SHIB/USD", "PEPE/USD", "WIF/USD",
+            "BONK/USD", "FLOKI/USD"
         ],
         "pair_blacklist": []
     },
     "pairlists": [{"method": "StaticPairList"}],
     "telegram": {"enabled": false, "token": "", "chat_id": ""},
-    "api_server": {"enabled": false},
     "bot_name": "cody-gambler-paper",
     "initial_state": "running",
     "internals": {"process_throttle_secs": 5}

@@ -5,3 +5,10 @@ __pycache__/
 outputs/
 .env
 *.egg-info/
+paper/.env
+freqtrade_user_data/*.sqlite*
+freqtrade_user_data/logs/
+freqtrade_user_data/data/
+freqtrade_user_data/backtest_results/
+freqtrade_user_data/plot/
+freqtrade_user_data/hyperopt_results/

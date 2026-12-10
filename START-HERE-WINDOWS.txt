@@ -1,0 +1,20 @@
+CODY PAPER TRADING ON YOUR PC (Windows)
+Pretend money, real Kraken prices. No API keys, no real orders.
+
+1. Install Docker Desktop (free): https://www.docker.com/products/docker-desktop/
+   Open it and wait until it says "Engine running".
+2. Unzip this folder somewhere, e.g. Documents\Cody.
+3. Open the "paper" folder and double-click start.bat.
+   The first run downloads about 1 GB and takes a few minutes.
+   Your browser opens the dashboard. The window shows the login
+   (username: cody, plus a password made just for you).
+
+   Default settings bot:  http://127.0.0.1:8080
+   Sweep winner bot:      http://127.0.0.1:8081
+
+Watch it:   logs.bat (live log)   report.bat (scoreboard)
+Stop it:    stop.bat (history is kept; start.bat resumes)
+
+The bots run only while the PC is on and Docker Desktop is open.
+In Docker Desktop settings, turn on "Start Docker Desktop when you sign in",
+and in Windows power settings stop the PC from sleeping.

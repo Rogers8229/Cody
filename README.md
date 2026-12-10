@@ -295,22 +295,45 @@ builds stand-ins with the same meaning and scale. Buy pressure is where candles
 closed inside their range. Volume surge is the last 5 minutes of volume against
 the 24-hour average. Liquidity is 24-hour volume.
 
+**Run it (one command, needs Docker):**
+
 ```bash
-pip install freqtrade
-pip install -e /path/to/Cody          # into the same environment
-freqtrade trade \
-  --userdir freqtrade_user_data \
-  --config freqtrade_user_data/config.paper.json
+git clone https://github.com/Rogers8229/Cody && cd Cody
+./paper/start.sh
 ```
 
-To paper trade the sweep winner alongside the defaults, run a second bot
-with `CODY_CONFIG=config/gambler-sweep-winner.yaml` and its own
-`--db-url sqlite:///tradesv3.winner.sqlite`.
+That starts two bots in Docker, both in dry-run mode (pretend money, real
+prices from Kraken, no API keys):
+
+| bot | settings | dashboard |
+|-----|----------|-----------|
+| `defaults` | `config/default.yaml` | http://127.0.0.1:8080 |
+| `winner` | `config/gambler-sweep-winner.yaml` | http://127.0.0.1:8081 |
+
+The first run creates `paper/.env` with a random dashboard password (user
+`cody`), which it prints. That file is git-ignored. Each bot starts with a
+$1,000 paper wallet and trades DOGE, SHIB, PEPE, WIF, BONK and FLOKI against
+USD. They restart on their own after a reboot, so leave them running for
+weeks, then compare:
+
+```bash
+python3 paper/report.py          # both bots vs each other and vs the backtest
+./paper/stop.sh                  # stop; trade history is kept
+```
+
+Optional phone alerts: fill in the Telegram lines in `paper/.env` and run
+`./paper/start.sh` again.
+
+Kraken was chosen because it serves the US and the UK, where Binance does
+not. To use another exchange, change `exchange.name` and the pair list in
+`freqtrade_user_data/config.paper.json`.
+
+Without Docker: `pip install freqtrade`, add `src/` to `PYTHONPATH`, then run
+`freqtrade trade --userdir freqtrade_user_data --config
+freqtrade_user_data/config.paper.json` (and `CODY_CONFIG=...` for the winner).
 
 `config.paper.json` has `dry_run: true` and no API keys. A test fails if
-either changes. Leave it in paper mode for weeks and compare its trades with
-what the backtest promised. Expect the latency gap from the table above to
-show up.
+either changes. Expect the latency gap from the table above to show up.
 
 ---
 

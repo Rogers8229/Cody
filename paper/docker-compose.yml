@@ -1,0 +1,44 @@
+# Two paper-trading bots side by side, both in dry-run (no real orders, no API keys):
+#   defaults : Cody's default Gambler settings        -> http://127.0.0.1:8080
+#   winner   : the `cody sweep` winner settings       -> http://127.0.0.1:8081
+# Start with ./paper/start.sh. Dashboards listen on this computer only.
+x-bot: &bot
+  build:
+    context: ..
+    dockerfile: paper/Dockerfile
+  image: cody-freqtrade:latest
+  restart: unless-stopped
+  env_file: .env
+  volumes:
+    - ../freqtrade_user_data:/freqtrade/user_data
+
+services:
+  defaults:
+    <<: *bot
+    container_name: cody-paper-defaults
+    environment:
+      CODY_CONFIG: /cody/config/default.yaml
+      FREQTRADE__BOT_NAME: cody-paper-defaults
+    ports:
+      - "127.0.0.1:8080:8080"
+    command: >
+      trade
+      --config /freqtrade/user_data/config.paper.json
+      --config /freqtrade/user_data/config.webui.json
+      --db-url sqlite:////freqtrade/user_data/paper-defaults.sqlite
+      --logfile /freqtrade/user_data/logs/paper-defaults.log
+
+  winner:
+    <<: *bot
+    container_name: cody-paper-winner
+    environment:
+      CODY_CONFIG: /cody/config/gambler-sweep-winner.yaml
+      FREQTRADE__BOT_NAME: cody-paper-winner
+    ports:
+      - "127.0.0.1:8081:8080"
+    command: >
+      trade
+      --config /freqtrade/user_data/config.paper.json
+      --config /freqtrade/user_data/config.webui.json
+      --db-url sqlite:////freqtrade/user_data/paper-winner.sqlite
+      --logfile /freqtrade/user_data/logs/paper-winner.log
