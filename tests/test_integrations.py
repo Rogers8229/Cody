@@ -177,14 +177,29 @@ def _candles(n=600, seed=3):
     return pd.DataFrame(rows)
 
 
+def test_freqtrade_strategy_defaults_to_exchange_settings():
+    """Without CODY_CONFIG the strategy must load config/exchange.yaml: the
+    on-chain defaults want +3% in one 5m candle and never fire on Kraken."""
+    import os
+
+    if os.environ.get("CODY_CONFIG"):
+        pytest.skip("CODY_CONFIG overrides the default")
+    mod = _load_ft_strategy()
+    exch = Config.load(ROOT / "config" / "exchange.yaml")
+    assert mod.CODY.gambler.min_change_5m == exch.gambler.min_change_5m < 0.01
+    assert mod.CODY.risk.take_profit_pct == exch.risk.take_profit_pct
+
+
 def test_freqtrade_strategy_uses_cody_rule():
     mod = _load_ft_strategy()
-    strat = mod.CodyGambler({"stake_currency": "USDT", "dry_run": True})
-    df = strat.populate_indicators(_candles(), {"pair": "TEST/USDT"})
-    df = strat.populate_entry_trend(df, {"pair": "TEST/USDT"})
-    entries = df.index[df["enter_long"] == 1]
-    assert len(entries) > 0
-    assert all(400 <= i < 412 for i in entries), list(entries)
+    strat = mod.CodyGambler({"stake_currency": "USD", "dry_run": True})
+    df = strat.populate_indicators(_candles(), {"pair": "TEST/USD"})
+    df = strat.populate_entry_trend(df, {"pair": "TEST/USD"})
+    expected = gambler_entry(df["buy_pressure"], df["volume_surge"],
+                             df["change_5m"], None, mod.CODY.gambler,
+                             check_age=False) & (df["volume"] > 0)
+    assert ((df["enter_long"] == 1) == expected).all()
+    assert (df["enter_long"].iloc[400:412] == 1).any()  # the pump is seen
     assert strat.minimal_roi == {"0": mod.CODY.risk.take_profit_pct}
     names = [p["method"] for p in strat.protections]
     assert names.count("MaxDrawdown") == 2 and "StoplossGuard" in names
@@ -208,6 +223,61 @@ def test_freqtrade_stoploss_matches_cody_exit_rule():
         stoploss_from_absolute(1.5 * (1 - r.trailing_stop_pct), 1.4))
 
 
+def test_freqtrade_max_hold_exit_is_reachable():
+    """freqtrade only calls custom_exit when use_exit_signal is True. It was
+    False once, and paper trades were held for 17 hours instead of 1."""
+    mod = _load_ft_strategy()
+    from datetime import datetime, timedelta, timezone
+    from types import SimpleNamespace
+
+    strat = mod.CodyGambler({"stake_currency": "USD", "dry_run": True})
+    assert strat.use_exit_signal is True
+    df = strat.populate_exit_trend(_candles(50), {"pair": "TEST/USD"})
+    assert not df["exit_long"].any()  # the flag adds no signal exits
+    t0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    trade = SimpleNamespace(open_date_utc=t0)
+    hold = timedelta(seconds=mod.CODY.risk.max_hold_s)
+    assert strat.custom_exit("X", trade, t0 + hold, 1.0, 0.0) == "max_hold"
+    assert strat.custom_exit("X", trade, t0 + hold / 2, 1.0, 0.0) is None
+
+
+def test_freqtrade_ta_variant_only_removes_entries():
+    """CodyGamblerTA = the Gambler rule AND TA-Lib (RSI, MACD, EMA)."""
+    mod = _load_ft_strategy()
+    meta = {"pair": "TEST/USD"}
+    cfg = {"stake_currency": "USD", "dry_run": True}
+    base, ta_ = mod.CodyGambler(cfg), mod.CodyGamblerTA(cfg)
+    rows = _candles(900)
+    a = base.populate_entry_trend(base.populate_indicators(rows.copy(), meta), meta)
+    b = ta_.populate_entry_trend(ta_.populate_indicators(rows.copy(), meta), meta)
+    ea, eb = a["enter_long"] == 1, b["enter_long"] == 1
+    assert ea.sum() > 0
+    assert not (eb & ~ea).any()
+    expected = ea & (a["rsi"] <= 75) & (a["macdhist"] > 0) & (a["close"] > a["ema50"])
+    assert (eb == expected).all()
+    assert set(b.loc[eb, "enter_tag"]) <= {"cody_gambler_ta"}
+    assert a["rsi"].iloc[:14].isna().all()  # warm-up never confirms
+
+
+def test_paper_bots_run_both_strategies_on_exchange_settings():
+    yaml = pytest.importorskip("yaml")
+    compose = yaml.safe_load((ROOT / "paper" / "docker-compose.yml").read_text())
+    bots = compose["services"]
+    assert set(bots) == {"gambler", "gambler-ta"}
+    strategies = set()
+    for name, bot in bots.items():
+        cmd = bot["command"].split()
+        strategies.add(cmd[cmd.index("--strategy") + 1])
+        assert bot["environment"]["CODY_CONFIG"] == "/cody/config/exchange.yaml"
+        assert f"paper-{name}.sqlite" in bot["command"]
+        assert all(p.startswith("127.0.0.1:") for p in bot["ports"])
+    assert strategies == {"CodyGambler", "CodyGamblerTA"}
+    for script in ("start.ps1", "start.sh"):
+        text = (ROOT / "paper" / script).read_text()
+        assert "--strategy-list CodyGambler CodyGamblerTA" in text
+        assert "--remove-orphans" in text
+
+
 def test_freqtrade_paper_config_is_paper_only():
     import json
 
@@ -215,6 +285,8 @@ def test_freqtrade_paper_config_is_paper_only():
                      .read_text())
     assert cfg["dry_run"] is True
     assert cfg["exchange"]["key"] == "" and cfg["exchange"]["secret"] == ""
+    assert cfg["exchange"]["name"] == "kraken"
+    assert cfg["fee"] >= 0.004  # Kraken's real taker fee, not ccxt's old one
 
 
 def test_paper_webui_config_holds_no_secrets():
@@ -228,13 +300,15 @@ def test_paper_webui_config_holds_no_secrets():
 
 def test_paper_report_reads_freqtrade_trades(tmp_path, monkeypatch, capsys):
     import importlib.util
+    import json
     import sqlite3
+    import zipfile
 
     spec = importlib.util.spec_from_file_location(
         "paper_report", ROOT / "paper" / "report.py")
     rep = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(rep)
-    db = tmp_path / "paper-defaults.sqlite"
+    db = tmp_path / "paper-gambler.sqlite"
     con = sqlite3.connect(db)
     con.execute("CREATE TABLE trades (pair TEXT, is_open BOOLEAN, open_date "
                 "DATETIME, close_date DATETIME, close_profit_abs FLOAT, "
@@ -248,11 +322,25 @@ def test_paper_report_reads_freqtrade_trades(tmp_path, monkeypatch, capsys):
     ])
     con.commit()
     con.close()
-    monkeypatch.setattr(rep, "BOTS", {"defaults": db,
-                                      "winner": tmp_path / "missing.sqlite"})
+    bt = tmp_path / "backtest_results"
+    bt.mkdir()
+    name = "backtest-result-2026-01-31_00-00-00"
+    (bt / ".last_result.json").write_text(
+        json.dumps({"latest_backtest": f"{name}.zip"}))
+    stats = {"total_trades": 40, "profit_total_abs": -15.0,
+             "backtest_days": 30, "backtest_start": "2026-01-01 00:00:00",
+             "backtest_end": "2026-01-31 00:00:00", "starting_balance": 1000}
+    with zipfile.ZipFile(bt / f"{name}.zip", "w") as z:
+        z.writestr(f"{name}.json", json.dumps(
+            {"strategy": {"CodyGambler": stats}, "strategy_comparison": []}))
+    monkeypatch.setattr(rep, "BOTS", {"gambler": db,
+                                      "gambler-ta": tmp_path / "missing.sqlite"})
+    monkeypatch.setattr(rep, "BACKTESTS", bt)
+    monkeypatch.setattr(rep.load_backtest, "__defaults__", (bt,))
     assert rep.main([]) == 0
     out = capsys.readouterr().out
     assert "closed trades :     2    open now: 1" in out
     assert "$    +8.50" in out
     assert "no database yet" in out
+    assert "backtest said : $   -15.00 per 30 days  (40 trades" in out
     assert "Too early to judge" in out

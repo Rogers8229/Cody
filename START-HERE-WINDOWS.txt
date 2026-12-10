@@ -5,15 +5,38 @@ Pretend money, real Kraken prices. No API keys, no real orders.
    Open it and wait until it says "Engine running".
 2. Unzip this folder somewhere, e.g. Documents\Cody.
 3. Open the "paper" folder and double-click start.bat.
-   The first run downloads about 1 GB and takes a few minutes.
-   Your browser opens the dashboard. The window shows the login
-   (username: cody, plus a password made just for you).
+   The first run TESTS BEFORE IT TRADES:
+     - it downloads the bot (about 1 GB, a few minutes),
+     - then 30 days of Kraken prices (10-20 minutes),
+     - then backtests both strategies and prints a STRATEGY SUMMARY table.
+   Then it starts both paper bots and your browser opens the dashboard.
+   The window shows the login (username: cody, plus a password made just
+   for you).
 
-   Default settings bot:  http://127.0.0.1:8080
-   Sweep winner bot:      http://127.0.0.1:8081
+   Gambler            http://127.0.0.1:8080
+   Gambler + TA-Lib   http://127.0.0.1:8081
 
-Watch it:   logs.bat (live log)   report.bat (scoreboard)
-Stop it:    stop.bat (history is kept; start.bat resumes)
+Scoreboard:  report.bat    (paper results so far vs what the test said)
+Re-test:     backtest.bat  (newest prices; running bots are not touched)
+Live log:    logs.bat
+Stop:        stop.bat      (history is kept; start.bat resumes)
+
+WHAT THE TEST SAID when this package was made
+(Kraken, Nov 11 - Dec 10 2026, six coins, $1,000 paper wallet, $20 a trade,
+0.40% fee each way; the coins themselves fell 30% that month):
+
+   Gambler            632 trades   lost $112 (-11.2%)
+   Gambler + TA-Lib   262 trades   lost  $44  (-4.4%)
+
+Both lost. Before fees the trades were about break-even; Kraken's fees
+(0.80% a round trip) did most of the damage. This is pretend money: the
+bots show whether live prices agree with the test. Do not switch to real
+money unless a bot stays profitable for several weeks, after fees.
+
+Updating from the older Cody package? Just run start.bat from this folder:
+it removes the old "defaults" and "winner" bots, which used the same
+dashboard ports. The old bots could not trade on Kraken (their entry rule
+wanted a +3% jump inside 5 minutes) and their 1-hour time exit never fired.
 
 The bots run only while the PC is on and Docker Desktop is open.
 In Docker Desktop settings, turn on "Start Docker Desktop when you sign in",

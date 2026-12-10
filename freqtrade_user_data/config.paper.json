@@ -1,7 +1,9 @@
 {
+    "$comment": "Paper trading only: dry_run stays true and there are no API keys. fee is Kraken Pro's entry-tier taker fee (0.40%); ccxt still reports an older, lower fee, and paper results should not look better than real ones.",
     "strategy": "CodyGambler",
     "dry_run": true,
     "dry_run_wallet": 1000,
+    "fee": 0.004,
     "stake_currency": "USD",
     "stake_amount": "unlimited",
     "tradable_balance_ratio": 0.99,
@@ -24,7 +26,7 @@
     },
     "pairlists": [{"method": "StaticPairList"}],
     "telegram": {"enabled": false, "token": "", "chat_id": ""},
-    "bot_name": "cody-gambler-paper",
+    "bot_name": "cody-paper",
     "initial_state": "running",
     "internals": {"process_throttle_secs": 5}
 }

@@ -1,7 +1,10 @@
-# Two paper-trading bots side by side, both in dry-run (no real orders, no API keys):
-#   defaults : Cody's default Gambler settings        -> http://127.0.0.1:8080
-#   winner   : the `cody sweep` winner settings       -> http://127.0.0.1:8081
-# Start with ./paper/start.sh. Dashboards listen on this computer only.
+# Two paper-trading bots side by side, both in dry-run (pretend money, real
+# Kraken prices, no API keys), both on the settings in config/exchange.yaml:
+#   gambler    : Cody's Gambler entry rule              -> http://127.0.0.1:8080
+#   gambler-ta : the same rule + TA-Lib confirmation    -> http://127.0.0.1:8081
+# The gap between them is what the TA-Lib filter adds, or costs.
+# Start with paper/start.bat (Windows) or ./paper/start.sh. Dashboards listen
+# on this computer only.
 x-bot: &bot
   build:
     context: ..
@@ -13,32 +16,34 @@ x-bot: &bot
     - ../freqtrade_user_data:/freqtrade/user_data
 
 services:
-  defaults:
+  gambler:
     <<: *bot
-    container_name: cody-paper-defaults
+    container_name: cody-paper-gambler
     environment:
-      CODY_CONFIG: /cody/config/default.yaml
-      FREQTRADE__BOT_NAME: cody-paper-defaults
+      CODY_CONFIG: /cody/config/exchange.yaml
+      FREQTRADE__BOT_NAME: cody-paper-gambler
     ports:
       - "127.0.0.1:8080:8080"
     command: >
       trade
+      --strategy CodyGambler
       --config /freqtrade/user_data/config.paper.json
       --config /freqtrade/user_data/config.webui.json
-      --db-url sqlite:////freqtrade/user_data/paper-defaults.sqlite
-      --logfile /freqtrade/user_data/logs/paper-defaults.log
+      --db-url sqlite:////freqtrade/user_data/paper-gambler.sqlite
+      --logfile /freqtrade/user_data/logs/paper-gambler.log
 
-  winner:
+  gambler-ta:
     <<: *bot
-    container_name: cody-paper-winner
+    container_name: cody-paper-gambler-ta
     environment:
-      CODY_CONFIG: /cody/config/gambler-sweep-winner.yaml
-      FREQTRADE__BOT_NAME: cody-paper-winner
+      CODY_CONFIG: /cody/config/exchange.yaml
+      FREQTRADE__BOT_NAME: cody-paper-gambler-ta
     ports:
       - "127.0.0.1:8081:8080"
     command: >
       trade
+      --strategy CodyGamblerTA
       --config /freqtrade/user_data/config.paper.json
       --config /freqtrade/user_data/config.webui.json
-      --db-url sqlite:////freqtrade/user_data/paper-winner.sqlite
-      --logfile /freqtrade/user_data/logs/paper-winner.log
+      --db-url sqlite:////freqtrade/user_data/paper-gambler-ta.sqlite
+      --logfile /freqtrade/user_data/logs/paper-gambler-ta.log

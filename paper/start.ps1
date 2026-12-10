@@ -1,6 +1,15 @@
-# Start both Cody paper-trading bots on Windows. Safe to run again:
-# it keeps your dashboard password and your paper trade history.
-$ErrorActionPreference = "Stop"
+# Cody paper trading on Windows: test first, then trade with pretend money.
+#
+#   start.bat     first run: test both strategies on the last 30 days of
+#                 Kraken prices, then start both paper bots. Later runs just
+#                 (re)start the bots. Keeps your password and trade history.
+#   backtest.bat  re-test both strategies on the newest prices at any time.
+#                 Running bots are not touched.
+param([switch]$BacktestOnly)
+# "Continue", not "Stop": Windows PowerShell 5.1 turns anything a program
+# writes to stderr into a fatal error under "Stop", and docker writes
+# progress there. Every docker call is checked through $LASTEXITCODE instead.
+$ErrorActionPreference = "Continue"
 Set-Location $PSScriptRoot
 
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
@@ -38,20 +47,48 @@ FREQTRADE__API_SERVER__WS_TOKEN=$(New-Secret 24)
 }
 
 New-Item -ItemType Directory -Force ..\freqtrade_user_data\logs | Out-Null
-docker compose up -d --build
+docker compose build
+if ($LASTEXITCODE -ne 0) { Write-Host "Docker could not build the bot image (see above)."; exit 1 }
+
+$lastResult = "..\freqtrade_user_data\backtest_results\.last_result.json"
+if ($BacktestOnly -or -not (Test-Path $lastResult)) {
+  Write-Host ""
+  Write-Host "Step 1 of 2: test both strategies on recent Kraken prices before any paper trading."
+  Write-Host "Kraken only hands out its price history trade by trade, so the first download"
+  Write-Host "takes roughly 10-20 minutes. Later tests only fetch what is new."
+  Write-Host ""
+  docker compose run --rm --no-deps gambler download-data --config /freqtrade/user_data/config.paper.json --timeframes 5m --days 30 --dl-trades
+  if ($LASTEXITCODE -ne 0) { Write-Host "Downloading Kraken prices failed (see above). Run this again to retry."; exit 1 }
+  docker compose run --rm --no-deps gambler backtesting --config /freqtrade/user_data/config.paper.json --strategy-list CodyGambler CodyGamblerTA --timeframe 5m --cache none
+  if ($LASTEXITCODE -ne 0) { Write-Host "The backtest failed (see above)."; exit 1 }
+  Write-Host ""
+  Write-Host "Test done: the STRATEGY SUMMARY table above compares the two strategies."
+  Write-Host "Read 'Tot Profit USD' and 'Drawdown'. Fees (0.40% a side) are included."
+  if ($BacktestOnly) { exit 0 }
+  Write-Host ""
+  Write-Host "Step 2 of 2: paper trading. Pretend money, so a losing test costs nothing here;"
+  Write-Host "it shows whether live prices agree with the test."
+}
+
+# Bots from the previous version of this package used these names and ports.
+foreach ($old in "cody-paper-defaults", "cody-paper-winner") {
+  docker container inspect $old *> $null
+  if ($LASTEXITCODE -eq 0) { docker rm -f $old *> $null; Write-Host "Removed old bot $old." }
+}
+docker compose up -d --remove-orphans
 if ($LASTEXITCODE -ne 0) { Write-Host "Docker could not start the bots (see above)."; exit 1 }
 
 $pw = ((Get-Content .env | Where-Object { $_ -like 'FREQTRADE__API_SERVER__PASSWORD=*' }) -split '=', 2)[1]
 Write-Host ""
 Write-Host "Paper trading is running (dry run: pretend money, real Kraken prices)."
 Write-Host ""
-Write-Host "  Default settings   http://127.0.0.1:8080"
-Write-Host "  Sweep winner       http://127.0.0.1:8081"
+Write-Host "  Gambler            http://127.0.0.1:8080"
+Write-Host "  Gambler + TA-Lib   http://127.0.0.1:8081"
 Write-Host "  Log in with        username: cody   password: $pw"
 Write-Host ""
-Write-Host "The bots need about 5 minutes to load candles before they can trade."
-Write-Host "Expect a handful of trades a day. They keep running while Docker Desktop"
-Write-Host "is open, so set Docker Desktop to start when you sign in and keep the PC awake."
+Write-Host "Each bot loads a day of candles first, then checks every 5 minutes. They keep"
+Write-Host "running while Docker Desktop is open, so set Docker Desktop to start when you"
+Write-Host "sign in and keep the PC awake."
 Write-Host ""
-Write-Host "  Scoreboard:  report.bat     Live log:  logs.bat     Stop:  stop.bat"
+Write-Host "  Scoreboard: report.bat   Re-test: backtest.bat   Live log: logs.bat   Stop: stop.bat"
 Start-Process "http://127.0.0.1:8080"

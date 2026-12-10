@@ -1,8 +1,18 @@
 """Cody's Gambler as a freqtrade strategy, for paper trading on a real exchange.
 
+Two strategies live in this file, so the paper bots can run them side by side:
+
+  CodyGambler    the Gambler's entry rule, exactly as Cody defines it
+  CodyGamblerTA  the same rule, plus a TA-Lib confirmation: RSI(14) <= 75
+                 (not already overbought), MACD histogram > 0 (momentum
+                 agrees) and close above EMA(50) (trend agrees). The filter
+                 can only remove entries, never add one.
+
 The entry rule, sizing and exits are imported from Cody, not copied, so this
 file cannot drift from the backtested strategy. Settings come from Cody's YAML
-config (``CODY_CONFIG`` env var, else ``config/default.yaml`` in the repo).
+config (``CODY_CONFIG`` env var, else ``config/exchange.yaml`` in the repo,
+which scales the Gambler to exchange candles; ``config/default.yaml`` is for
+on-chain launches and almost never fires on an exchange).
 
 How Cody's rules map onto freqtrade:
 
@@ -27,6 +37,7 @@ import os
 from datetime import datetime, timedelta
 from pathlib import Path
 
+import talib.abstract as ta
 from pandas import DataFrame
 
 from freqtrade.persistence import Trade
@@ -42,7 +53,7 @@ def _load_cody_config() -> Config:
     path = os.environ.get("CODY_CONFIG")
     if path:
         return Config.load(path)
-    default = Path(__file__).resolve().parents[2] / "config" / "default.yaml"
+    default = Path(__file__).resolve().parents[2] / "config" / "exchange.yaml"
     return Config.load(default) if default.exists() else Config()
 
 
@@ -63,7 +74,11 @@ class CodyGambler(IStrategy):
     stoploss = -_R.stop_loss_pct
     use_custom_stoploss = True
     trailing_stop = False
-    use_exit_signal = False
+    # Must be True: in freqtrade it also gates custom_exit, which is where
+    # the max-hold exit lives. populate_exit_trend never signals, so this
+    # adds no exits of its own. (It was False, and trades were held for up
+    # to 17 hours instead of max_hold_s = 1 hour.)
+    use_exit_signal = True
 
     @property
     def protections(self):
@@ -98,14 +113,32 @@ class CodyGambler(IStrategy):
         dataframe["cody_score"] = gambler_score(
             dataframe["buy_pressure"], dataframe["volume_surge"],
             dataframe["change_5m"])
+        # TA-Lib indicators. Both strategies compute them so the dashboard
+        # and backtest exports show the same columns; only CodyGamblerTA
+        # trades on them.
+        dataframe["rsi"] = ta.RSI(dataframe, timeperiod=14)
+        dataframe["macdhist"] = ta.MACD(dataframe, fastperiod=12, slowperiod=26,
+                                        signalperiod=9)["macdhist"]
+        dataframe["ema50"] = ta.EMA(dataframe, timeperiod=50)
         return dataframe
+
+    use_ta_filter = False
+    cody_entry_tag = "cody_gambler"
+
+    def ta_confirm(self, dataframe: DataFrame):
+        """True where TA-Lib agrees. Warm-up rows (NaN) never agree."""
+        return ((dataframe["rsi"] <= 75)
+                & (dataframe["macdhist"] > 0)
+                & (dataframe["close"] > dataframe["ema50"])).fillna(False)
 
     def populate_entry_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
         signal = gambler_entry(
             dataframe["buy_pressure"], dataframe["volume_surge"],
             dataframe["change_5m"], None, CODY.gambler, check_age=False)
+        if self.use_ta_filter:
+            signal = signal & self.ta_confirm(dataframe)
         dataframe.loc[signal & (dataframe["volume"] > 0),
-                      ["enter_long", "enter_tag"]] = (1, "cody_gambler")
+                      ["enter_long", "enter_tag"]] = (1, self.cody_entry_tag)
         return dataframe
 
     def populate_exit_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
@@ -161,3 +194,11 @@ class CodyGambler(IStrategy):
         if current_time - trade.open_date_utc >= timedelta(seconds=_R.max_hold_s):
             return "max_hold"
         return None
+
+
+class CodyGamblerTA(CodyGambler):
+    """The Gambler plus TA-Lib confirmation (see the module docstring).
+    Same sizing, exits and breakers as CodyGambler."""
+
+    use_ta_filter = True
+    cody_entry_tag = "cody_gambler_ta"
