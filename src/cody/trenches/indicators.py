@@ -13,8 +13,10 @@ import numpy as np
 import pandas as pd
 
 
-def _df(x: np.ndarray) -> pd.DataFrame:
-    return pd.DataFrame(np.asarray(x, dtype=np.float64))
+def _df(x: np.ndarray):
+    """pandas view that keeps the input's shape: 1-D in, 1-D out."""
+    a = np.asarray(x, dtype=np.float64)
+    return pd.Series(a) if a.ndim == 1 else pd.DataFrame(a)
 
 
 def sma(x: np.ndarray, n: int) -> np.ndarray:
@@ -154,8 +156,7 @@ def to_hourly(values: np.ndarray, end_idx: np.ndarray, T: int,
     out = np.full((T,) + values.shape[1:], np.nan)
     out[end_idx] = values
     if ffill:
-        out = pd.DataFrame(out).ffill().to_numpy() if out.ndim == 2 else \
-            pd.Series(out).ffill().to_numpy()
+        out = _df(out).ffill().to_numpy()
     return out
 
 

@@ -35,6 +35,7 @@ from pathlib import Path
 import numpy as np
 
 ARCHIVE = "https://data.binance.vision/data/futures/um/monthly"
+DAILY_ARCHIVE = "https://data.binance.vision/data/futures/um/daily"
 HOUR_MS = 3_600_000
 DEFAULT_DEST = "data/binance_um"
 DEFAULT_START = "2020-01"
@@ -149,6 +150,8 @@ def _url(kind: str, symbol: str, month: str) -> str:
         return f"{ARCHIVE}/klines/{symbol}/1h/{symbol}-1h-{month}.zip"
     if kind == "funding":
         return f"{ARCHIVE}/fundingRate/{symbol}/{symbol}-fundingRate-{month}.zip"
+    if kind == "klines_daily":   # `month` is a day here: YYYY-MM-DD
+        return f"{DAILY_ARCHIVE}/klines/{symbol}/1h/{symbol}-1h-{month}.zip"
     raise ValueError(kind)
 
 
@@ -219,6 +222,8 @@ def _build_symbol(raw_dir: Path, out_dir: Path, symbol: str) -> dict | None:
     zips = sorted(kdir.glob("*.zip")) if kdir.exists() else []
     if not zips:
         return None
+    ddir = raw_dir / "klines_daily" / symbol   # daily files patch monthly gaps
+    zips += sorted(ddir.glob("*.zip")) if ddir.exists() else []
     rows = np.concatenate([_parse_klines(_read_zip_csv(z)) for z in zips])
     hours = np.round(rows[:, 0] / HOUR_MS).astype(np.int64)
     order = np.argsort(hours, kind="stable")
@@ -242,7 +247,7 @@ def _build_symbol(raw_dir: Path, out_dir: Path, symbol: str) -> dict | None:
         "duplicates_dropped": dups, "bad_bars_removed": int(bad.sum()),
         "bad_bar_samples": bad_rows,
         "zero_volume_bars": int(np.nansum(rows[:, 5] == 0)),
-        "months": len(zips),
+        "files": len(zips),
     }
     fdir = raw_dir / "funding" / symbol
     fz = sorted(fdir.glob("*.zip")) if fdir.exists() else []
@@ -265,6 +270,18 @@ def _build_symbol(raw_dir: Path, out_dir: Path, symbol: str) -> dict | None:
         funding_hours=fh, funding_rate=f[:, 2] if len(f) else np.empty(0),
         funding_interval=f[:, 1] if len(f) else np.empty(0))
     return report
+
+
+def _missing_days(npz_dir: Path, symbol: str) -> list[str]:
+    d = np.load(npz_dir / f"{symbol}.npz")
+    h = d["hours"].astype(np.int64)
+    gaps = np.flatnonzero(np.diff(h) > 1)
+    days: set[str] = set()
+    for i in gaps:
+        for hh in range(int(h[i]) + 1, int(h[i + 1])):
+            days.add(datetime.fromtimestamp(hh * 3600, tz=timezone.utc)
+                     .strftime("%Y-%m-%d"))
+    return sorted(days)
 
 
 def _iso(hour: int) -> str:
@@ -303,6 +320,21 @@ def fetch(dest: str = DEFAULT_DEST, symbols: tuple[str, ...] = CANDIDATES,
         r = _build_symbol(raw, root / "npz", s)
         if r:
             reports.append(r)
+    # Binance's monthly archive has holes (e.g. most alts miss 2022-02-26..28).
+    # Patch them from the daily archive, same source, same checksum check.
+    patch_jobs = []
+    for r in reports:
+        if r["missing_hours"] > 0:
+            patch_jobs += [("klines_daily", r["symbol"], d)
+                           for d in _missing_days(root / "npz", r["symbol"])]
+    if patch_jobs:
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            res = list(ex.map(lambda a: _fetch_one(raw, *a, verify), patch_jobs))
+        counts["daily_patch_ok"] = sum(1 for x in res if x[3] in ("ok", "cached"))
+        counts["daily_patch_missing"] = sum(1 for x in res if x[3] == "missing")
+        patched = {x[1] for x in res if x[3] in ("ok", "cached")}
+        reports = [(_build_symbol(raw, root / "npz", r["symbol"])
+                    if r["symbol"] in patched else r) for r in reports]
     manifest = {
         "source": ARCHIVE,
         "what": "Binance USD-M perpetual futures, 1h klines + funding rates",
@@ -361,6 +393,7 @@ class Panel:
     tbqv: np.ndarray             # taker-buy quote volume
     funding: np.ndarray          # funding rate charged at this hour, else 0
     has_funding: np.ndarray      # [coins] bool
+    funding_event: np.ndarray    # [hours, coins] bool: a funding settlement
     meta: dict = field(default_factory=dict)
 
     @property
@@ -383,7 +416,7 @@ class Panel:
                      self.high[sl], self.low[sl], self.close[sl],
                      self.volume[sl], self.qvol[sl], self.trades[sl],
                      self.tbqv[sl], self.funding[sl], self.has_funding,
-                     dict(self.meta))
+                     self.funding_event[sl], dict(self.meta))
 
 
 def hour_of(date: str) -> int:
@@ -420,6 +453,7 @@ def load_panel(dest: str = DEFAULT_DEST, symbols: list[str] | None = None,
     T, N = h1 - h0 + 1, len(syms)
     arrs = {k: np.full((T, N), np.nan) for k in KLINE_COLS}
     funding = np.zeros((T, N))
+    fevent = np.zeros((T, N), bool)
     has_f = np.zeros(N, bool)
     for j, s in enumerate(syms):
         d = data[s]
@@ -434,12 +468,13 @@ def load_panel(dest: str = DEFAULT_DEST, symbols: list[str] | None = None,
             has_f[j] = True
             fm = (fh >= h0) & (fh <= h1)
             np.add.at(funding[:, j], fh[fm] - h0, d["funding_rate"][fm])
+            fevent[fh[fm] - h0, j] = True
     return Panel(symbols=syms, hours=np.arange(h0, h1 + 1, dtype=np.int64),
                  open=arrs["open"], high=arrs["high"], low=arrs["low"],
                  close=arrs["close"], volume=arrs["volume"],
                  qvol=arrs["qvol"], trades=arrs["trades"],
                  tbqv=arrs["tbqv"], funding=funding, has_funding=has_f,
-                 meta={"source": str(npz_dir)})
+                 funding_event=fevent, meta={"source": str(npz_dir)})
 
 
 def main(argv: list[str] | None = None) -> int:
