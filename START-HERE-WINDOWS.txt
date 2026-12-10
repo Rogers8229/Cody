@@ -25,6 +25,17 @@ Re-test:     backtest.bat  (newest prices; running bots are not touched)
 Live log:    logs.bat
 Stop:        stop.bat      (history is kept; START resumes)
 
+NO DOCKER? (or Docker Desktop never gets past "Starting the Docker Engine")
+Double-click START-WITHOUT-DOCKER in the Cody folder instead. It needs no
+Docker at all: it installs Python if this PC has none, puts Freqtrade in
+Cody\.venv, runs the same test and starts the same two bots and dashboards.
+The bots run in two small minimized windows on the taskbar: leave them open
+(closing one stops that bot). After the PC restarts, run it again.
+In the paper folder:
+Scoreboard:  report-without-docker
+Re-test:     backtest-without-docker
+Stop:        stop-without-docker
+
 WHAT THE TEST SAID when this package was made
 (Kraken, Nov 11 - Dec 10 2026, six coins, $1,000 paper wallet, $20 a trade,
 0.40% fee each way; the coins themselves fell 30% that month):

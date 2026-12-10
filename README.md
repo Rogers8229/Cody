@@ -316,6 +316,11 @@ come from the volatility argument, not from tuning for profit.
 
 - Windows: unzip `Cody-paper-PC.zip` and double-click `START.bat` in the
   `Cody` folder (instructions in `START-HERE-WINDOWS.txt`).
+- Windows without Docker (or when Docker Desktop will not start): double-click
+  `START-WITHOUT-DOCKER.bat` instead. It installs Python if needed (through
+  winget, for this user only), puts Freqtrade in `.venv`, and runs the same
+  test and the same two bots, each in a minimized window. `paper/native.ps1`
+  does the work.
 - Mac / Linux: `./paper/start.sh`
 
 The first run **tests before it trades**. It downloads 30 days of Kraken

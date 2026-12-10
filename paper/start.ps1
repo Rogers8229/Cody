@@ -79,7 +79,7 @@ function New-Secret([int]$n) {
 }
 
 if (-not (Test-Path .env)) {
-  @"
+  $text = @"
 # Created by paper/start.ps1. Keep this file private; it is git-ignored.
 FREQTRADE__API_SERVER__PASSWORD=$(New-Secret 18)
 FREQTRADE__API_SERVER__JWT_SECRET_KEY=$(New-Secret 32)
@@ -91,7 +91,9 @@ FREQTRADE__API_SERVER__WS_TOKEN=$(New-Secret 24)
 # FREQTRADE__TELEGRAM__ENABLED=true
 # FREQTRADE__TELEGRAM__TOKEN=
 # FREQTRADE__TELEGRAM__CHAT_ID=
-"@ | Set-Content -Encoding ascii .env
+"@
+  # LF line endings: Docker, PowerShell and Notepad all read them the same way.
+  [IO.File]::WriteAllText((Join-Path $PSScriptRoot ".env"), ($text -replace "`r", "") + "`n")
   Write-Host "Created paper\.env with a new dashboard password."
 }
 
@@ -108,9 +110,9 @@ if ($BacktestOnly -or -not (Test-Path $lastResult)) {
   Write-Host "Kraken only hands out its price history trade by trade, so the first download"
   Write-Host "takes roughly 10-20 minutes. Later tests only fetch what is new."
   Write-Host ""
-  docker compose run --rm --no-deps gambler download-data --config /freqtrade/user_data/config.paper.json --timeframes 5m --days 30 --dl-trades
+  docker compose run --rm --no-deps gambler download-data --config /freqtrade/user_data/config.paper.json --config /freqtrade/user_data/config.webui.json --timeframes 5m --days 30 --dl-trades
   if ($LASTEXITCODE -ne 0) { Write-Host "Downloading Kraken prices failed (see above). Run this again to retry."; exit 1 }
-  docker compose run --rm --no-deps gambler backtesting --config /freqtrade/user_data/config.paper.json --strategy-list CodyGambler CodyGamblerTA --timeframe 5m --cache none
+  docker compose run --rm --no-deps gambler backtesting --config /freqtrade/user_data/config.paper.json --config /freqtrade/user_data/config.webui.json --strategy-list CodyGambler CodyGamblerTA --timeframe 5m --cache none
   if ($LASTEXITCODE -ne 0) { Write-Host "The backtest failed (see above)."; exit 1 }
   Write-Host ""
   Write-Host "Test done: the STRATEGY SUMMARY table above compares the two strategies."

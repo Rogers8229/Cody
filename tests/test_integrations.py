@@ -296,6 +296,71 @@ def test_windows_launchers_run_the_start_script():
     assert "Wait-Job $job -Timeout" in ps1 and "Docker Desktop.exe" in ps1
 
 
+def test_no_docker_launchers_run_native_ps1():
+    """START-WITHOUT-DOCKER and its helpers run paper/native.ps1, which
+    pins the Freqtrade version, keeps dashboards on this computer only, and
+    runs both strategies, with the test first."""
+    cases = ((ROOT / "START-WITHOUT-DOCKER.bat", "%~dp0paper\\native.ps1\" start"),
+             (ROOT / "paper" / "stop-without-docker.bat", "%~dp0native.ps1\" stop"),
+             (ROOT / "paper" / "report-without-docker.bat", "%~dp0native.ps1\" report"),
+             (ROOT / "paper" / "backtest-without-docker.bat",
+              "%~dp0native.ps1\" backtest"))
+    for bat, target in cases:
+        raw = bat.read_bytes()
+        assert b"\n" not in raw.replace(b"\r\n", b""), bat  # CRLF only
+        text = raw.decode("ascii")
+        assert f'-File "{target}' in text, bat
+        assert text.index("echo ") < text.index("powershell"), bat
+    ps1 = (ROOT / "paper" / "native.ps1").read_text()
+    assert '$FreqtradeVersion = "2026.11"' in ps1
+    assert 'FREQTRADE__API_SERVER__LISTEN_IP_ADDRESS = "127.0.0.1"' in ps1
+    assert "--strategy-list CodyGambler CodyGamblerTA" in ps1
+    assert 'Strategy = "CodyGambler"' in ps1 and 'Strategy = "CodyGamblerTA"' in ps1
+    assert "paper-$($b.Name).sqlite" in ps1  # same databases report.py reads
+
+
+def test_configs_validate_with_dashboard_secrets_in_the_environment(monkeypatch):
+    """The start scripts put the dashboard password in the environment
+    (paper/.env). Freqtrade merges FREQTRADE__* variables into every
+    command's config, and an api_server section without "enabled" is
+    invalid, so download-data and backtesting refused to run until they
+    were given config.webui.json as well."""
+    pytest.importorskip("freqtrade")
+    import re
+
+    from freqtrade.configuration.config_validation import validate_config_schema
+    from freqtrade.configuration.environment_vars import environment_vars_to_dict
+    from freqtrade.configuration.load_config import load_from_files
+    from freqtrade.exceptions import ConfigurationError
+    from freqtrade.misc import deep_merge_dicts
+
+    import secrets
+
+    # the same sizes paper/start.* generate (freqtrade wants a JWT key >= 32)
+    for key, size in (("PASSWORD", 18), ("JWT_SECRET_KEY", 32), ("WS_TOKEN", 24)):
+        monkeypatch.setenv(f"FREQTRADE__API_SERVER__{key}",
+                           secrets.token_urlsafe(size))
+    ud = ROOT / "freqtrade_user_data"
+
+    def merged(*files):
+        cfg = load_from_files([str(ud / f) for f in files])
+        return deep_merge_dicts(environment_vars_to_dict(), cfg)
+
+    validate_config_schema(merged("config.paper.json", "config.webui.json"))
+    with pytest.raises(ConfigurationError):
+        validate_config_schema(merged("config.paper.json"))
+
+    # ...and every script gives both files to both commands.
+    for script in ("start.ps1", "start.sh", "native.ps1"):
+        text = (ROOT / "paper" / script).read_text().replace("\\\n", " ")
+        commands = [line for line in text.splitlines()
+                    if re.search(r"freqtrade (download-data|backtesting)|"
+                                 r"gambler (download-data|backtesting)", line)
+                    and not line.lstrip().startswith("#")]
+        assert len(commands) == 2, (script, commands)
+        assert all("config.webui.json" in c for c in commands), script
+
+
 def test_freqtrade_paper_config_is_paper_only():
     import json
 

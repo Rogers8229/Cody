@@ -90,9 +90,11 @@ takes roughly 10-20 minutes. Later tests only fetch what is new.
 MSG
   docker compose run --rm --no-deps gambler download-data \
     --config /freqtrade/user_data/config.paper.json \
+    --config /freqtrade/user_data/config.webui.json \
     --timeframes 5m --days 30 --dl-trades
   docker compose run --rm --no-deps gambler backtesting \
     --config /freqtrade/user_data/config.paper.json \
+    --config /freqtrade/user_data/config.webui.json \
     --strategy-list CodyGambler CodyGamblerTA --timeframe 5m --cache none
   echo
   echo "Test done: the STRATEGY SUMMARY table above compares the two strategies."
