@@ -1,27 +1,76 @@
 # Cody paper trading on Windows: test first, then trade with pretend money.
 #
-#   start.bat     first run: test both strategies on the last 30 days of
+#   START.bat     first run: test both strategies on the last 30 days of
 #                 Kraken prices, then start both paper bots. Later runs just
 #                 (re)start the bots. Keeps your password and trade history.
+#                 Opens Docker Desktop and waits for it if it is not running.
 #   backtest.bat  re-test both strategies on the newest prices at any time.
 #                 Running bots are not touched.
-param([switch]$BacktestOnly)
+param([switch]$BacktestOnly, [int]$DockerWaitSeconds = 300)
 # "Continue", not "Stop": Windows PowerShell 5.1 turns anything a program
 # writes to stderr into a fatal error under "Stop", and docker writes
 # progress there. Every docker call is checked through $LASTEXITCODE instead.
 $ErrorActionPreference = "Continue"
 Set-Location $PSScriptRoot
 
+Write-Host "Cody paper trading. Keep this window open: it shows what is happening."
+Write-Host ""
+
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
-  Write-Host "Docker is not installed. Get Docker Desktop: https://www.docker.com/products/docker-desktop/"
+  Write-Host "Docker Desktop is not installed. Opening its download page: install it,"
+  Write-Host "then double-click START again."
   Start-Process "https://www.docker.com/products/docker-desktop/"
   exit 1
 }
-docker info *> $null
-if ($LASTEXITCODE -ne 0) {
-  Write-Host "Docker Desktop is installed but not running. Open Docker Desktop, wait for it to say 'Engine running', then run this again."
-  exit 1
+
+# "docker info" can hang while Docker Desktop is starting, so it runs as a job
+# with a time limit instead of being allowed to freeze this window.
+function Test-Docker([int]$TimeoutSeconds) {
+  $job = Start-Job -ScriptBlock { docker info *> $null; $LASTEXITCODE }
+  $finished = Wait-Job $job -Timeout $TimeoutSeconds
+  $ok = $false
+  if ($finished) {
+    $out = @(Receive-Job $job)
+    $ok = ($out.Count -gt 0 -and $out[-1] -eq 0)
+  }
+  Remove-Job $job -Force
+  return $ok
 }
+
+Write-Host "Checking Docker Desktop..."
+$ready = Test-Docker ([Math]::Min(30, $DockerWaitSeconds))
+if (-not $ready) {
+  $exe = $null
+  if ($env:ProgramFiles) { $exe = Join-Path $env:ProgramFiles "Docker\Docker\Docker Desktop.exe" }
+  if ($exe -and (Test-Path $exe)) {
+    Write-Host "Docker Desktop is not running yet, so I am starting it."
+    Start-Process $exe
+  } else {
+    Write-Host "Docker Desktop is not running. Please open it from the Start menu; I will wait."
+  }
+  Write-Host "Waiting for it to say 'Engine running' (up to $([int]($DockerWaitSeconds / 60)) minutes)."
+  Write-Host "If its window asks you to accept terms, sign in (you can skip that) or update WSL, do that now."
+  $started = Get-Date
+  $deadline = $started.AddSeconds($DockerWaitSeconds)
+  $poll = [Math]::Min(10, [Math]::Max(1, [int]($DockerWaitSeconds / 10)))
+  while (-not $ready -and (Get-Date) -lt $deadline) {
+    Start-Sleep -Seconds $poll
+    $elapsed = [int](((Get-Date) - $started).TotalSeconds)
+    Write-Host ("  still waiting... {0}:{1:d2}" -f [int][Math]::Floor($elapsed / 60), [int]($elapsed % 60))
+    $left = [int](($deadline - (Get-Date)).TotalSeconds)
+    $ready = Test-Docker ([Math]::Max(5, [Math]::Min(20, $left)))
+  }
+  if (-not $ready) {
+    Write-Host ""
+    Write-Host "Docker Desktop is still not ready. Look at its window:"
+    Write-Host "  - if it asks you to accept its terms, accept them"
+    Write-Host "  - if it asks you to sign in, you can skip that"
+    Write-Host "  - if it says WSL needs updating, or asks you to restart the PC, do that"
+    Write-Host "When it says 'Engine running', double-click START again."
+    exit 1
+  }
+}
+Write-Host "Docker Desktop is running."
 
 function New-Secret([int]$n) {
   $b = New-Object byte[] $n
@@ -47,6 +96,8 @@ FREQTRADE__API_SERVER__WS_TOKEN=$(New-Secret 24)
 }
 
 New-Item -ItemType Directory -Force ..\freqtrade_user_data\logs | Out-Null
+Write-Host ""
+Write-Host "Getting the bot ready. The first time, this downloads about 1 GB and takes a few minutes."
 docker compose build
 if ($LASTEXITCODE -ne 0) { Write-Host "Docker could not build the bot image (see above)."; exit 1 }
 

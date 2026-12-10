@@ -13,14 +13,47 @@ cd "$(dirname "$0")"
 backtest_only=false
 [ "${1:-}" = "--backtest-only" ] && backtest_only=true
 
+echo "Cody paper trading. Keep this window open: it shows what is happening."
+echo
 if ! command -v docker >/dev/null; then
   echo "Docker is not installed. Get Docker Desktop: https://www.docker.com/products/docker-desktop/"
   exit 1
 fi
-if ! docker info >/dev/null 2>&1; then
-  echo "Docker is installed but not running. Start Docker Desktop, then run this again."
-  exit 1
+
+# docker info can hang while Docker Desktop is starting: give it a time limit.
+docker_ok() {
+  docker info >/dev/null 2>&1 &
+  local pid=$! waited=0
+  while kill -0 "$pid" 2>/dev/null; do
+    if [ "$waited" -ge "$1" ]; then kill "$pid" 2>/dev/null; return 1; fi
+    sleep 1; waited=$((waited + 1))
+  done
+  wait "$pid"
+}
+
+wait_s=${CODY_DOCKER_WAIT:-300}
+poll=$(( wait_s >= 100 ? 10 : 1 ))
+echo "Checking Docker..."
+if ! docker_ok $(( wait_s < 30 ? wait_s : 30 )); then
+  if [ "$(uname)" = "Darwin" ]; then
+    echo "Docker Desktop is not running yet, so I am starting it."
+    open -a Docker || true
+  else
+    echo "Docker is not running. Start Docker Desktop (or the docker service); I will wait."
+  fi
+  echo "Waiting for Docker (up to $(( wait_s / 60 )) minutes)..."
+  start=$(date +%s); ready=false
+  while [ $(( $(date +%s) - start )) -lt "$wait_s" ]; do
+    sleep "$poll"
+    echo "  still waiting... $(( $(date +%s) - start ))s"
+    if docker_ok 20; then ready=true; break; fi
+  done
+  if ! $ready; then
+    echo "Docker is still not running. When Docker Desktop says 'Engine running', run this again."
+    exit 1
+  fi
 fi
+echo "Docker is running."
 
 if [ ! -f .env ]; then
   rand() { python3 -c "import secrets; print(secrets.token_urlsafe($1))" 2>/dev/null \
@@ -43,6 +76,8 @@ ENV
 fi
 
 mkdir -p ../freqtrade_user_data/logs
+echo
+echo "Getting the bot ready. The first time, this downloads about 1 GB and takes a few minutes."
 docker compose build
 
 if $backtest_only || [ ! -f ../freqtrade_user_data/backtest_results/.last_result.json ]; then

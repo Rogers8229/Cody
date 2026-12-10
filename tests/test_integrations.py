@@ -289,6 +289,11 @@ def test_windows_launchers_run_the_start_script():
         text = raw.decode("ascii")
         assert f'-File "{target}"' in text, bat
         assert "-ExecutionPolicy Bypass" in text and "pause" in text
+        # print something before PowerShell has loaded: never a blank window
+        assert text.index("echo Starting") < text.index("powershell"), bat
+    ps1 = (ROOT / "paper" / "start.ps1").read_text()
+    # docker info runs with a time limit, and Docker Desktop is started if needed
+    assert "Wait-Job $job -Timeout" in ps1 and "Docker Desktop.exe" in ps1
 
 
 def test_freqtrade_paper_config_is_paper_only():

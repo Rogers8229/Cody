@@ -2,7 +2,7 @@ CODY PAPER TRADING ON YOUR PC (Windows)
 Pretend money, real Kraken prices. No API keys, no real orders.
 
 1. Install Docker Desktop (free): https://www.docker.com/products/docker-desktop/
-   Open it and wait until it says "Engine running".
+   You do not have to open it yourself: START opens it and waits for it.
 2. Unzip this folder somewhere, e.g. Documents\Cody
    (right-click the zip, then "Extract All"; do not run it from inside the zip).
 3. In the Cody folder, double-click START (Windows may show it without ".bat").
