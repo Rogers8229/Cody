@@ -117,6 +117,13 @@ class Ctx:
         return to_hourly(s, end, self.T, ffill=True)
 
     @cached_property
+    def rel_btc_30d(self) -> np.ndarray:
+        """Coin's 30-day return minus BTC's: below 0 = losing to BTC."""
+        from .indicators import pct_change
+        r = pct_change(self.c, 720)
+        return r - r[:, [self.p.col("BTCUSDT")]]
+
+    @cached_property
     def weekday(self) -> np.ndarray:
         """Weekday (Monday = 0) of the hour each bar *closes* at."""
         return (((self.p.hours + 1) // 24) + 3) % 7

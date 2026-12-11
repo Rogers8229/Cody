@@ -1,0 +1,29 @@
+CODY TRENCHES - PAPER TRADING ON YOUR PC (Windows, no Docker)
+Pretend money, real Kraken prices. No account, no API keys, no real orders.
+There is no code in this program that can place a real order.
+
+ONE-TIME SETUP (5 minutes)
+1. Install Python 3.11 or newer: https://www.python.org/downloads/
+   On the first installer screen, tick "Add python.exe to PATH".
+2. Unzip this folder somewhere, for example Documents\Cody.
+
+EVERY DAY
+- Double-click windows\start-trenches.bat and leave the window open.
+  The first run installs 3 Python packages and loads prices (about 5 minutes),
+  then it updates every hour, just after the hour.
+- Double-click windows\brief.bat any time to see the latest brief:
+  equity, open positions with their stops, trades from the last 24 hours.
+- The full journal is in paper_trenches\journal (trades.csv, equity.csv,
+  open_positions.csv). Close the window to stop; the account is saved and
+  picks up where it left off next time.
+
+OPTIONS (type them after the .bat name in a Command Prompt)
+  --equity 100          start the paper account with $100 instead of $1,000
+  --backfill-days 10    replay the last 10 days on real candles when opening
+  --venue spot          long-only, as if trading Kraken spot
+
+KEEP THE PC AWAKE
+The trader only runs while the window is open and the PC is awake.
+Windows Settings > System > Power: set "Sleep" to Never while it runs.
+
+WHAT THE STRATEGY IS AND HOW IT TESTED: docs\TRENCHES.md

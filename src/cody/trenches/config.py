@@ -110,6 +110,12 @@ class LearnConfig:
     bench_t_stat: float = -2.0   # confidently negative -> bench the cell
     bench_days: int = 30         # then it re-enters at floor size
     prior_win_rate: float = 0.40
+    # Evidence beats the map: a cell the switchboard switched off (probe size)
+    # trades full size once it has 30+ trades averaging > +0.05R, and a cell it
+    # switched on drops to probe size once it averages < -0.05R.
+    override_switchboard: bool = False
+    override_min_trades: int = 30
+    override_edge_r: float = 0.05
 
     def validate(self) -> None:
         _req(self.prior_trades >= 1, "learn.prior_trades >= 1")

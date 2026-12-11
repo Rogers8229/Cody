@@ -96,6 +96,21 @@ class Learner:
         m = self.shrunk_mean(bot, regime, side)
         return min(self.cfg.cap, max(self.cfg.floor, 1.0 + self.cfg.gain * m))
 
+    def regime_mult(self, bot: str, regime: str, side: int, prior: float,
+                    probe: float) -> float:
+        """The switchboard is a prior; enough evidence overrides it."""
+        if not (self.cfg.enabled and self.cfg.override_switchboard):
+            return prior
+        c = self.cell(bot, regime, side)
+        if c.trades < self.cfg.override_min_trades:
+            return prior
+        m = self.shrunk_mean(bot, regime, side)
+        if m > self.cfg.override_edge_r:
+            return 1.0
+        if m < -self.cfg.override_edge_r:
+            return min(prior, probe)
+        return prior
+
     # -- learning ----------------------------------------------------------
     def record(self, bot: str, regime: str, side: int, r: float, t: int) -> bool:
         """Add one closed trade. Returns True if this trade benched the cell."""
@@ -128,6 +143,23 @@ class Learner:
             return "D"
         return "A"
 
+    # -- carry the evidence from the backtest into paper trading -----------
+    def to_json(self) -> dict:
+        return {"|".join((b, r, str(sd))): {
+                    "n": c.n, "sum_r": c.sum_r, "sum_r2": c.sum_r2, "wins": c.wins,
+                    "trades": c.trades}
+                for (b, r, sd), c in self.cells.items() if c.trades}
+
+    @classmethod
+    def from_json(cls, cfg: LearnConfig, data: dict) -> "Learner":
+        lr = cls(cfg)
+        for key, v in data.items():
+            b, r, sd = key.split("|")
+            c = lr.cell(b, r, int(sd))
+            c.n, c.sum_r, c.sum_r2, c.wins = v["n"], v["sum_r"], v["sum_r2"], v["wins"]
+            c.trades = int(v["trades"])
+        return lr
+
     def table(self) -> list[dict]:
         out = []
         for (bot, regime, side), c in sorted(self.cells.items()):
@@ -136,8 +168,10 @@ class Learner:
             h = c.history
             out.append({
                 "bot": bot, "regime": regime, "side": "long" if side > 0 else "short",
-                "trades": c.trades, "mean_r": sum(h) / len(h),
-                "win_rate": sum(1 for x in h if x > 0) / len(h),
+                "trades": c.trades,
+                "mean_r": sum(h) / len(h) if h else c.mean(),
+                "win_rate": (sum(1 for x in h if x > 0) / len(h)) if h else
+                            (c.wins / c.n if c.n else 0.0),
                 "t_stat_recent": c.t_stat(), "size_mult_now": self.mult(bot, regime, side),
                 "benches": c.benches})
         return out

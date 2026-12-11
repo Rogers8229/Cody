@@ -1,0 +1,19 @@
+{
+ "champion": "override trail3.75",
+ "as_of": "2026-11-30",
+ "train_months": 24,
+ "scores": {
+  "override trail3.75": 0.5102644428306177,
+  "override": 0.23039140065898958,
+  "no_longs": 0.22612194691637974,
+  "override entry25": 0.15495648987532593,
+  "no_longs+weaker+override": 0.13947143440142254,
+  "base": 0.11338862291156629,
+  "override+weaker": 0.09597953375300113,
+  "shorts_everywhere": 0.05926599035416691,
+  "override entry15": 0.05903953058027949,
+  "shorts_everywhere+weaker": -0.12668598400717526,
+  "override trail2.25": -0.1381348288220954,
+  "weaker": -0.30503139170488985
+ }
+}

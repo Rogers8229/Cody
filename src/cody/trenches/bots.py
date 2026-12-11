@@ -119,6 +119,7 @@ def trend_rider(ctx: Ctx, P) -> BotSignals:
     fp = ctx.funding_pctile(270)[end]
     rank = ctx.rank[end]
     long_top = P("long_top")
+    rel = ctx.rel_btc_30d[end] if P("short_weaker_than_btc") > 0 else None
     with np.errstate(all="ignore"):
         vol_ok = V > vavg * P("vol_mult")
         long_ = (C > hi) & (C > ma) & vol_ok
@@ -128,6 +129,12 @@ def trend_rider(ctx: Ctx, P) -> BotSignals:
             short &= ~(fp <= 1.0 - fmax)
         if long_top > 0:
             long_ &= rank <= long_top
+        if rel is not None:              # alts losing to BTC keep bleeding
+            short &= rel < 0
+        if P("sides") < 0:
+            long_ &= False
+        elif P("sides") > 0:
+            short &= False
         vr = _clip01((V / vavg - 1.0) / 1.0)
         bo_l = _clip01(((C - hi) / a4) / 1.0)
         bo_s = _clip01(((lo - C) / a4) / 1.0)
@@ -358,13 +365,17 @@ BOTS: dict[str, BotSpec] = {
                 "while BTC trends.",
         defaults={"tf_hours": 4, "entry_bars": 20, "exit_bars": 10,
                   "ma_bars": 200, "vol_mult": 1.0, "stop_atr": 2.0,
-                  "trail_atr": 3.0, "funding_max_pctile": 1.0,
-                  "long_top": 0},
-        card={"risk_pct": 0.01, "modes": ALL_MODES,
-              "max_positions": _per_mode(3, 4, 6),
-              "universe_top": _per_mode(10, 20, 30),
-              "regime": {"trend_up": [1, 0], "range": [0, 0],
-                         "trend_down": [0, 1], "high_vol": [0.5, 0.5]}},
+                  "trail_atr": 3.0, "funding_max_pctile": 0.8,
+                  "long_top": 10, "short_weaker_than_btc": 0,
+                  "sides": 0},
+        # Switchboard from the 2020-03..2024-09 study (shorts: range +0.33R,
+        # trend_down +0.21R, trend_up -0.03R, high_vol -0.07R; longs:
+        # trend_up +0.12R, range +0.07R, high_vol -0.15R).
+        card={"risk_pct": 0.01, "modes": ALL_MODES, "status": "champion",
+              "max_positions": _per_mode(4, 8, 12),
+              "universe_top": _per_mode(20, 30, 30),
+              "regime": {"trend_up": [1, 0], "range": [0.5, 1],
+                         "trend_down": [0, 1], "high_vol": [0, 0]}},
         fn=trend_rider),
     "dip_buyer": BotSpec(
         "dip_buyer", "Dip Buyer (+ Rip Seller)", "1h",
@@ -377,7 +388,8 @@ BOTS: dict[str, BotSpec] = {
                 "being bought.",
         defaults={"ma_bars": 200, "rsi_low": 30, "lookback": 4,
                   "exit_rsi": 60, "max_stop_atr": 2.0, "time_stop": 48},
-        card={"risk_pct": 0.0075, "modes": ALL_MODES,
+        card={"risk_pct": 0.0075, "modes": [], "status": "graveyard",
+              "evidence": "-0.13R/trade over 2,445 trades, negative before costs",
               "max_positions": _per_mode(2, 3, 4),
               "universe_top": _per_mode(10, 20, 30),
               "regime": {"trend_up": [1, 0], "range": [0.5, 0.5],
@@ -393,7 +405,8 @@ BOTS: dict[str, BotSpec] = {
         defaults={"history_events": 270, "pctile": 0.95, "min_rate": 0.0002,
                   "near_extreme": 0.05, "max_stop_atr": 2.5, "target_r": 2.0,
                   "normal_pctile": 0.6, "time_stop": 96},
-        card={"risk_pct": 0.0075, "modes": ALL_MODES,
+        card={"risk_pct": 0.0075, "modes": [], "status": "graveyard",
+              "evidence": "-0.06R/trade over 2,559 trades",
               "max_positions": _per_mode(2, 3, 4),
               "universe_top": _per_mode(20, 25, 30),
               "regime": {"trend_up": [1, 1], "range": [1, 1],
@@ -408,7 +421,8 @@ BOTS: dict[str, BotSpec] = {
         defaults={"squeeze_bars": 120, "squeeze_tol": 0.05, "recent_bars": 6,
                   "vol_mult": 1.5, "max_stop_atr": 3.0, "target_r": 2.5,
                   "trail_atr": 2.0, "time_stop": 72},
-        card={"risk_pct": 0.0075, "modes": ALL_MODES,
+        card={"risk_pct": 0.0075, "modes": [], "status": "graveyard",
+              "evidence": "-0.06R/trade over 7,454 trades",
               "max_positions": _per_mode(2, 3, 4),
               "universe_top": _per_mode(20, 25, 30),
               "regime": {"trend_up": [1, 1], "range": [1, 1],
@@ -421,8 +435,8 @@ BOTS: dict[str, BotSpec] = {
                   "per-coin stops limit the damage.",
         kill_if="Leaders stop leading: 12 weekly rebalances with negative R.",
         defaults={"lookback_days": 30, "hold": 3, "drop_rank": 6,
-                  "stop_atr": 3.0, "universe_top": 30, "short_leg": 1},
-        card={"risk_pct": 0.0075, "modes": ALL_MODES,
+                  "stop_atr": 3.0, "universe_top": 30, "short_leg": 0},
+        card={"risk_pct": 0.01, "modes": ALL_MODES, "status": "champion",
               "max_positions": _per_mode(3, 3, 5),
               "universe_top": _per_mode(30, 30, 30),
               "regime": {"trend_up": [1, 0], "range": [0, 0],
@@ -438,7 +452,8 @@ BOTS: dict[str, BotSpec] = {
         kill_if="Expectancy after costs below 0 over 100 trades.",
         defaults={"bars": 20, "vol_mult": 1.5, "min_stop_atr": 0.5,
                   "target_r": 2.0, "time_stop": 12},
-        card={"risk_pct": 0.0025, "modes": ["balanced", "trenches"],
+        card={"risk_pct": 0.0025, "modes": [], "status": "graveyard",
+              "evidence": "-0.16R/trade over 30,291 trades, negative before costs",
               "max_positions": _per_mode(2, 3, 5),
               "universe_top": _per_mode(20, 25, 30),
               "regime": {"trend_up": [1, 0.5], "range": [0.5, 0.5],
@@ -454,7 +469,8 @@ BOTS: dict[str, BotSpec] = {
         kill_if="Wicks stop recovering: 40 trades with negative R.",
         defaults={"range_atr": 3.0, "wick_frac": 0.6, "vol_mult": 3.0,
                   "target_r": 2.0, "time_stop": 24},
-        card={"risk_pct": 0.005, "modes": ["trenches"],
+        card={"risk_pct": 0.005, "modes": [], "status": "graveyard",
+              "evidence": "about 0R/trade over 1,721 trades: no edge after costs",
               "max_positions": _per_mode(2, 2, 3),
               "universe_top": _per_mode(20, 25, 30),
               "regime": {"trend_up": [1, 0], "range": [1, 0.5],

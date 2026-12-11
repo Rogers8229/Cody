@@ -8,3 +8,7 @@ outputs/
 
 # Trenches market data cache (downloaded, verified, never committed)
 data/
+
+# Trenches paper trader (local account and its Python environment)
+paper_trenches/
+.venv-trenches/

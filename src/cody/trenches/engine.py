@@ -68,6 +68,8 @@ class Result:
     learner: Learner
     risk: RiskLayer
     skipped_fills: dict[str, int] = field(default_factory=dict)
+    open_positions: list[dict] = field(default_factory=list)
+    pending: list[dict] = field(default_factory=list)
 
     @property
     def final_equity(self) -> float:
@@ -81,7 +83,11 @@ DEC_DTYPE = np.dtype([("t", np.int32), ("bot", np.int8), ("j", np.int16),
 
 def run(ctx: Ctx, cfg: TrenchesConfig,
         signals: dict[str, BotSignals] | None = None,
-        record_decisions: bool = True) -> Result:
+        record_decisions: bool = True, close_at_end: bool = True,
+        learner: Learner | None = None) -> Result:
+    """Simulate the desk. Paper trading passes close_at_end=False (open
+    positions stay open and are reported) and a learner warmed up on the
+    backtest's evidence."""
     cfg.validate()
     sig = signals if signals is not None else build_signals(ctx, cfg)
     sig = {b: s for b, s in sig.items() if cfg.bots[b].enabled}
@@ -111,7 +117,7 @@ def run(ctx: Ctx, cfg: TrenchesConfig,
     max_chase = L.max_chase_atr
 
     risk = RiskLayer(cfg)
-    learner = Learner(cfg.learn)
+    learner = learner if learner is not None else Learner(cfg.learn)
     cash = float(cfg.start_equity)
     positions: dict[int, Position] = {}
     pending_entries: list[tuple[Order, object]] = []
@@ -352,7 +358,9 @@ def run(ctx: Ctx, cfg: TrenchesConfig,
                 j = int(e.j[k])
                 if rank[t, j] <= top and vol24[t, j] >= min_vol:
                     side = int(e.side[k])
-                    rm = cfg.regime_mult(b, reg_name, side)
+                    rm = learner.regime_mult(b, reg_name, side,
+                                             cfg.regime_mult(b, reg_name, side),
+                                             cfg.probe_mult)
                     strength = float(e.strength[k])
                     lm = learner.mult(b, reg_name, side)
                     cr = corr[t, j]
@@ -392,19 +400,39 @@ def run(ctx: Ctx, cfg: TrenchesConfig,
                 else:
                     book.cluster_short += dec.risk_usd
 
-    # end of test: close what is still open at the last close
     t_last = min(t1, T - 1)
-    for j in list(positions):
-        pos = positions[j]
-        px = c[t_last, j]
-        if px != px:
+    open_now: list[dict] = []
+    if close_at_end:          # end of test: close what is still open
+        for j in list(positions):
+            pos = positions[j]
+            px = c[t_last, j]
+            if px != px:
+                px = pos.last_px
+            close_pos(pos, t_last, px * (1 - pos.side * pos.slip), taker, "end of test")
+        eq_curve[t_last] = cash
+    else:
+        for j, pos in positions.items():
             px = pos.last_px
-        close_pos(pos, t_last, px * (1 - pos.side * pos.slip), taker, "end of test")
-    eq_curve[t_last] = cash
+            open_now.append({
+                "bot": pos.bot, "symbol": syms[j],
+                "side": "long" if pos.side > 0 else "short",
+                "opened": ctx.p.iso(pos.entry_t), "entry": pos.entry,
+                "qty": pos.qty, "notional": pos.qty * px, "price": px,
+                "stop": pos.stop, "stop_init": pos.init_stop,
+                "target": pos.target if pos.target == pos.target else None,
+                "unrealized": pos.side * pos.qty * (px - pos.entry),
+                "r_now": pos.side * (px - pos.entry) / pos.r_unit if pos.r_unit else 0.0,
+                "risk_to_stop": pos.qty * max(0.0, pos.side * (px - pos.stop)),
+                "regime": pos.regime, "tier": pos.tier,
+                "exit_pending": pending_exits.get(j)})
 
     dec_arr = np.array(decisions, dtype=DEC_DTYPE) if decisions else \
         np.empty(0, dtype=DEC_DTYPE)
     return Result(cfg=cfg, symbols=syms, hours=hours, t0=t0, t1=t_last,
                   equity=eq_curve, gross=gross_curve, trades=trades,
                   decisions=dec_arr, bots=bots, learner=learner, risk=risk,
-                  skipped_fills=skipped)
+                  skipped_fills=skipped, open_positions=open_now,
+                  pending=[{"bot": od.bot, "symbol": syms[od.j],
+                            "side": "long" if od.side > 0 else "short",
+                            "stop": od.stop, "risk_usd": dec.risk_usd}
+                           for od, dec in pending_entries])
