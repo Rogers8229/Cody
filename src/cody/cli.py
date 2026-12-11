@@ -6,6 +6,7 @@
     python -m cody live --confirm      # guarded, refuses without a signer
     python -m cody crosscheck          # Gambler through backtesting.py  [lab]
     python -m cody sweep               # vectorbt sweep + out-of-sample  [lab]
+    python -m cody trenches ...        # liquid non-meme desk (see trenches/cli.py)
 """
 from __future__ import annotations
 
@@ -233,6 +234,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import sys as _sys
+    args_in = _sys.argv[1:] if argv is None else argv
+    if args_in and args_in[0] == "trenches":   # the liquid-markets desk
+        from .trenches.cli import main as trenches_main
+        return trenches_main(args_in[1:])
     parser = build_parser()
     args = parser.parse_args(argv)
     if not getattr(args, "func", None):

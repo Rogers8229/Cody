@@ -12,6 +12,7 @@ dependencies = ["PyYAML>=6.0"]
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
 lab = ["numpy>=1.26", "pandas>=2.1", "backtesting>=0.6", "vectorbt>=0.26"]
+trenches = ["numpy>=1.26", "pandas>=2.1"]
 freqtrade = ["freqtrade>=2025.1"]
 
 [project.scripts]

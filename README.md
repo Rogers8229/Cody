@@ -1,5 +1,11 @@
 # Cody — a memecoin trading desk that knows how it dies
 
+> **New: Trenches**, Cody's desk for liquid crypto other than memecoins
+> (perpetual futures, top 30 coins, both sides), tested on 7 years of real
+> Binance data and paper traded on live Kraken prices from a Windows PC
+> without Docker. Strategy, results and the honest verdict: [docs/TRENCHES.md](docs/TRENCHES.md).
+> Start: `windows\start-trenches.bat`.
+
 Cody is a working, test-covered implementation of the three-bot desk described in
 the "Grok Bot" thread: **the Gambler**, **the House**, and **the Spy**. It is not a
 promise of profit. It is a piece of risk engineering: every strategy is built
