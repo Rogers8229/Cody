@@ -84,10 +84,14 @@ DEC_DTYPE = np.dtype([("t", np.int32), ("bot", np.int8), ("j", np.int16),
 def run(ctx: Ctx, cfg: TrenchesConfig,
         signals: dict[str, BotSignals] | None = None,
         record_decisions: bool = True, close_at_end: bool = True,
-        learner: Learner | None = None) -> Result:
+        learner: Learner | None = None,
+        kill_resumes_utc: list[str] | None = None) -> Result:
     """Simulate the desk. Paper trading passes close_at_end=False (open
-    positions stay open and are reported) and a learner warmed up on the
-    backtest's evidence."""
+    positions stay open and are reported), a learner warmed up on the
+    backtest's evidence, and kill_resumes_utc: the times a human re-armed the
+    desk after a kill switch ('YYYY-MM-DD HH:00', UTC). With that list given,
+    a kill lasts until the next human resume; without it (backtests), it lasts
+    limits.kill_resume_days."""
     cfg.validate()
     sig = signals if signals is not None else build_signals(ctx, cfg)
     sig = {b: s for b, s in sig.items() if cfg.bots[b].enabled}
@@ -116,7 +120,8 @@ def run(ctx: Ctx, cfg: TrenchesConfig,
     min_vol = L.min_volume_24h_usd
     max_chase = L.max_chase_atr
 
-    risk = RiskLayer(cfg)
+    risk = RiskLayer(cfg, None if kill_resumes_utc is None else
+                     [hour_of(x) - int(hours[0]) for x in kill_resumes_utc])
     learner = learner if learner is not None else Learner(cfg.learn)
     cash = float(cfg.start_equity)
     positions: dict[int, Position] = {}

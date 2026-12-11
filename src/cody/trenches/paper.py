@@ -254,8 +254,11 @@ def run_desk(home: Path, state: dict, log):
     learner = None
     lj = Path(__file__).resolve().parents[3] / "config" / "trenches_learner.json"
     if lj.exists():
-        learner = Learner.from_json(cfg.learn, json.loads(lj.read_text()))
-    res = run(ctx, cfg, close_at_end=False, learner=learner)
+        learner = Learner.from_json(cfg.learn, json.loads(lj.read_text(encoding="utf-8")))
+    # A kill switch here waits for a human: only the resumes you recorded
+    # (python -m cody trenches resume) re-arm the desk.
+    res = run(ctx, cfg, close_at_end=False, learner=learner,
+              kill_resumes_utc=list(state.get("kill_resumes", [])))
     return ctx, res
 
 
@@ -288,7 +291,7 @@ def write_journal(home: Path, state: dict, ctx, res) -> str:
          f"{eq_now / day_ago - 1:+.2%} last 24h)",
          f"Market: BTC ${btc:,.0f}, regime {regime}"
          + ("  [CRISIS PAUSE]" if res.risk.crisis_until > t1 else ""),
-         f"Kill switch: {'ON since ' + _iso(int(res.hours[res.risk.kills[-1][0]])) if res.risk.kills and res.risk.kill_until > t1 else 'off'}"
+         f"Kill switch: {_kill_status(res, t1)}"
          f"  |  daily loss limit: {'HIT' if res.risk.daily_halt else 'ok'}", ""]
     if res.open_positions:
         L.append(f"Open positions ({len(res.open_positions)}):")
@@ -317,13 +320,34 @@ def write_journal(home: Path, state: dict, ctx, res) -> str:
     L += ["", "Real money is not part of this program. That decision is yours, after "
           "30+ paper trades per bot that look like the backtest."]
     text = "\n".join(L)
-    (home / "brief.md").write_text(text + "\n")
+    (home / "brief.md").write_text(text + "\n", encoding="utf-8")
     return text
+
+
+def _kill_status(res, t1: int) -> str:
+    if not (res.risk.kills and res.risk.kill_until > t1):
+        return "off"
+    since = _iso(int(res.hours[res.risk.kills[-1][0]]))
+    return (f"ON since {since} UTC. No new trades until you resume "
+            "(windows\\resume-after-kill.bat). Open trades keep their stops")
+
+
+def resume(home: str) -> str:
+    """Record that a human reviewed a kill switch and re-armed the desk."""
+    sp = Path(home) / "state.json"
+    if not sp.exists():
+        return "No paper account yet: nothing to resume."
+    state = json.loads(sp.read_text(encoding="utf-8"))
+    stamp = _iso(_now_hour())
+    state.setdefault("kill_resumes", []).append(stamp)
+    sp.write_text(json.dumps(state, indent=1), encoding="utf-8")
+    return (f"Resume recorded at {stamp} UTC. New trades are allowed from the "
+            "next update, at half size until equity makes a new high.")
 
 
 def brief(home: str) -> str:
     p = Path(home) / "brief.md"
-    return p.read_text() if p.exists() else "No brief yet: run the paper trader first."
+    return p.read_text(encoding="utf-8") if p.exists() else "No brief yet: run the paper trader first."
 
 
 def main(a) -> int:
@@ -334,22 +358,27 @@ def main(a) -> int:
     def log(msg: str) -> None:
         line = f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M}Z  {msg}"
         print(line, flush=True)
-        with open(logf, "a") as f:
+        with open(logf, "a", encoding="utf-8") as f:
             f.write(line + "\n")
 
     sp = home / "state.json"
     if sp.exists():
-        state = json.loads(sp.read_text())
+        state = json.loads(sp.read_text(encoding="utf-8"))
     else:
         desk = a.desk
         if not desk:
             cj = Path(__file__).resolve().parents[3] / "config" / "trenches_champion.json"
-            desk = json.loads(cj.read_text())["champion"] if cj.exists() else "base"
+            desk = json.loads(cj.read_text(encoding="utf-8"))["champion"] if cj.exists() else "base"
         start = _now_hour() - 24 * max(0, min(getattr(a, "backfill_days", 0), 25))
         state = {"start": _iso(start), "equity": a.equity, "desk": desk,
                  "venue": a.venue, "backfilled_days": getattr(a, "backfill_days", 0)}
-        state.update(bootstrap(Store(home), log))
-        sp.write_text(json.dumps(state, indent=1))
+        try:
+            state.update(bootstrap(Store(home), log))
+        except OSError as exc:
+            log(f"could not reach Kraken to load prices ({exc}). Check the "
+                "internet connection and start again; no account was opened.")
+            return 1
+        sp.write_text(json.dumps(state, indent=1), encoding="utf-8")
         log(f"paper account opened: ${a.equity:,.2f}, desk '{desk}', venue {a.venue}, "
             f"start {state['start']} UTC")
     while True:

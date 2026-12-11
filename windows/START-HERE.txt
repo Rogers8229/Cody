@@ -17,6 +17,11 @@ EVERY DAY
   open_positions.csv). Close the window to stop; the account is saved and
   picks up where it left off next time.
 
+IF THE KILL SWITCH TRIPS
+After a deep drop the brief says "Kill switch: ON" and no new trades open
+(open trades keep their stops). Read the brief, then double-click
+windows\resume-after-kill.bat and type YES to trade again at half size.
+
 OPTIONS (type them after the .bat name in a Command Prompt)
   --equity 100          start the paper account with $100 instead of $1,000
   --backfill-days 10    replay the last 10 days on real candles when opening

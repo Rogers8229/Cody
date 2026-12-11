@@ -75,9 +75,20 @@ class Decision:
     shrunk_by: str = ""
 
 
+NEVER = 2 ** 62     # a kill with no human resume yet lasts this long
+
+
 class RiskLayer:
-    def __init__(self, cfg: TrenchesConfig):
+    """``manual_resumes=None`` (backtests): a kill pauses for
+    ``kill_resume_days`` as a stand-in for a human review. A list (paper
+    trading): a kill pauses until the first human resume recorded after it,
+    and forever if there is none. The desk never re-arms itself."""
+
+    def __init__(self, cfg: TrenchesConfig,
+                 manual_resumes: list[int] | None = None):
         self.cfg = cfg
+        self.manual_resumes = (None if manual_resumes is None
+                               else sorted(manual_resumes))
         self.L = cfg.limits
         self.kill_until = -1
         self.kill_peak = 0.0
@@ -106,11 +117,16 @@ class RiskLayer:
             self.daily_halt = True
             self.daily_halts += 1
         if t >= self.kill_until and equity <= self.peak * (1 - self.L.kill_switch_pct):
-            # Stop new entries, keep every stop. In paper/live this waits for a
-            # human; the backtest stands in for that review with a fixed pause
-            # and a smaller size until the old high is regained.
+            # Stop new entries, keep every stop. Paper trading waits for a
+            # human; the backtest stands in for that review with a fixed pause.
+            # Either way the desk comes back at a smaller size until the old
+            # high is regained.
             self.kills.append((t, equity))
-            self.kill_until = t + 24 * self.L.kill_resume_days
+            if self.manual_resumes is None:
+                self.kill_until = t + 24 * self.L.kill_resume_days
+            else:
+                self.kill_until = next(
+                    (r for r in self.manual_resumes if r > t), NEVER)
             self.kill_peak = self.peak
             self.kill_scale = self.L.kill_resume_risk
             self.peak = equity

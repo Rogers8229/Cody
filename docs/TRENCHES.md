@@ -118,7 +118,7 @@ so a small account holds only a few positions at once.
 | open positions | 15 |
 | leverage | 2x (1x on spot) |
 | daily loss | -4%: no new trades until the next UTC day |
-| kill switch | -20% from the peak: no new trades; stops stay; waits for you |
+| kill switch | -20% from the peak: no new trades; stops stay. Paper trading waits for you (`windows\resume-after-kill.bat`), then trades at half size until a new high. Backtests stand in for your review with a 30-day pause |
 | chase gate | skip the fill if price ran 0.75 ATR past the signal |
 
 ### The learning loop
@@ -239,6 +239,9 @@ The honest path to bigger numbers is time and capital, not leverage.
    then it updates every hour. Leave the window open; keep the PC awake.
 3. `windows\brief.bat` prints the morning brief. The journal is in
    `paper_trenches\journal`.
+4. If the kill switch trips, the brief says so and the desk stops opening
+   trades (open trades keep their stops) until you double-click
+   `windows\resume-after-kill.bat` and type YES.
 
 Pretend money, real Kraken prices, no account, no keys. There is no code in the
 program that can place a real order (a test checks for it). Kraken spot prices
@@ -310,4 +313,8 @@ Left out, on purpose:
 - `outputs/trenches/walkforward.md`, `proving_ground.md`, `moonshot.md`,
   `backtest_*/scorecard.md` (written by the commands above; not committed)
 - `outputs/trenches/research_log.jsonl`: every variant tried
-- `src/cody/trenches/`: the code; `tests/test_trenches.py`: 21 tests
+- `src/cody/trenches/`: the code; `tests/test_trenches.py` and
+  `tests/test_trenches_rules.py`: 50 tests, one or more per risk and
+  learning rule. Each rule was checked by breaking it on purpose (20 code
+  changes, from deleting the daily loss gate to letting the engine trade a
+  rejected order); every break made a test fail.

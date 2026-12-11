@@ -236,6 +236,12 @@ def cmd_brief(a) -> int:
     return 0
 
 
+def cmd_resume(a) -> int:
+    from .paper import resume
+    print(resume(a.home))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="cody trenches",
                                 description="Trenches: liquid non-meme crypto desk")
@@ -293,6 +299,10 @@ def build_parser() -> argparse.ArgumentParser:
     br = sub.add_parser("brief", help="print the morning brief")
     br.add_argument("--home", default="paper_trenches")
     br.set_defaults(func=cmd_brief)
+
+    rs = sub.add_parser("resume", help="re-arm the paper desk after a kill switch")
+    rs.add_argument("--home", default="paper_trenches")
+    rs.set_defaults(func=cmd_resume)
     return p
 
 
